@@ -1,0 +1,6 @@
+l Groceries:
+i milk
+i eggs
+i sourdough bread
+i 2 lemons
+i coffee beans

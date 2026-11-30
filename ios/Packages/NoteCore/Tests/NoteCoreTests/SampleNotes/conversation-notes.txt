@@ -1,0 +1,9 @@
+h Call with the accountant
+t She says the new rules mean I can deduct the home office, but only the share of the rent that matches the room's floor area.
+
+l Need to send:
+i last year's rent receipts
+i the floor plan
+i electricity bills
+
+t Deadline for all of it is the end of the month.

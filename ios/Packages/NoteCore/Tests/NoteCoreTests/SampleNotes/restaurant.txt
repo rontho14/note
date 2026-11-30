@@ -1,0 +1,7 @@
+h Restaurants to try
+i Taberna da Rua das Flores
+i Cervejaria Ramiro
+i O Velho Eurico
+i Prado
+
+t Ramiro needs a reservation on weekends, the others are walk-in.

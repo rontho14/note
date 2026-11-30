@@ -1,0 +1,9 @@
+h Car
+t Service is due at 60,000 km, which should be around March given how little we drive now.
+
+l Notes from the last service:
+i front brake pads at 30%
+i wiper blades replaced
+i small chip in the windscreen, keep an eye on it
+
+t Garage number is 21 486 2200, ask for Rui.

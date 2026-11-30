@@ -1,0 +1,9 @@
+l Bills this month:
+i rent
+i electricity
+i water
+i internet
+i phone
+i gym
+
+t Electricity was much higher than last month, check the meter reading.

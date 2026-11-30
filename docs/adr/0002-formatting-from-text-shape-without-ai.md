@@ -35,6 +35,14 @@ View mode formats a note with fixed rules that read the shape of the text. No mo
 - Dates, links, phone numbers and addresses are recognized with the detector built into iOS.
 - The target is at least 90% of lines guessed correctly on real notes.
 
+### Settled details
+
+- `ShapeRules` in `NoteCore` owns the rules and their numbers, `ShapeRules.shortLength`, `ShapeRules.listLength` and `ShapeRules.headingWords`, and lists the rules in the order they claim a line: each line takes the first rule that claims it. It is a pure function of the text, tested on the Mac.
+- A list without a label needs at least `ShapeRules.listLength` short lines, because two short lines are as likely to be one sentence broken in two.
+- A heading is a short line with a heading's shape that opens a block and has a paragraph line or a label under it, or that is a block of its own with another block after it. The written samples showed that people put a heading directly on top of its paragraph far more often than alone. A heading directly on top of a list with no colon still reads as a list item: the two shapes look the same, and when unsure the rules don't guess a heading.
+- `ShapedLine` keeps each line's range and its break's range, and every line, blank ones included. The lines and their breaks give back the text byte for byte, so view drops nothing.
+- Until real notes exist, the rules are measured on written sample notes in `NoteCoreTests/SampleNotes`, tagged line by line with the kind a reader would give them. `SampleNotesTests` owns the set's minimum size and the floors: overall accuracy, and a precision floor for headings, labels and list items, highest for headings because a wrong heading costs more than a missed one. The samples were written before the rules and are not retagged to make a rule pass. The same agent wrote both, so the real-notes target above still stands.
+
 ## Consequences
 
 - Formatting is instant, works offline and costs nothing to run.

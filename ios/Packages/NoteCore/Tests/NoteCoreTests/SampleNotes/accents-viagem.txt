@@ -1,0 +1,14 @@
+h Viagem ao Porto
+t Saímos sexta-feira de manhã, voltamos domingo à noite. Ficamos no apartamento da Inês, perto da Ribeira.
+
+l Levar:
+i casaco impermeável
+i sapatos confortáveis
+i carregador
+i guarda-chuva
+
+l Visitar:
+i Livraria Lello
+i Serralves
+i Mercado do Bolhão
+i Café Majestic

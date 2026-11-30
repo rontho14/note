@@ -1,0 +1,9 @@
+h School term
+l Monday:
+i swimming at 5
+l Tuesday:
+i piano at 4:30
+l Thursday:
+i football at 6
+
+t Pick-up rotation with the Silvas: we do Mondays and Thursdays, they do Tuesdays.

@@ -1,0 +1,14 @@
+h Monday
+i squats 5x5
+i bench press 5x5
+i rows 3x8
+
+h Wednesday
+i deadlift 3x5
+i overhead press 5x5
+i pull-ups 3 sets
+
+h Friday
+i squats 5x5
+i bench press 5x5
+i lunges 3x10

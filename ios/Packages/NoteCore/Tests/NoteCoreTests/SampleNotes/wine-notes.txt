@@ -1,0 +1,11 @@
+h Wines we liked
+t Mostly from the dinner at Carla's and the tasting in Évora.
+
+l Red:
+i Quinta do Crasto 2019
+i Herdade do Esporão Reserva
+l White:
+i Soalheiro Alvarinho
+i Muros Antigos
+
+t Ask Carla where she buys the Crasto, it was cheaper than in the shop.

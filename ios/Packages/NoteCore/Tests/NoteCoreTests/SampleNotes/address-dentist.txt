@@ -1,0 +1,7 @@
+h Dentist
+t Dr. Helena Costa
+t Rua Augusta 120, 2nd floor
+t 1100-053 Lisboa
+t +351 21 342 7788
+
+t Appointment on 3 December at 10:30. Bring the insurance card.

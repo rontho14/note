@@ -1,0 +1,11 @@
+h Quarterly review
+h Results
+t Revenue up eight percent, mostly from the two new enterprise customers. Churn stayed flat.
+
+h Problems
+t Hiring is behind plan and onboarding takes too long. Two people left in March.
+
+h Plan
+i hire two engineers by June
+i shorten onboarding to two weeks
+i launch the partner programme

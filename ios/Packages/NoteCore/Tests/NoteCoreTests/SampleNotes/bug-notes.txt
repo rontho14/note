@@ -1,0 +1,9 @@
+h Login bug
+t Users on older phones get logged out after about an hour, but only when the app was in the background.
+
+l What we know:
+i doesn't happen on Wi-Fi
+i started after the 3.2 release
+i token refresh request never reaches the server
+
+t Next step is to add logging around the refresh and ship it to the beta group.

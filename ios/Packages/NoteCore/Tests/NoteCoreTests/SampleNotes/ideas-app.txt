@@ -1,0 +1,11 @@
+h App ideas
+t Half-baked things to think about later. Most of these are probably bad.
+
+t A timer that only counts down while the phone is face down on the table, so you can't check it.
+t A shared shopping list that sorts itself by the aisle order of your usual supermarket.
+t Something that reminds you to reply to messages you opened but never answered.
+
+h Maybe
+i plant watering log
+i book lending tracker
+i recipe scaler

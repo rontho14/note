@@ -1,0 +1,12 @@
+h Garden
+t The tomatoes did badly this year, probably too much shade from the neighbour's tree.
+
+h Next spring
+i move the tomatoes to the south bed
+i plant more basil
+i try peppers
+i put down mulch earlier
+
+h Done
+i cut back the roses
+i cleared the leaves

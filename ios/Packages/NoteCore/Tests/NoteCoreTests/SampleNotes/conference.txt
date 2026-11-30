@@ -1,0 +1,13 @@
+h Conference notes
+t Day one was mostly sales talks, but the afternoon session on accessibility was excellent and worth the whole trip.
+
+h Accessibility talk
+t Speaker showed how much of the app was unusable with VoiceOver, and fixed most of it live in twenty minutes.
+
+l Takeaways:
+i label every button
+i test with VoiceOver weekly
+i don't rely on colour alone
+
+h Day two
+t Workshops only. I went to the one on design systems, which was too basic.

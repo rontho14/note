@@ -1,0 +1,13 @@
+h Shopping
+t Need these before the weekend, the shop is closed on Sunday.
+
+l From the market:
+i tomatoes
+i basil
+i mozzarella
+i olive oil
+
+l From the pharmacy:
+i sunscreen
+i plasters
+i toothpaste

@@ -1,0 +1,10 @@
+h Story idea
+t A lighthouse keeper on a small island receives letters addressed to someone who lived there a hundred years ago, and starts answering them.
+
+h Characters
+i the keeper, recently widowed
+i the letter writer, who never explains herself
+i the postman, who knows more than he says
+
+h Questions
+t Is the letter writer alive? Does it matter? Maybe the book never answers it.

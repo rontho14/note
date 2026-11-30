@@ -1,0 +1,9 @@
+h Bike
+t The gears slip on the hills, and the back tyre loses air over a few days, so probably a slow puncture.
+
+l To fix:
+i new inner tube
+i adjust the derailleur
+i oil the chain
+
+t The shop on Avenida da Liberdade does same-day repairs if you drop it off before ten.

@@ -1,0 +1,13 @@
+h Meals this week
+l Monday:
+i lentil soup
+l Tuesday:
+i pasta with pesto
+l Wednesday:
+i leftovers
+l Thursday:
+i fish and roast potatoes
+l Friday:
+i pizza night
+
+t Buy everything on Sunday except the fish, which should be bought on Thursday morning.

@@ -1,0 +1,21 @@
+h Camping weekend
+t Arrábida, two nights, the site near the beach. Car is small so only the essentials.
+
+l Sleeping:
+i tent
+i two sleeping bags
+i mats
+i pillows
+
+l Cooking:
+i gas stove and spare canister
+i one pot and one pan
+i matches
+i coffee press
+i water bottles
+
+l Other:
+i head torches
+i first aid kit
+i sun cream
+i rubbish bags

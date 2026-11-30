@@ -1,0 +1,14 @@
+h Lisbon trip
+t Flight leaves Thursday at 7, so pack the night before and leave the house by 4:30.
+
+l Clothes:
+i 3 shirts
+i linen trousers
+i swimsuit
+i light jacket for the evenings
+
+l Bag:
+i passport
+i charger and adapter
+i sunglasses
+i book for the plane

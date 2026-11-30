@@ -1,0 +1,11 @@
+h Japan budget
+t Rough numbers for two weeks in April, for two people.
+
+l Costs:
+i flights 1,800
+i hotels 2,100
+i rail pass 600
+i food 1,000
+i other 500
+
+t Total about 6,000. Probably fine if we skip the expensive ryokan.

@@ -1,0 +1,10 @@
+h 1:1 with Priya
+l Her topics:
+i wants to lead the next project
+i worried about the on-call rotation
+
+l My topics:
+i feedback from the client demo
+i training budget for next quarter
+
+t Agreed to revisit the rotation in two weeks once the new hire starts.

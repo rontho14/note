@@ -1,0 +1,12 @@
+h Thesis outline
+h Introduction
+t Why small notes apps matter, and why nobody studies them seriously.
+
+h Method
+t Interviews with twelve people about how they keep notes, plus a diary study over two weeks.
+
+h Findings
+t Most people keep notes in more than one place and can't find anything older than a month.
+
+h Conclusion
+t Search and structure matter more than features. Keep it short.

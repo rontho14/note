@@ -1,0 +1,11 @@
+h Thinking, Fast and Slow
+t Notes from the first half. Kahneman is careful to say these are tendencies, not laws, and that matters for how I use them.
+
+h System 1 and System 2
+t Fast, automatic thinking versus slow, effortful thinking. Most of the book is about what goes wrong when the fast system answers a question meant for the slow one.
+
+h Anchoring
+t Any number you see first pulls your estimate toward it, even when you know it is irrelevant.
+
+h Quotes I liked
+t Nothing in life is as important as you think it is while you are thinking about it.

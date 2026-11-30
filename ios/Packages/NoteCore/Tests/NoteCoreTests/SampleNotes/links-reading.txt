@@ -1,0 +1,13 @@
+h Reading list
+t Things people recommended this month, in no particular order.
+
+i https://www.example.com/essays/slow-software
+i The Design of Everyday Things
+i Thinking in Systems
+i https://blog.example.org/on-writing-well
+i A Pattern Language
+
+h Already read
+i Four Thousand Weeks
+i The Mom Test
+i Atomic Habits

@@ -1,0 +1,14 @@
+h Roadmap meeting
+t Present: Ana, João, Priya, me. We spent most of the hour on what to cut from the spring release.
+
+l Decisions:
+i drop the export wizard for now
+i ship offline mode first
+i Priya owns the migration plan
+
+l Open questions:
+i who reviews the security audit?
+i do we need a beta group?
+
+h Next steps
+t João sends the revised timeline by Monday, and we meet again on the 14th to confirm scope.

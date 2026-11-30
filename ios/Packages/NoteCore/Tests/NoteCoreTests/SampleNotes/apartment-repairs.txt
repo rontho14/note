@@ -1,0 +1,8 @@
+h Repairs
+i bathroom tap drips
+i bedroom door doesn't close
+i crack above the kitchen window
+i balcony light is broken
+
+h Called
+t Landlord said he will send someone next week. Follow up on Monday if nobody has called.

@@ -22,6 +22,7 @@ let package = Package(
         .target(name: "NoteCore", swiftSettings: strictSettings),
         .target(name: "NoteCoreTesting", dependencies: ["NoteCore"], swiftSettings: strictSettings),
         .testTarget(
-            name: "NoteCoreTests", dependencies: ["NoteCore", "NoteCoreTesting"], swiftSettings: strictSettings),
+            name: "NoteCoreTests", dependencies: ["NoteCore", "NoteCoreTesting"],
+            resources: [.copy("SampleNotes")], swiftSettings: strictSettings),
     ]
 )

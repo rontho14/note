@@ -1,0 +1,14 @@
+h Interview: backend role
+t Second round with Daniel. Strong on databases, weaker on testing, very honest about what he didn't know.
+
+l Strengths:
+i clear explanations
+i good questions about our stack
+i has run a migration at scale
+
+l Concerns:
+i little experience with code review
+i wants to work fully remote
+
+h Decision
+t Move him to the final round, and ask Ana to focus on testing and how he works with others.
