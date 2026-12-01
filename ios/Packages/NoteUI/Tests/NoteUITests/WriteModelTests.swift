@@ -305,6 +305,52 @@ struct WriteModelTests {
         #expect(model.saveSheet == .up(title: ""))
     }
 
+    @Test func buildingThePageShapesTheTextOnWriteWithItsTitleAndStoresNothing() async throws {
+        let saved = Note.sample("Plan", modifiedAt: .minutes(1), title: "Trip", savedAt: .minutes(1))
+        try await storage.save(saved)
+        try await model.open(id: saved.id)
+        type("Plan\nA paragraph typed on write and never stored, long enough to be one.")
+
+        await model.buildPage()
+
+        guard case .built(let page) = model.page else {
+            Issue.record("the page was never built")
+            return
+        }
+        #expect(page.title == "Trip")
+        #expect(page.rows.count == 2)
+        #expect(page.text == model.text)
+        #expect(try await storage.note(id: saved.id)?.text == "Plan")
+    }
+
+    @Test func buildingThePageOnAWriteOfOnlyWhitespaceGivesABlankPage() async {
+        type(" \n\t")
+
+        await model.buildPage()
+
+        guard case .blank = model.page else {
+            Issue.record("the page is \(model.page), not blank")
+            return
+        }
+    }
+
+    @Test func aPageBuiltForANoteIsBuiltAgainWhenTheNoteIsOpenedRenamed() async throws {
+        let saved = Note.sample("Same text", modifiedAt: .minutes(1), title: "Old", savedAt: .minutes(1))
+        try await storage.save(saved)
+        try await model.open(id: saved.id)
+        await model.buildPage()
+
+        try await storage.rename(id: saved.id, title: "New")
+        try await model.open(id: saved.id)
+        await model.buildPage()
+
+        guard case .built(let page) = model.page else {
+            Issue.record("the page was never built")
+            return
+        }
+        #expect(page.title == "New")
+    }
+
     private func type(_ text: String, caretAfter prefix: String? = nil) {
         model.text = text
         let caret = prefix.map { text.utf8.index(text.startIndex, offsetBy: $0.utf8.count) } ?? text.endIndex

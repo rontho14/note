@@ -27,7 +27,11 @@ nonisolated final class ScreensTests: XCTestCase {
         app.waitForWriteScreen()
 
         app.swipeAlongTheStrip(.towardTheRightEnd)
-        assertShown(AccessibilityID.write, in: app)
+        assertShown(AccessibilityID.view, in: app)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "view lowers the keyboard")
+
+        app.swipeAlongTheStrip(.towardTheRightEnd)
+        assertShown(AccessibilityID.view, in: app)
     }
 
     @MainActor func testScrollingALongNoteThatDriftsSidewaysStaysOnWrite() {

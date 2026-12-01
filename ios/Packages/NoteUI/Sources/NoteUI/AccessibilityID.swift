@@ -4,6 +4,13 @@ import NoteCore
 public enum AccessibilityID {
     public static let write = "write"
     public static let writeText = "write.text"
+    public static let view = "view"
+    public static let viewTitle = "view.title"
+    public static let viewHeading = "view.heading"
+    public static let viewLabel = "view.label"
+    public static let viewItem = "view.item"
+    public static let viewText = "view.text"
+    public static let viewBlank = "view.blank"
     public static let notes = "notes"
     public static let notesEmpty = "notes.empty"
     public static let notesRowPrefix = "notes.row."

@@ -23,7 +23,7 @@ public enum ShapeRules {
         let blocks = lines.split(whereSeparator: \.isBlank)
         for (number, block) in blocks.enumerated() {
             for (index, kind) in zip(block.indices, Self.kinds(of: block, isFollowed: number < blocks.count - 1)) {
-                kinds[index] = kind
+                kinds[index] = .written(kind)
             }
         }
         return zip(lines, kinds).map { ShapedLine(kind: $1, range: $0.range, breakRange: $0.breakRange) }
@@ -44,7 +44,7 @@ public enum ShapeRules {
     }
 
     /// The kinds of the lines of one block. `isFollowed` is whether another block comes after it.
-    private static func kinds(of block: ArraySlice<Line>, isFollowed: Bool) -> [ShapedLine.Kind] {
+    private static func kinds(of block: ArraySlice<Line>, isFollowed: Bool) -> [WrittenKind] {
         var listed = Set<Int>()
         for run in block.indices.split(whereSeparator: { !block[$0].isListCandidate }) {
             let isUnderLabel = run.lowerBound > block.startIndex && block[run.lowerBound - 1].isLabel

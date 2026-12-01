@@ -10,7 +10,7 @@ struct SampleNotesTests {
     static let minimumLinesOfEachKind = 30
     static let accuracyFloor = 0.9
     /// A wrong heading is irritating while a missed one goes unnoticed, so headings get the highest floor.
-    static let precisionFloors: [(kind: ShapedLine.Kind, floor: Double)] = [
+    static let precisionFloors: [(kind: WrittenKind, floor: Double)] = [
         (.heading, 0.95), (.label, 0.9), (.listItem, 0.9),
     ]
 
@@ -20,8 +20,10 @@ struct SampleNotesTests {
 
         #expect(samples.count >= Self.minimumNotes)
         #expect(tagged.count >= Self.minimumTaggedLines)
-        for kind in [ShapedLine.Kind.heading, .label, .listItem, .text] {
-            #expect(tagged.count { $0.tag == kind } >= Self.minimumLinesOfEachKind, "too few lines tagged \(kind)")
+        for kind in [WrittenKind.heading, .label, .listItem, .text] {
+            #expect(
+                tagged.count { $0.tag == .written(kind) } >= Self.minimumLinesOfEachKind, "too few lines tagged \(kind)"
+            )
         }
     }
 
@@ -34,9 +36,9 @@ struct SampleNotesTests {
     }
 
     @Test(arguments: precisionFloors)
-    func aKindIsRightOftenEnoughWhenItIsGiven(kind: ShapedLine.Kind, floor: Double) throws {
-        let given = try Sample.all().flatMap(\.tagged).filter { $0.given == kind }
-        let wrong = given.filter { $0.tag != kind }
+    func aKindIsRightOftenEnoughWhenItIsGiven(kind: WrittenKind, floor: Double) throws {
+        let given = try Sample.all().flatMap(\.tagged).filter { $0.given == .written(kind) }
+        let wrong = given.filter { $0.tag != .written(kind) }
         let precision = given.isEmpty ? 0 : Double(given.count - wrong.count) / Double(given.count)
 
         #expect(precision >= floor, "\(kind) precision \(precision), wrongly given:\n\(Line.report(wrong))")
@@ -87,6 +89,6 @@ private struct Sample {
     }
 
     private static let kinds: [Substring: ShapedLine.Kind] = [
-        "h ": .heading, "l ": .label, "i ": .listItem, "t ": .text,
+        "h ": .written(.heading), "l ": .written(.label), "i ": .written(.listItem), "t ": .written(.text),
     ]
 }

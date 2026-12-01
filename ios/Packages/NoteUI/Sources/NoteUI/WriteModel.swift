@@ -26,7 +26,21 @@ final class WriteModel {
     var saveSheet: TitleSheetState {
         if case .asking(let title) = sheet { .up(title: title) } else { .down }
     }
+    /// The note on write as view draws it: blank, the text plain until `buildPage()` has built its page, or the page.
+    /// A page built for other text, or under another title, is never drawn.
+    var page: ViewPage {
+        let source = source
+        if Note.isEmpty(source.text) {
+            return .blank
+        }
+        if case .built(let page) = build, build.isFor(source) {
+            return .built(page)
+        }
+        return .plain(text: source.text)
+    }
 
+    /// The last page build for view, which `page` draws only while it still matches write's source.
+    private var build = PageBuild.notStarted
     /// The stored note the text on screen belongs to, as last stored.
     private var stored = StoredNote.notYet {
         didSet { refreshHoldsLeaving() }
@@ -75,6 +89,29 @@ final class WriteModel {
             }
             self.showBlank()
         }
+    }
+
+    /// Builds the page view draws from the text on write and its title, off the main actor, so it is ready before a flick
+    /// lands on view. A build already done or running for write's source is left as it is. Nothing is stored.
+    func buildPage() async {
+        let source = source
+        guard !build.isFor(source) else {
+            return
+        }
+        build = .building(source)
+        let page = await Self.page(from: source)
+        if build.isFor(source) {
+            build = .built(page)
+        }
+    }
+
+    /// What view's page is built from: the text on write and the stored note's title.
+    private var source: PageSource {
+        PageSource(text: text, title: stored.title)
+    }
+
+    @concurrent private static func page(from source: PageSource) async -> Page {
+        PageBuildMeasurement.measure { Page(source) }
     }
 
     /// Stores the text typed since the last pause, so the sheet always has a stored draft under it, then raises the
@@ -208,6 +245,31 @@ private enum SaveSheetState: Equatable {
     /// Whether the sheet was answered, for leaving write to carry out.
     var outcome: SaveSheetOutcome {
         if case .answered(let answer) = self { .answered(answer) } else { .unanswered }
+    }
+}
+
+/// What view draws for the note on write.
+enum ViewPage {
+    /// Write holds nothing but whitespace.
+    case blank
+    /// The text with no shape, while no page built for it exists.
+    case plain(text: String)
+    case built(Page)
+}
+
+/// The state of building view's page.
+private enum PageBuild {
+    case notStarted
+    case building(PageSource)
+    case built(Page)
+
+    /// Whether the build, running or done, is for `source`.
+    func isFor(_ source: PageSource) -> Bool {
+        switch self {
+        case .notStarted: false
+        case .building(let building): building.matches(source)
+        case .built(let page): page.source.matches(source)
+        }
     }
 }
 

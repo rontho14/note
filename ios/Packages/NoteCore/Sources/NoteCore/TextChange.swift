@@ -26,7 +26,7 @@ public enum TextChange: Sendable {
             self = .store(note)
         case (.typed(let text, let caret), .stored(let stored)):
             let note = stored.edited(text: text, caret: caret, now: now)
-            self = note.hasSameText(as: stored) && note.cursor == stored.cursor ? .nothing : .store(note)
+            self = note.text.isSameText(as: stored.text) && note.cursor == stored.cursor ? .nothing : .store(note)
         }
     }
 

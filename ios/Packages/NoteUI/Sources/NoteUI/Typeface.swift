@@ -4,10 +4,14 @@ import SwiftUI
 
 /// The bundled typefaces, built straight from their files, so nothing has to be registered with the system.
 enum Typeface {
-    /// Source Serif 4 italic at weight 400, 17.5 points, with old-style figures.
-    static let write = Font(writeFont)
-    /// The spacing that brings a line of `write` to 28 points.
-    static let writeLineSpacing = 28 - lineHeight(of: writeFont)
+    /// Source Serif 4 italic at weight 400, 17.5 points on lines of 28, with old-style figures: the text on write.
+    static let write = TextStyle(font("SourceSerif4-Italic", size: 17.5), lineHeight: 28)
+    /// Source Serif 4 at weight 400, 17.5 points on lines of 28, with old-style figures: the text on view.
+    static let view = TextStyle(font("SourceSerif4-Roman", size: 17.5), lineHeight: 28)
+    /// Bodoni Moda at weight 500, 30 points on lines of 34: a heading or the title on view.
+    static let viewHeading = TextStyle(font("BodoniModa-Roman", weight: 500, size: 30), lineHeight: 34)
+    /// Source Serif 4 italic at weight 400, 16.5 points on lines of 26: a label line on view.
+    static let viewLabel = TextStyle(font("SourceSerif4-Italic", size: 16.5), lineHeight: 26)
     /// Bodoni Moda italic at weight 400, 28 points, for the `Unsorted` drawer.
     static let unsorted = Font(font("BodoniModa-Italic", size: 28))
     /// Source Serif 4 italic at weight 400, 17 points: a note's first words in the notes list.
@@ -29,8 +33,6 @@ enum Typeface {
 
     /// Source Serif 4 italic at weight 400, 15.5 points: the words in a message pill or bubble.
     static let message = Font(font("SourceSerif4-Italic", size: 15.5))
-
-    private static let writeFont = font("SourceSerif4-Italic", size: 17.5)
 
     /// The bundled variable font `Fonts/<file>.ttf` at `weight`, with its optical size set to `size`, and old-style
     /// figures.
@@ -56,7 +58,22 @@ enum Typeface {
         tag.utf8.reduce(0) { $0 << 8 | Int($1) }
     }
 
-    private static func lineHeight(of font: CTFont) -> CGFloat {
-        CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)
+}
+
+/// A font for text that runs over several lines, with the spacing that brings each line to the height DESIGN.md gives.
+/// `textStyle(_:)` applies both, so the font is never set without its spacing.
+struct TextStyle {
+    let font: Font
+    let lineSpacing: CGFloat
+
+    init(_ font: CTFont, lineHeight: CGFloat) {
+        self.font = Font(font)
+        lineSpacing = lineHeight - (CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font))
+    }
+}
+
+extension View {
+    func textStyle(_ style: TextStyle) -> some View {
+        font(style.font).lineSpacing(style.lineSpacing)
     }
 }
