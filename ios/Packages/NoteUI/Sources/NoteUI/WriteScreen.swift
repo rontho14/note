@@ -67,7 +67,7 @@ struct WriteScreen: View {
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .background:
-                    startNotesChange { try await model.storeText(now: .now) }
+                    startNotesChange { try await model.storeOnLeavingTheApp(now: .now) }
                 case .active:
                     startNotesChange { try await model.returnToForeground(now: .now) }
                 default:

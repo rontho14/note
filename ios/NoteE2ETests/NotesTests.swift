@@ -19,8 +19,7 @@ nonisolated final class NotesTests: XCTestCase {
         assertRows(["First note"], in: app)
         attachScreenshot(of: app, named: AccessibilityID.notes)
 
-        rows(in: app).firstMatch.tap()
-        app.waitForWriteScreen()
+        editSavedNote(at: 0, in: app)
         text.typeText(", and more")
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertRows(["First note, and more"], in: app)

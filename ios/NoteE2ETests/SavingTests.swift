@@ -68,8 +68,7 @@ nonisolated final class SavingTests: XCTestCase {
         app.launchWithNoNotes()
         saveANote("Saved", in: app)
 
-        rows(in: app).firstMatch.tap()
-        app.waitForWriteScreen()
+        editSavedNote(at: 0, in: app)
         text.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Saved".count))
         sleep(UInt32(storeWait))
         app.swipeAlongTheStrip(.towardTheLeftEnd)
@@ -87,8 +86,7 @@ nonisolated final class SavingTests: XCTestCase {
         XCTAssertEqual(text.value as? String, "", "a note just saved doesn't reopen")
 
         app.swipeAlongTheStrip(.towardTheLeftEnd)
-        rows(in: app).firstMatch.tap()
-        app.waitForWriteScreen()
+        editSavedNote(at: 0, in: app)
         text.typeText(" again")
         sleep(UInt32(storeWait))
         app.relaunch()
@@ -137,8 +135,7 @@ nonisolated final class SavingTests: XCTestCase {
         saveANote("Second", in: app)
         XCTAssertTrue(waitForRows(2, in: app)[0].contains("Second"))
 
-        rows(in: app).element(boundBy: 1).tap()
-        app.waitForWriteScreen()
+        editSavedNote(at: 1, in: app)
         text.typeText(" edited")
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertShown(AccessibilityID.notes, in: app)
@@ -146,6 +143,8 @@ nonisolated final class SavingTests: XCTestCase {
         XCTAssertTrue(waitForRows(2, in: app, firstContaining: "First edited")[1].contains("Second"))
 
         rows(in: app).element(boundBy: 1).tap()
+        assertShown(AccessibilityID.view, in: app)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
         app.waitForWriteScreen()
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertShown(AccessibilityID.notes, in: app)

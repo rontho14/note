@@ -39,9 +39,6 @@ nonisolated final class ViewTests: XCTestCase {
         app.textFields[AccessibilityID.save.title].typeText("Trip\n")
         XCTAssertTrue(app.saveSheet.waitForNonExistence(timeout: 5))
         rows(in: app).firstMatch.tap()
-        app.waitForWriteScreen()
-
-        app.swipeAlongTheStrip(.towardTheRightEnd)
 
         let title = app.descendants(matching: .any)[AccessibilityID.viewTitle]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
@@ -89,5 +86,74 @@ nonisolated final class ViewTests: XCTestCase {
         attachScreenshot(of: app, named: "\(AccessibilityID.view).links")
         link.tap()
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the system opened the link in another app")
+    }
+
+    @MainActor func testASavedNoteTappedInTheListOpensOnViewAtItsTopAndADraftOnWrite() {
+        let app = XCUIApplication()
+        app.launchWithNotesSeeded(1)
+        app.textViews[AccessibilityID.writeText].typeText(
+            (1...40).map { "Line \($0) of the saved note, long enough to be read as a paragraph." }
+                .joined(separator: "\n"))
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        app.saveThroughTheSheet()
+        _ = waitForRows(2, in: app)
+
+        rows(in: app).element(boundBy: 0).tap()
+
+        assertShown(AccessibilityID.view, in: app)
+        XCTAssertTrue(
+            onScreen(paragraph("Line 1 of the saved note, long enough to be read as a paragraph.", in: app), in: app),
+            "a saved note opens at its top")
+
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        _ = waitForRows(2, in: app)
+        rows(in: app).element(boundBy: 1).tap()
+
+        assertShown(AccessibilityID.write, in: app)
+    }
+
+    @MainActor func testThePlaceInTheTextCarriesOverBetweenWriteAndView() {
+        let app = XCUIApplication()
+        let text = app.textViews[AccessibilityID.writeText]
+        app.launchWithNoNotes()
+        text.typeText(
+            (1...60).map { "Line \($0) of a long note, long enough to be a paragraph." }.joined(separator: "\n"))
+
+        app.swipeAlongTheStrip(.towardTheRightEnd)
+
+        assertShown(AccessibilityID.view, in: app)
+        XCTAssertTrue(
+            onScreen(paragraph("Line 60 of a long note, long enough to be a paragraph.", in: app), in: app),
+            "view opens on the caret's line")
+
+        app.swipeDown()
+        app.swipeDown()
+        let shown = (1...60).first {
+            onScreen(paragraph("Line \($0) of a long note, long enough to be a paragraph.", in: app), in: app)
+        }
+        attachScreenshot(of: app, named: "\(AccessibilityID.view).middle")
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        app.waitForWriteScreen()
+        text.typeText("X")
+
+        let value = text.value as? String ?? ""
+        XCTAssertNotNil(shown)
+        XCTAssertTrue(
+            value.contains("XLine \(shown ?? 0) of"),
+            "the caret went to the start of line \(shown ?? 0), the first line view showed, but X landed in: \(value.split(separator: "\n").first { $0.contains("X") } ?? "")"
+        )
+        attachScreenshot(of: app, named: "\(AccessibilityID.write).place")
+    }
+
+    /// A paragraph line on view with exactly `text`.
+    @MainActor private func paragraph(_ text: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: AccessibilityID.viewText)
+            .matching(NSPredicate(format: "label == %@", text)).firstMatch
+    }
+
+    /// Whether `element` appears and lies inside the window.
+    @MainActor private func onScreen(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        element.waitForExistence(timeout: 5) && isInsideTheWindow(element, of: app)
     }
 }

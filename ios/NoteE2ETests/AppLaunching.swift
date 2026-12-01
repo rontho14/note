@@ -114,12 +114,26 @@ extension XCTestCase {
         _ screen: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
         let element = app.descendants(matching: .any)[screen]
-        let window = app.windows.firstMatch
         let settled = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in window.frame.contains(element.frame) }, object: nil)
+            predicate: NSPredicate { _, _ in self.isInsideTheWindow(element, of: app) }, object: nil)
         if XCTWaiter.wait(for: [settled], timeout: 5) != .completed {
             XCTFail("\(screen) is not on screen", file: file, line: line)
         }
+    }
+
+    /// Opens the saved note at `row` of the list to edit it. A saved note opens on view, at its top, so this flicks to
+    /// write and taps below the note's text, which puts the caret at its end, as a person adding to a short note would.
+    @MainActor func editSavedNote(at row: Int, in app: XCUIApplication) {
+        rows(in: app).element(boundBy: row).tap()
+        assertShown(AccessibilityID.view, in: app)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        app.waitForWriteScreen()
+        app.textViews[AccessibilityID.writeText].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+    }
+
+    /// Whether all of `element` lies inside `app`'s window, rather than off to a side of the strip or scrolled away.
+    @MainActor func isInsideTheWindow(_ element: XCUIElement, of app: XCUIApplication) -> Bool {
+        app.windows.firstMatch.frame.contains(element.frame)
     }
 
     @MainActor func attachScreenshot(of app: XCUIApplication, named name: String) {

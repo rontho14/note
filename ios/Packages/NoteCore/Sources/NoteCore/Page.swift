@@ -13,6 +13,8 @@ public struct Page: Sendable {
     /// A line that isn't blank.
     public struct Line: Sendable, Equatable {
         public let kind: WrittenKind
+        /// Where the line is in `text`, without its line break.
+        public let range: Range<String.Index>
         /// The line's text in order: plain words, and the detected items in it, each cut to its part inside the line,
         /// so an address over two lines is underlined on both and opens the same place from either.
         public let parts: [Part]
@@ -43,13 +45,35 @@ public struct Page: Sendable {
                     rows.append(.gap)
                 }
             case .written(let kind):
-                rows.append(.line(Line(kind: kind, parts: Self.parts(of: line.range, in: items))))
+                rows.append(.line(Line(kind: kind, range: line.range, parts: Self.parts(of: line.range, in: items))))
             }
         }
         if rows.last == .gap {
             rows.removeLast()
         }
         self.rows = rows
+    }
+
+    /// The row of the line `caret` is on. A caret on a blank line is in the row of the written line above it, and one
+    /// before every written line is in the first row.
+    public func row(at caret: String.Index) -> Int {
+        rows.indices.last { index in
+            if case .line(let line) = rows[index] { line.range.lowerBound <= caret } else { false }
+        } ?? 0
+    }
+
+    /// Where write's caret goes after view showed `shownRows`: it stays when its row was shown, and otherwise moves to
+    /// the start of the first line shown, so write opens on the lines view was showing. With no rows shown, it stays.
+    public func caret(_ caret: String.Index, afterShowing shownRows: Range<Int>) -> String.Index {
+        guard !shownRows.contains(row(at: caret)) else {
+            return caret
+        }
+        for index in shownRows {
+            if case .line(let line) = rows[index] {
+                return line.range.lowerBound
+            }
+        }
+        return caret
     }
 
     /// The line at `range` as plain words around the parts of `items` inside it, so the parts run from the line's

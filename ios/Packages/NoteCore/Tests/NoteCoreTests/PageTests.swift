@@ -55,6 +55,25 @@ struct PageTests {
             ])
     }
 
+    @Test(arguments: [("Ideas", 0), ("A paragraph", 1), ("\nmilk", 1), ("milk", 3), ("eggs", 4)])
+    func theCaretIsInTheRowOfItsLine(before: String, row: Int) {
+        let text = "Ideas\nA paragraph under the heading, long enough to be one.\n\nmilk\neggs\nbread"
+        let caret = text.range(of: before)!.lowerBound
+
+        #expect(page(text).row(at: caret) == row)
+    }
+
+    @Test func aCaretOnScreenInViewStaysAndOneOffScreenMovesToTheFirstLineShown() {
+        let text = "One line of text.\n\nsecond line of text\nthird line of text"
+        let page = page(text)
+        let caret = text.range(of: "third")!.upperBound
+
+        #expect(page.caret(caret, afterShowing: 2..<4) == caret)
+        #expect(page.caret(caret, afterShowing: 0..<2) == text.startIndex)
+        #expect(page.caret(caret, afterShowing: 1..<3) == text.range(of: "second")!.lowerBound)
+        #expect(page.caret(caret, afterShowing: 0..<0) == caret, "view showed no rows, so it gives write no place")
+    }
+
     private func page(_ text: String) -> Page {
         Page(PageSource(text: text, title: nil))
     }

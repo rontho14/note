@@ -2,9 +2,15 @@ import NoteCore
 import SwiftUI
 
 /// The note on write set as a page: the same text in roman, its title above it, and each line drawn as the kind its
-/// shape gives it. Nothing here can be typed into or selected.
+/// shape gives it. Nothing here can be typed into or selected. It opens on the line write's caret is on, and hands the
+/// lines it showed back to write as the strip leaves it.
 struct ViewScreen: View {
     let model: WriteModel
+    let place: StripPlace
+    @State private var position = ScrollPosition(idType: Int.self)
+    @State private var rowTops = RowTops()
+    /// The part of the page's content on screen, which moves as view scrolls but not as the strip slides.
+    @State private var visibleContent = CGRect.zero
 
     var body: some View {
         ScrollView(.vertical) {
@@ -13,6 +19,21 @@ struct ViewScreen: View {
                 .padding(.horizontal, TextMargins.side)
                 .padding(.top, TextMargins.firstLineTop)
                 .padding(.bottom, TextMargins.side)
+                .coordinateSpace(.named(Self.contentSpace))
+        }
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGRect.self, of: \.visibleRect) { visibleContent = $1 }
+        .onChange(of: place) { left, now in
+            if now == .resting {
+                showCaretRow()
+            } else if left == .resting {
+                model.returnFromView(showing: shownRows)
+            }
+        }
+        .onChange(of: model.viewRowAtCaret) {
+            if place == .resting {
+                showCaretRow()
+            }
         }
         .ignoresSafeArea(.container, edges: .top)
         .scrollIndicators(.hidden)
@@ -35,10 +56,39 @@ struct ViewScreen: View {
                     heading(Text(title))
                         .accessibilityIdentifier(AccessibilityID.viewTitle)
                 }
-                ForEach(Array(page.rows.enumerated()), id: \.offset) { _, row in
+                ForEach(Array(page.rows.enumerated()), id: \.offset) { index, row in
                     self.row(row, of: page.text)
+                        .id(index)
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.frame(in: .named(Self.contentSpace)).minY
+                        } action: {
+                            rowTops.set($0, ofRow: index, in: page.text)
+                        }
                 }
             }
+            .scrollTargetLayout()
+        }
+    }
+
+    /// The rows of the page on view whose top is on screen, measured in view's own scroll, so sliding the strip off
+    /// view doesn't hide them.
+    private var shownRows: Range<Int> {
+        guard case .built(let page) = model.page else {
+            return 0..<0
+        }
+        return rowTops.rows(of: page.text, toppedIn: visibleContent)
+    }
+
+    /// The coordinate space of the page's content, which `rowTops` and `visibleContent` share.
+    private static let contentSpace = "content"
+
+    /// Scrolls to the row write's caret is on, or to the top for the first row, so the title shows above it.
+    private func showCaretRow() {
+        let row = model.viewRowAtCaret
+        if row == 0 {
+            position.scrollTo(edge: .top)
+        } else {
+            position.scrollTo(id: row, anchor: .top)
         }
     }
 
@@ -116,6 +166,30 @@ extension View {
     /// Sets the text's color and its links' tint together, so a detected item keeps the color of the text around it.
     fileprivate func textColor(_ color: Color) -> some View {
         foregroundStyle(color).tint(color)
+    }
+}
+
+/// Where each row of one page sits in the page's content, by its place in the page. It changes with the layout, not with
+/// scrolling, and holds only the rows of the text it was last measured for, so rows left from another page never count.
+private struct RowTops {
+    private var text = ""
+    private var tops: [Int: CGFloat] = [:]
+
+    mutating func set(_ top: CGFloat, ofRow row: Int, in text: String) {
+        if text != self.text {
+            self.text = text
+            tops = [:]
+        }
+        tops[row] = top
+    }
+
+    /// The rows of `text`'s page whose top lies in `visible`, one run from the first to the last.
+    func rows(of text: String, toppedIn visible: CGRect) -> Range<Int> {
+        let shown = tops.filter { visible.minY <= $0.value && $0.value < visible.maxY }.keys
+        guard text == self.text, let first = shown.min(), let last = shown.max() else {
+            return 0..<0
+        }
+        return first..<(last + 1)
     }
 }
 

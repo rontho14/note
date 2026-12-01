@@ -68,6 +68,11 @@ public struct ScreenStrip: View {
             }
         }
         .defaultScrollAnchor(Position.writeAnchor)
+        .onChange(of: writeModel.content) { _, content in
+            if content == .blank, restingPosition == .view {
+                move(to: .write)
+            }
+        }
         .background(Palette.paper)
         .overlay { saveSheet }
         .overlay { renameSheet }
@@ -85,7 +90,7 @@ public struct ScreenStrip: View {
                 model: writeModel, place: place(of: .write), onKeyboardUp: onKeyboardUp,
                 onLeftOnSaved: notesModel.showSaved)
         case .view:
-            ViewScreen(model: writeModel)
+            ViewScreen(model: writeModel, place: place(of: .view))
         }
     }
 
@@ -172,11 +177,18 @@ public struct ScreenStrip: View {
         }
     }
 
-    /// Shows the note `id` on write, and moves there.
+    /// Shows the note `id`: a saved note on view, to be read, and a draft on write, to go on writing.
     private func open(_ id: NoteID) {
         startNotesChange {
-            try await writeModel.open(id: id)
-            move(to: .write)
+            switch try await writeModel.open(id: id) {
+            case .savedNote:
+                await writeModel.buildPage()
+                move(to: .view)
+            case .draft:
+                move(to: .write)
+            case .nothing:
+                break
+            }
         }
     }
 }

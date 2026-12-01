@@ -1,6 +1,7 @@
 public import Foundation
 
-/// How recent a note must be for launch and return to reopen it instead of starting a blank one.
+/// How recent a note must be for launch to reopen it, and how recently the app must have been left for a return to keep
+/// it, instead of starting a blank one.
 public enum Reopening {
     public static let window: Duration = .seconds(300)
 
@@ -9,8 +10,9 @@ public enum Reopening {
         now.addingTimeInterval(-(window / .seconds(1)))
     }
 
-    /// Whether a note modified at `modifiedAt` is still inside the window at `now`.
-    public static func reopens(modifiedAt: Date, now: Date) -> Bool {
-        modifiedAt > cutoff(now: now)
+    /// Whether a return at `now` keeps the note on screen, for an app left at `leftAt`. The window runs from leaving,
+    /// so a quick trip out, such as a tap on a phone number, comes back to the same note however old it is.
+    public static func keeps(leftAt: Date, now: Date) -> Bool {
+        leftAt > cutoff(now: now)
     }
 }

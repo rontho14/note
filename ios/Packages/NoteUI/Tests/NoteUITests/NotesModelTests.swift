@@ -31,7 +31,7 @@ struct NotesModelTests {
         let changes = NoteChanges(storage: held)
         let write = WriteModel(changes: changes)
         let notes = NotesModel(changes: changes)
-        try await write.open(id: saved.id)
+        _ = try await write.open(id: saved.id)
         write.text = "saved, edited"
 
         await held.holdSaves()
@@ -56,7 +56,7 @@ struct NotesModelTests {
         let changes = NoteChanges(storage: held)
         let write = WriteModel(changes: changes)
         let notes = NotesModel(changes: changes)
-        try await write.open(id: saved.id)
+        _ = try await write.open(id: saved.id)
         write.text = "saved, edited"
 
         try await notes.startRenaming(saved.id)

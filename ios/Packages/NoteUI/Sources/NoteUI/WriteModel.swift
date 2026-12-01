@@ -10,8 +10,12 @@ import SwiftUI
 final class WriteModel {
     var text = "" {
         didSet {
-            if !Note.isEmpty(text) {
+            let content: WriteContent = Note.isEmpty(text) ? .blank : .written
+            if content == .written {
                 lastText = text
+            }
+            if content != self.content {
+                self.content = content
             }
             refreshHoldsLeaving()
         }
@@ -22,6 +26,9 @@ final class WriteModel {
     /// It changes only when the text turns empty or not, or the note on screen changes, so a view that reads it isn't
     /// redrawn on every keystroke.
     private(set) var leaving = Leaving.free
+    /// Whether write holds anything but whitespace. Like `leaving`, it changes only when that does, so a view that
+    /// reads it isn't redrawn on every keystroke.
+    private(set) var content = WriteContent.blank
     /// The save sheet: up while raised and not yet answered, with the title its field starts from, or down.
     var saveSheet: TitleSheetState {
         if case .asking(let title) = sheet { .up(title: title) } else { .down }
@@ -29,16 +36,18 @@ final class WriteModel {
     /// The note on write as view draws it: blank, the text plain until `buildPage()` has built its page, or the page.
     /// A page built for other text, or under another title, is never drawn.
     var page: ViewPage {
-        let source = source
-        if Note.isEmpty(source.text) {
+        if content == .blank {
             return .blank
         }
+        let source = source
         if case .built(let page) = build, build.isFor(source) {
             return .built(page)
         }
         return .plain(text: source.text)
     }
 
+    /// Whether the app is in the foreground, or when it was last left.
+    private var away = AppAway.here
     /// The last page build for view, which `page` draws only while it still matches write's source.
     private var build = PageBuild.notStarted
     /// The stored note the text on screen belongs to, as last stored.
@@ -62,9 +71,9 @@ final class WriteModel {
     /// Shows the most recent note with unsaved edits modified inside the reopen window, with its caret, if there is
     /// one.
     func loadRecentUnsavedNote(now: Date) async throws {
-        try await showIfFound {
-            try await $0.mostRecentUnsavedNote(modifiedAfter: Reopening.cutoff(now: now))
-        }
+        _ = try await showIfFound(
+            caretAt: { _, note in note.cursorIndex },
+            { try await $0.mostRecentUnsavedNote(modifiedAfter: Reopening.cutoff(now: now)) })
     }
 
     /// Stores the text and caret, or deletes a draft or trashes a saved note once its text is empty, as `TextChange`
@@ -73,21 +82,52 @@ final class WriteModel {
         try await changes.run { try await self.writeText(now: now, to: $0) }
     }
 
-    /// Shows the note `id` with its caret. A note that is gone leaves the screen as it was.
-    func open(id: NoteID) async throws {
-        try await showIfFound { try await $0.note(id: id) }
+    /// Shows the note `id`, and says what it was. A draft keeps its caret, to go on writing. A saved note opens to be
+    /// read, from its top, so its caret goes to the start. A note that is gone leaves the screen as it was.
+    func open(id: NoteID) async throws -> Opened {
+        try await showIfFound(
+            caretAt: { opened, note in opened == .savedNote ? note.text.startIndex : note.cursorIndex },
+            { try await $0.note(id: id) })
     }
 
-    /// Keeps the note on screen when it was modified inside the reopen window or the save sheet is up for it, and
+    /// Notes when the app goes to the background, which the reopen window on return runs from, and stores the text,
+    /// in one change, so a return queued before it can't read or reset the time it notes.
+    func storeOnLeavingTheApp(now: Date) async throws {
+        try await changes.run { storage in
+            self.away = .leftAt(now)
+            try await self.writeText(now: now, to: storage)
+        }
+    }
+
+    /// Keeps the note on screen when the app was left inside the reopen window or the save sheet is up for it, and
     /// otherwise starts a blank note. The note stays stored either way.
     func returnToForeground(now: Date) async throws {
         try await changes.run { _ in
-            guard self.sheet == .hidden, case .stored(let stored) = self.stored,
-                !Reopening.reopens(modifiedAt: stored.modifiedAt, now: now)
+            defer { self.away = .here }
+            guard self.sheet == .hidden, case .stored = self.stored, case .leftAt(let left) = self.away,
+                !Reopening.keeps(leftAt: left, now: now)
             else {
                 return
             }
             self.showBlank()
+        }
+    }
+
+    /// The row of view's page that write's caret is on, which view scrolls to as it comes to rest. Before the page is
+    /// built, the first row.
+    var viewRowAtCaret: Int {
+        if case .built(let page) = page { page.row(at: caret) } else { 0 }
+    }
+
+    /// Takes write's place back from view as the strip leaves it: the caret stays when view showed its line, and
+    /// otherwise goes to the start of the first line view showed.
+    func returnFromView(showing shownRows: Range<Int>) {
+        guard case .built(let page) = page else {
+            return
+        }
+        let place = page.caret(caret, afterShowing: shownRows)
+        if place != caret {
+            selection = TextSelection(insertionPoint: place)
         }
     }
 
@@ -158,22 +198,27 @@ final class WriteModel {
         }
     }
 
-    /// Shows the note `fetch` finds with its caret, after every earlier change. Finding none leaves the screen as it
-    /// was.
-    private func showIfFound(_ fetch: @escaping (any NoteStorage) async throws -> Note?) async throws {
+    /// Shows the note `fetch` finds, after every earlier change, and says what it showed. Finding none leaves the
+    /// screen as it was. `caretAt` says where the found note's caret goes, given what it is.
+    private func showIfFound(
+        caretAt caret: @escaping (Opened, Note) -> String.Index,
+        _ fetch: @escaping (any NoteStorage) async throws -> Note?
+    ) async throws -> Opened {
         try await changes.run { storage in
             guard let note = try await fetch(storage) else {
-                return
+                return .nothing
             }
-            self.show(note)
+            let opened = Opened(note)
+            self.show(note, caretAt: caret(opened, note))
+            return opened
         }
     }
 
-    /// Puts `note` on screen with its caret.
-    private func show(_ note: Note) {
+    /// Puts `note` on screen with the caret at `caret`.
+    private func show(_ note: Note, caretAt caret: String.Index) {
         stored = .stored(note)
         text = note.text
-        selection = TextSelection(insertionPoint: note.cursorIndex)
+        selection = TextSelection(insertionPoint: caret)
     }
 
     /// Puts a blank note on screen, which the next store of text that isn't empty creates.
@@ -216,7 +261,7 @@ final class WriteModel {
     }
 
     private var screen: TextOnScreen {
-        Note.isEmpty(text) ? .erased(lastText: lastText) : .typed(text, caret: caret)
+        content == .blank ? .erased(lastText: lastText) : .typed(text, caret: caret)
     }
 
     /// Where typing would continue: the end of the selection, or the end of the text when nothing is selected.
@@ -271,6 +316,31 @@ private enum PageBuild {
         case .built(let page): page.source.matches(source)
         }
     }
+}
+
+/// Whether write holds anything but whitespace.
+enum WriteContent: Equatable {
+    case blank
+    case written
+}
+
+/// What showing a note on write found: a saved note, a draft, or nothing. Only opening from the list acts on it, to
+/// pick the page to move to; launch's reopen has no page to pick.
+enum Opened: Equatable {
+    case savedNote
+    case draft
+    /// The note was gone, so write is as it was.
+    case nothing
+
+    init(_ note: Note) {
+        self = note.isDraft ? .draft : .savedNote
+    }
+}
+
+/// Whether the app is in the foreground, or when it last went to the background.
+private enum AppAway {
+    case here
+    case leftAt(Date)
 }
 
 /// What leaving write was left on.

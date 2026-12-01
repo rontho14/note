@@ -9,11 +9,11 @@ struct ReopeningTests {
         #expect(Reopening.cutoff(now: now) == Date(timeIntervalSince1970: 1_000_000 - 300))
     }
 
-    @Test func aDraftModifiedJustInsideTheWindowReopens() {
-        #expect(Reopening.reopens(modifiedAt: now.addingTimeInterval(-299), now: now))
+    @Test func aNoteLeftJustInsideTheWindowIsKept() {
+        #expect(Reopening.keeps(leftAt: now.addingTimeInterval(-299), now: now))
     }
 
-    @Test func aDraftModifiedAtTheWindowsEdgeDoesNotReopen() {
-        #expect(!Reopening.reopens(modifiedAt: now.addingTimeInterval(-300), now: now))
+    @Test func aNoteLeftAtTheWindowsEdgeIsNotKept() {
+        #expect(!Reopening.keeps(leftAt: now.addingTimeInterval(-300), now: now))
     }
 }
