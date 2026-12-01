@@ -49,7 +49,7 @@ A flick from right to left on the write screen shows the note formatted.
 - The typeface changes with the mode. Writing is set in italic and view mode in roman, so the flick turns a draft into a page.
 - A saved note opened from the list starts in view mode. Moving to write mode keeps the same place in the text.
 - The app works out the formatting from the shape of the text, so the user types no symbols. A short line standing alone is a heading. A line ending in a colon labels what follows. Several short lines in a row are a list. Longer lines are a paragraph.
-- Dates, links, phone numbers and addresses are recognized and become tappable.
+- Dates, links, phone numbers and addresses are recognized and become tappable. A date is underlined only when it names its day, such as `3 Dec`: words like `tomorrow` or `Friday` mean a different day once the note is a week old.
 - When the app is unsure, it shows plain text. A missed heading goes unnoticed, and a wrong one is irritating.
 - Holding a line lets the user correct a wrong guess by choosing heading, list item, checkbox or plain text. The app remembers the correction.
 - The target is at least 90% of lines guessed correctly on real notes.

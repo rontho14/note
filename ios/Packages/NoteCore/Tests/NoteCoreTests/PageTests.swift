@@ -15,9 +15,11 @@ struct PageTests {
 
     @Test func eachRowIsItsLineWithoutTheBreak() {
         let text = "Groceries:\r\nmilk"
-        let page = page(text)
 
-        #expect(page.rows == [.line(.label, text.range(of: "Groceries:")!), .line(.listItem, text.range(of: "milk")!)])
+        #expect(
+            page(text).rows.compactMap(\.line).map(\.parts) == [
+                [.words(text.range(of: "Groceries:")!)], [.words(text.range(of: "milk")!)],
+            ])
     }
 
     @Test func aSourceMatchesOnlyTheSameTextByteForByteUnderTheSameTitle() {
@@ -30,16 +32,43 @@ struct PageTests {
         #expect(!source.matches(PageSource(text: "Café", title: nil)))
     }
 
+    @Test func anAddressOverTwoLinesIsUnderlinedOnBothAndOpensOnePlace() {
+        let text = "Office:\n1 Infinite Loop\nCupertino, CA 95014"
+        let maps = URL(string: "https://maps.apple.com/?q=1%20Infinite%20Loop%0ACupertino,%20CA%2095014")!
+
+        #expect(
+            page(text).rows.compactMap(\.line).map(\.parts) == [
+                [.words(text.range(of: "Office:")!)],
+                [.item(text.range(of: "1 Infinite Loop")!, maps)],
+                [.item(text.range(of: "Cupertino, CA 95014")!, maps)],
+            ])
+    }
+
+    @Test func aLineIsItsWordsAroundTheItemsInIt() {
+        let text = "Read https://example.com tonight"
+
+        #expect(
+            page(text).rows.compactMap(\.line).first?.parts == [
+                .words(text.range(of: "Read ")!),
+                .item(text.range(of: "https://example.com")!, URL(string: "https://example.com")!),
+                .words(text.range(of: " tonight")!),
+            ])
+    }
+
     private func page(_ text: String) -> Page {
         Page(PageSource(text: text, title: nil))
     }
 }
 
 extension Page.Row {
-    /// The row's kind, or `gap`, with its range left out, so a test can spell the rows it expects.
+    fileprivate var line: Page.Line? {
+        if case .line(let line) = self { line } else { nil }
+    }
+
+    /// The row's kind, or `gap`, with its parts left out, so a test can spell the rows it expects.
     fileprivate var kindOrGap: String {
         switch self {
-        case .line(let kind, _): "\(kind)"
+        case .line(let line): "\(line.kind)"
         case .gap: "gap"
         }
     }

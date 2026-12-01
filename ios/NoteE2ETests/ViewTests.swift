@@ -74,4 +74,20 @@ nonisolated final class ViewTests: XCTestCase {
 
         XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5), "leaving write for notes still asks first")
     }
+
+    @MainActor func testALinkOnViewIsUnderlinedAndATapHandsItToTheSystem() {
+        let app = XCUIApplication()
+        app.launchWithNoNotes()
+        app.textViews[AccessibilityID.writeText].typeText(
+            "Reading\nThe essay is at https://example.com and worth a second look.\n\nDentist on 3 December 2026")
+
+        app.swipeAlongTheStrip(.towardTheRightEnd)
+
+        assertShown(AccessibilityID.view, in: app)
+        let link = app.links["https://example.com"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "the link is a link VoiceOver and taps can reach")
+        attachScreenshot(of: app, named: "\(AccessibilityID.view).links")
+        link.tap()
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the system opened the link in another app")
+    }
 }

@@ -27,3 +27,4 @@
 - 2026-11-25: Updated [0005](0005-app-structure-and-enforced-boundaries.md). `NoteChanges` holds the store, so every change to the notes goes through its queue by construction.
 - 2026-11-30: Updated [0002](0002-formatting-from-text-shape-without-ai.md). `ShapeRules` owns the shape rules and their numbers, a heading may sit directly on top of its paragraph or label, and written sample notes measure the rules until real notes exist.
 - 2026-11-30: Updated [0005](0005-app-structure-and-enforced-boundaries.md). View is a page of the strip after write with no model of its own, the save hold is tied to write's page, the strip opens on write through an anchor, and a drag from write builds the page before the flick lands.
+- 2026-11-30: Updated [0002](0002-formatting-from-text-shape-without-ai.md). `DetectedItem` finds links, phone numbers, addresses and dates that name their day, and the undocumented Calendar URL was checked by hand on each supported iOS version.
