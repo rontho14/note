@@ -1,5 +1,5 @@
-/// One line of a note's text, and the kind of line its shape makes it. The lines of a text, each followed by its break,
-/// give back the text byte for byte.
+/// One line of a note's text, and the kind of line its shape makes it. The lines of a text, with the single line break
+/// between each and the next, give back the text byte for byte.
 public struct ShapedLine: Sendable, Equatable {
     public enum Kind: Sendable, Hashable {
         case written(WrittenKind)
@@ -10,8 +10,6 @@ public struct ShapedLine: Sendable, Equatable {
     public let kind: Kind
     /// The line without its break.
     public let range: Range<String.Index>
-    /// The line break after the line, which is empty after the last line.
-    public let breakRange: Range<String.Index>
 }
 
 /// What a line that isn't blank is drawn as.

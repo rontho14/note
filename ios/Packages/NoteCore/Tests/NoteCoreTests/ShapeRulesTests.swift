@@ -54,14 +54,14 @@ struct ShapeRulesTests {
             let lines = ShapeRules.lines(of: text)
 
             var rebuilt = ""
-            var expectedStart = text.startIndex
-            for line in lines {
-                #expect(line.range.lowerBound == expectedStart)
-                #expect(line.range.upperBound == line.breakRange.lowerBound)
-                rebuilt += text[line.range] + text[line.breakRange]
-                expectedStart = line.breakRange.upperBound
+            for (line, next) in zip(lines, lines.dropFirst()) {
+                let lineBreak = text[line.range.upperBound..<next.range.lowerBound]
+                #expect(lineBreak.count == 1 && lineBreak.allSatisfy(\.isNewline), "\(text.debugDescription)")
+                rebuilt += text[line.range] + lineBreak
             }
-            #expect(expectedStart == text.endIndex)
+            rebuilt += lines.last.map { text[$0.range] } ?? ""
+            #expect(lines.first?.range.lowerBound == text.startIndex)
+            #expect(lines.last?.range.upperBound == text.endIndex)
             #expect(rebuilt.utf8.elementsEqual(text.utf8), "\(text.debugDescription)")
         }
     }

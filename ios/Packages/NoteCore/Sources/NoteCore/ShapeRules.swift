@@ -26,7 +26,7 @@ public enum ShapeRules {
                 kinds[index] = .written(kind)
             }
         }
-        return zip(lines, kinds).map { ShapedLine(kind: $1, range: $0.range, breakRange: $0.breakRange) }
+        return zip(lines, kinds).map { ShapedLine(kind: $1, range: $0.range) }
     }
 
     private static func splitLines(_ text: String) -> [Line] {
@@ -35,7 +35,7 @@ public enum ShapeRules {
         while true {
             let end = text[start...].firstIndex(where: \.isNewline) ?? text.endIndex
             let next = end == text.endIndex ? end : text.index(after: end)
-            lines.append(Line(text: text, range: start..<end, breakRange: end..<next))
+            lines.append(Line(text: text, range: start..<end))
             guard end < text.endIndex else {
                 return lines
             }
@@ -78,16 +78,14 @@ public enum ShapeRules {
         }
     }
 
-    /// One line of the text, its break, and what the rules read of its shape.
+    /// One line of the text, and what the rules read of its shape.
     private struct Line {
         let range: Range<String.Index>
-        let breakRange: Range<String.Index>
         /// The line without its leading and trailing whitespace.
         let trimmed: Substring
 
-        init(text: String, range: Range<String.Index>, breakRange: Range<String.Index>) {
+        init(text: String, range: Range<String.Index>) {
             self.range = range
-            self.breakRange = breakRange
             let content = text[range]
             let start = content.firstIndex { !$0.isWhitespace } ?? content.endIndex
             let end = content.lastIndex { !$0.isWhitespace }.map(content.index(after:)) ?? start

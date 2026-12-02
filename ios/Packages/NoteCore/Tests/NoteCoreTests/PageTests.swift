@@ -22,16 +22,6 @@ struct PageTests {
             ])
     }
 
-    @Test func aSourceMatchesOnlyTheSameTextByteForByteUnderTheSameTitle() {
-        let source = PageSource(text: "Café", title: "Trip")
-
-        #expect(source.matches(PageSource(text: "Café", title: "Trip")))
-        #expect(
-            !source.matches(PageSource(text: "Cafe\u{301}", title: "Trip")), "the same letters, normalized otherwise")
-        #expect(!source.matches(PageSource(text: "Café", title: "Holiday")))
-        #expect(!source.matches(PageSource(text: "Café", title: nil)))
-    }
-
     @Test func anAddressOverTwoLinesIsUnderlinedOnBothAndOpensOnePlace() {
         let text = "Office:\n1 Infinite Loop\nCupertino, CA 95014"
         let maps = URL(string: "https://maps.apple.com/?q=1%20Infinite%20Loop%0ACupertino,%20CA%2095014")!
@@ -75,7 +65,7 @@ struct PageTests {
     }
 
     private func page(_ text: String) -> Page {
-        Page(PageSource(text: text, title: nil))
+        Page(text: text, title: nil)
     }
 }
 

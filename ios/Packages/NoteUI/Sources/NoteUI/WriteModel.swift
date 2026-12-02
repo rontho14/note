@@ -10,6 +10,7 @@ import SwiftUI
 final class WriteModel {
     var text = "" {
         didSet {
+            pages.sourceChanged()
             let content: WriteContent = Note.isEmpty(text) ? .blank : .written
             if content == .written {
                 lastText = text
@@ -36,23 +37,21 @@ final class WriteModel {
     /// The note on write as view draws it: blank, the text plain until `buildPage()` has built its page, or the page.
     /// A page built for other text, or under another title, is never drawn.
     var page: ViewPage {
-        if content == .blank {
-            return .blank
-        }
-        let source = source
-        if case .built(let page) = build, build.isFor(source) {
-            return .built(page)
-        }
-        return .plain(text: source.text)
+        content == .blank ? .blank : pages.page(showing: text)
     }
 
     /// Whether the app is in the foreground, or when it was last left.
     private var away = AppAway.here
-    /// The last page build for view, which `page` draws only while it still matches write's source.
-    private var build = PageBuild.notStarted
+    /// View's page, built from write's text and title and drawn until either changes.
+    private var pages = PageCache()
     /// The stored note the text on screen belongs to, as last stored.
     private var stored = StoredNote.notYet {
-        didSet { refreshHoldsLeaving() }
+        didSet {
+            if stored.title != oldValue.title {
+                pages.sourceChanged()
+            }
+            refreshHoldsLeaving()
+        }
     }
     /// The last value of `text` that wasn't empty, kept as it is typed, so a saved note erased before the pause that
     /// stores it goes to the trash with all of its text. A stored note's text was on screen, so this is always its
@@ -116,13 +115,13 @@ final class WriteModel {
     /// The row of view's page that write's caret is on, which view scrolls to as it comes to rest. Before the page is
     /// built, the first row.
     var viewRowAtCaret: Int {
-        if case .built(let page) = page { page.row(at: caret) } else { 0 }
+        if case .built(let page, _) = page { page.row(at: caret) } else { 0 }
     }
 
     /// Takes write's place back from view as the strip leaves it: the caret stays when view showed its line, and
     /// otherwise goes to the start of the first line view showed.
     func returnFromView(showing shownRows: Range<Int>) {
-        guard case .built(let page) = page else {
+        guard case .built(let page, _) = page else {
             return
         }
         let place = page.caret(caret, afterShowing: shownRows)
@@ -132,26 +131,16 @@ final class WriteModel {
     }
 
     /// Builds the page view draws from the text on write and its title, off the main actor, so it is ready before a flick
-    /// lands on view. A build already done or running for write's source is left as it is. Nothing is stored.
+    /// lands on view. A build already done or running for write's text and title is left as it is. Nothing is stored.
     func buildPage() async {
-        let source = source
-        guard !build.isFor(source) else {
+        guard case .started(let edition) = pages.startBuildingIfNeeded() else {
             return
         }
-        build = .building(source)
-        let page = await Self.page(from: source)
-        if build.isFor(source) {
-            build = .built(page)
-        }
+        pages.finish(await Self.page(text: text, title: stored.title), for: edition)
     }
 
-    /// What view's page is built from: the text on write and the stored note's title.
-    private var source: PageSource {
-        PageSource(text: text, title: stored.title)
-    }
-
-    @concurrent private static func page(from source: PageSource) async -> Page {
-        PageBuildMeasurement.measure { Page(source) }
+    @concurrent private static func page(text: String, title: String?) async -> Page {
+        PageBuildMeasurement.measure { Page(text: text, title: title) }
     }
 
     /// Stores the text typed since the last pause, so the sheet always has a stored draft under it, then raises the
@@ -299,23 +288,8 @@ enum ViewPage {
     case blank
     /// The text with no shape, while no page built for it exists.
     case plain(text: String)
-    case built(Page)
-}
-
-/// The state of building view's page.
-private enum PageBuild {
-    case notStarted
-    case building(PageSource)
-    case built(Page)
-
-    /// Whether the build, running or done, is for `source`.
-    func isFor(_ source: PageSource) -> Bool {
-        switch self {
-        case .notStarted: false
-        case .building(let building): building.matches(source)
-        case .built(let page): page.source.matches(source)
-        }
-    }
+    /// The page, and the edition of write's text and title it was built for, which view keys what it measures on.
+    case built(Page, PageEdition)
 }
 
 /// Whether write holds anything but whitespace.

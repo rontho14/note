@@ -50,7 +50,7 @@ struct ViewScreen: View {
         case .plain(let text):
             Text(text)
                 .textStyle(Typeface.view)
-        case .built(let page):
+        case .built(let page, let edition):
             LazyVStack(alignment: .leading, spacing: 0) {
                 if let title = page.title {
                     heading(Text(title))
@@ -62,7 +62,7 @@ struct ViewScreen: View {
                         .onGeometryChange(for: CGFloat.self) {
                             $0.frame(in: .named(Self.contentSpace)).minY
                         } action: {
-                            rowTops.set($0, ofRow: index, in: page.text)
+                            rowTops.set($0, ofRow: index, in: edition)
                         }
                 }
             }
@@ -73,14 +73,14 @@ struct ViewScreen: View {
     /// The rows of the page on view whose top is on screen, measured in view's own scroll, so sliding the strip off
     /// view doesn't hide them.
     private var shownRows: Range<Int> {
-        guard case .built(let page) = model.page else {
+        guard case .built(_, let edition) = model.page else {
             return 0..<0
         }
-        return rowTops.rows(of: page.text, toppedIn: visibleContent)
+        return rowTops.rows(of: edition, toppedIn: visibleContent)
     }
 
     /// The coordinate space of the page's content, which `rowTops` and `visibleContent` share.
-    private static let contentSpace = "content"
+    nonisolated private static let contentSpace = "content"
 
     /// Scrolls to the row write's caret is on, or to the top for the first row, so the title shows above it.
     private func showCaretRow() {
@@ -170,26 +170,32 @@ extension View {
 }
 
 /// Where each row of one page sits in the page's content, by its place in the page. It changes with the layout, not with
-/// scrolling, and holds only the rows of the text it was last measured for, so rows left from another page never count.
+/// scrolling, and holds only the rows of the page it was last measured for, so rows left from another page never count.
 private struct RowTops {
-    private var text = ""
+    private var measured = MeasuredPage.nothing
     private var tops: [Int: CGFloat] = [:]
 
-    mutating func set(_ top: CGFloat, ofRow row: Int, in text: String) {
-        if text != self.text {
-            self.text = text
+    mutating func set(_ top: CGFloat, ofRow row: Int, in edition: PageEdition) {
+        if measured != .edition(edition) {
+            measured = .edition(edition)
             tops = [:]
         }
         tops[row] = top
     }
 
-    /// The rows of `text`'s page whose top lies in `visible`, one run from the first to the last.
-    func rows(of text: String, toppedIn visible: CGRect) -> Range<Int> {
+    /// The rows of `edition`'s page whose top lies in `visible`, one run from the first to the last.
+    func rows(of edition: PageEdition, toppedIn visible: CGRect) -> Range<Int> {
         let shown = tops.filter { visible.minY <= $0.value && $0.value < visible.maxY }.keys
-        guard text == self.text, let first = shown.min(), let last = shown.max() else {
+        guard measured == .edition(edition), let first = shown.min(), let last = shown.max() else {
             return 0..<0
         }
         return first..<(last + 1)
+    }
+
+    /// The page whose rows `tops` holds: none yet, or the one built for an edition of write's text and title.
+    private enum MeasuredPage: Equatable {
+        case nothing
+        case edition(PageEdition)
     }
 }
 

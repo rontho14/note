@@ -314,7 +314,7 @@ struct WriteModelTests {
 
         await model.buildPage()
 
-        guard case .built(let page) = model.page else {
+        guard case .built(let page, _) = model.page else {
             Issue.record("the page was never built")
             return
         }
@@ -335,6 +335,25 @@ struct WriteModelTests {
         }
     }
 
+    @Test func typingAfterThePageIsBuiltDrawsTheNewTextPlainUntilItIsBuiltAgain() async {
+        type("Groceries:\nmilk")
+        await model.buildPage()
+
+        type("Groceries:\nmilk\neggs")
+
+        guard case .plain(let text) = model.page else {
+            Issue.record("the page is \(model.page), not the new text plain")
+            return
+        }
+        #expect(text == "Groceries:\nmilk\neggs")
+        await model.buildPage()
+        guard case .built(let page, _) = model.page else {
+            Issue.record("the page was never built again")
+            return
+        }
+        #expect(page.text == model.text)
+    }
+
     @Test func aPageBuiltForANoteIsBuiltAgainWhenTheNoteIsOpenedRenamed() async throws {
         let saved = Note.sample("Same text", modifiedAt: .minutes(1), title: "Old", savedAt: .minutes(1))
         try await storage.save(saved)
@@ -345,7 +364,7 @@ struct WriteModelTests {
         _ = try await model.open(id: saved.id)
         await model.buildPage()
 
-        guard case .built(let page) = model.page else {
+        guard case .built(let page, _) = model.page else {
             Issue.record("the page was never built")
             return
         }

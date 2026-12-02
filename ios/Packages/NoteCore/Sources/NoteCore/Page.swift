@@ -26,19 +26,19 @@ public struct Page: Sendable {
         case item(Range<String.Index>, URL)
     }
 
-    /// The text and title the page was built from.
-    public let source: PageSource
+    /// The note's text, which the rows' ranges are in.
+    public let text: String
+    /// The note's title, kept as typed, or none.
+    public let title: String?
     /// The text's lines in order, with no gap before the first line or after the last.
     public let rows: [Row]
 
-    public var text: String { source.text }
-    public var title: String? { source.title }
-
-    public init(_ source: PageSource) {
-        self.source = source
-        let items = DetectedItem.items(in: source.text)
+    public init(text: String, title: String?) {
+        self.text = text
+        self.title = title
+        let items = DetectedItem.items(in: text)
         var rows: [Row] = []
-        for line in ShapeRules.lines(of: source.text) {
+        for line in ShapeRules.lines(of: text) {
             switch line.kind {
             case .blank:
                 if case .line(let above) = rows.last, above.kind != .heading {

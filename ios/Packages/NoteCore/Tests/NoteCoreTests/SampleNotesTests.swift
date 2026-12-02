@@ -71,7 +71,8 @@ private struct Sample {
         let content = try String(contentsOf: file, encoding: .utf8)
         var text = ""
         var tags: [ShapedLine.Kind] = []
-        for line in ShapeRules.lines(of: content) {
+        let lines = ShapeRules.lines(of: content)
+        for (line, next) in zip(lines, lines.dropFirst().map(\.range.lowerBound) + [content.endIndex]) {
             let taggedLine = content[line.range]
             if taggedLine.isEmpty {
                 tags.append(.blank)
@@ -79,7 +80,7 @@ private struct Sample {
                 tags.append(try #require(Self.kinds[taggedLine.prefix(2)], "\(name): untagged line \(taggedLine)"))
                 text += taggedLine.dropFirst(2)
             }
-            text += content[line.breakRange]
+            text += content[line.range.upperBound..<next]
         }
         let shaped = ShapeRules.lines(of: text)
         try #require(shaped.count == tags.count, "\(name): \(shaped.count) lines shaped")

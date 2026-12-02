@@ -77,10 +77,15 @@ public struct Note: Sendable {
         var note = self
         note.text = text
         note.cursorIndex = caret
-        if !note.text.isSameText(as: self.text) {
+        if !note.hasSameText(as: self) {
             note.modifiedAt = now
         }
         return note
+    }
+
+    /// Whether the two texts are the same byte for byte, so a change of normalization counts as an edit.
+    func hasSameText(as other: Note) -> Bool {
+        text.utf8.elementsEqual(other.text.utf8)
     }
 
     public func trashed(now: Date) -> Note {
@@ -103,13 +108,5 @@ public struct Note: Sendable {
         set {
             cursor = text.utf8.distance(from: text.startIndex, to: newValue)
         }
-    }
-}
-
-extension String {
-    /// Whether the two are the same text byte for byte, which is how a note's text is stored: the same letters in
-    /// another normalization are another text.
-    func isSameText(as other: String) -> Bool {
-        utf8.elementsEqual(other.utf8)
     }
 }
