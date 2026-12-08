@@ -46,7 +46,7 @@ A rule that gets broken twice gets a check in `make check`. When a correction re
 | Never edit a migration that has shipped. | `scripts/check-migrations.sh`, and `MigrationTests` upgrades a database from an earlier version |
 | A change to behavior a doc describes updates that doc in the same commit. A doc names only code that exists. A doc names where a value lives, such as a Makefile variable, a script or a type, and never copies the value: no counts, device names or lists. | `scripts/check-doc-names.sh` for every `Type.member` in VISION.md, DESIGN.md and the ADRs, and review for the rest: a judgment call |
 | New `scripts/test-checks.sh` cases go through `expect_fail`, `expect_pass` and the existing fixture helpers. | Review only |
-| Each state a value can be in is a named case. No optional, nil or Bool stands for a mode. | `scripts/check-named-states.sh` in NoteUI, where the modes live, and review elsewhere |
+| Each state a value can be in is a named case. No optional, nil or Bool stands for a mode. No placeholder value, such as an empty value, a zero or a default, stands for none. | `scripts/check-named-states.sh` for optionals, nil and Bools in NoteUI, where the modes live, and review elsewhere and for placeholder values: a judgment call |
 | A name says its main side effect. | Review only: a judgment call |
 | Every declaration in app and package sources is used outside tests. Test support lives in a `NoteCoreTesting` or `NoteStoreTesting` library, and anything else only tests use keeps a recorded reason. | `scripts/scan-unused.sh`, which builds the app and runs Periphery |
 | Settled decisions in the ADRs are not reopened in review without new information. | Review only |
