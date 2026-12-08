@@ -14,7 +14,10 @@ let strictSettings: [SwiftSetting] = [
 let package = Package(
     name: "NoteStore",
     platforms: [.iOS(.v26), .macOS(.v26)],
-    products: [.library(name: "NoteStore", targets: ["NoteStore"])],
+    products: [
+        .library(name: "NoteStore", targets: ["NoteStore"]),
+        .library(name: "NoteStoreTesting", targets: ["NoteStoreTesting"]),
+    ],
     dependencies: [
         .package(path: "../NoteCore"),
         .package(url: "https://github.com/groue/GRDB.swift.git", exact: "7.12.0"),
@@ -25,6 +28,11 @@ let package = Package(
             dependencies: ["NoteCore", .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: strictSettings
         ),
+        .target(
+            name: "NoteStoreTesting",
+            dependencies: ["NoteStore", .product(name: "GRDB", package: "GRDB.swift")],
+            swiftSettings: strictSettings
+        ),
         .executableTarget(
             name: "NoteInvariants",
             dependencies: ["NoteStore", "NoteCore"],
@@ -33,7 +41,7 @@ let package = Package(
         .testTarget(
             name: "NoteStoreTests",
             dependencies: [
-                "NoteStore", "NoteCore", .product(name: "NoteCoreTesting", package: "NoteCore"),
+                "NoteStore", "NoteStoreTesting", "NoteCore", .product(name: "NoteCoreTesting", package: "NoteCore"),
                 .product(name: "GRDB", package: "GRDB.swift"),
             ],
             swiftSettings: strictSettings

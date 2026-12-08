@@ -1,5 +1,5 @@
 public import Foundation
-import GRDB
+package import GRDB
 
 public enum NoteDatabaseError: Error, Equatable, CustomStringConvertible {
     case sqlite(resultCode: Int32)
@@ -31,10 +31,6 @@ public enum NoteDatabase {
         folder.appending(components: "Note", "notes.sqlite")
     }
 
-    public static func openInMemory() throws(NoteDatabaseError) -> SQLiteNoteStorage {
-        try reportingFailures { try migrated(DatabaseQueue(), by: migrator) }
-    }
-
     public static func openOnDisk(at url: URL) throws(NoteDatabaseError) -> SQLiteNoteStorage {
         try openOnDisk(migrator: migrator) { try DatabasePool(path: url.path) }
     }
@@ -49,7 +45,7 @@ public enum NoteDatabase {
         }
     }
 
-    private static func migrated(
+    package static func migrated(
         _ writer: some DatabaseWriter, by migrator: DatabaseMigrator
     ) throws -> SQLiteNoteStorage {
         try migrator.migrate(writer)
@@ -65,7 +61,7 @@ public enum NoteDatabase {
         }
     }
 
-    private static func reportingFailures<Result>(
+    package static func reportingFailures<Result>(
         _ body: () throws -> Result
     ) throws(NoteDatabaseError) -> Result {
         do {

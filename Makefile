@@ -4,10 +4,11 @@ IOS_TEST_DEVICES ?= $(IOS_CHECK_DEVICE),iPhone 15@latest,iPhone 17 Pro@latest,iP
 DEVICES ?= $(IOS_CHECK_DEVICE)
 DERIVED_DATA := build/DerivedData
 CHECKS := $(patsubst scripts/%.sh,%,$(wildcard scripts/check-*.sh))
+SCANS := $(patsubst scripts/%.sh,%,$(wildcard scripts/scan-*.sh))
 SWIFT_SOURCES = $(shell find $(IOS_DIR)/Note $(IOS_DIR)/NoteE2ETests $(IOS_DIR)/Packages -name '*.swift' -not -path '*/.build/*')
 
 .DEFAULT_GOAL := ios-build
-.PHONY: setup require-xcodegen fmt lint ios-project ios-build ios-test ios-test-devices $(CHECKS) check-fast test-checks test-packages check clean
+.PHONY: setup require-xcodegen fmt lint ios-project ios-build ios-test ios-test-devices $(CHECKS) check-fast $(SCANS) scans test-checks test-packages check clean
 
 # Install the pre-commit hook and confirm the tools the build needs.
 setup: require-xcodegen
@@ -60,8 +61,15 @@ test-checks:
 test-packages:
 	scripts/test-packages.sh
 
+# Every scripts/scan-<name>.sh is a check that needs a build of the app, so check runs them and the pre-commit hook
+# doesn't.
+$(SCANS): scan-%: scripts/scan-%.sh
+	bash $<
+
+scans: $(SCANS)
+
 # Everything that must pass before a change is done, fastest first.
-check: check-fast test-checks test-packages ios-test
+check: check-fast test-checks test-packages scans ios-test
 
 clean:
 	rm -rf build $(IOS_DIR)/Note.xcodeproj

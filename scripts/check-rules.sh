@@ -6,7 +6,7 @@ source "$(dirname "$0")/lib.sh"
 root="$(cd "${1:-$(dirname "$0")/..}" && pwd)"
 cd "$root"
 
-checks=(scripts/check-*.sh)
+checks=(scripts/check-*.sh scripts/scan-*.sh)
 require_paths check-rules CLAUDE.md "${checks[@]}"
 
 lowercase_without_backticks() {

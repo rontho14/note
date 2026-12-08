@@ -359,6 +359,9 @@ expect_fail "$stated" "a check whose rule has no CLAUDE.md row" \
 expect_fail "planted rule" "a new check script that fails" \
     make -C "$(planted scripts/check-planted.sh 'echo "planted rule: always fails" >&2; exit 1')" check-fast
 
+expect_fail "planted scan" "a new scan script that fails" \
+    make -C "$(planted scripts/scan-planted.sh 'echo "planted scan: always fails" >&2; exit 1')" scans
+
 badly_formatted='struct  Spaced{let value=1}'
 force_unwrapped='let forced = Int("1")!'
 
@@ -370,6 +373,20 @@ expect_fail "[NeverForceUnwrap]" "a force unwrap in production code" \
 expect_pass "a force unwrap in a test file" \
     make -C "$(planted "$core_test" "import Testing
 $force_unwrapped")" lint
+
+unused="every declaration in app and package sources is used outside tests"
+never_called='func plantedButNeverCalled() {}'
+expect_fail "$unused" "a function nothing outside tests calls" \
+    run_check scan-unused.sh "$(planted "$core" "$never_called")"
+expect_pass "an unused function with an exception that has not expired" \
+    run_check scan-unused.sh "$(planted "$core" "// periphery:ignore - scan-unused: allowed until 2099-01-01 by test-checks: planted
+$never_called")"
+expect_fail "expired on 2020-01-01" "an unused-code exception that has expired" \
+    run_check scan-unused.sh "$(planted "$core" "// periphery:ignore - scan-unused: allowed until 2020-01-01 by test-checks: planted
+$never_called")"
+expect_fail "$unused" "a periphery:ignore with no reason" \
+    run_check scan-unused.sh "$(planted "$core" "// periphery:ignore
+$never_called")"
 
 expect_fail "[Spacing]" "committing a badly formatted file" \
     commit_in "$(hooked_case_with "$core" "$badly_formatted")" -m planted

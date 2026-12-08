@@ -34,7 +34,7 @@ A rule that gets broken twice gets a check in `make check`. When a correction re
 | An iOS-only package's test targets are in the Note scheme. | `scripts/check-test-targets.sh` |
 | Every check fails on a planted violation and names its rule. | `scripts/test-checks.sh` |
 | Every rule a check names is stated, word for word, in the CLAUDE.md row that names that check. | `scripts/check-rules.sh` |
-| A check is a `scripts/check-<name>.sh`. `make check-fast` runs every such file, so a new check needs no wiring. | The `CHECKS` glob in the Makefile, tested by `scripts/test-checks.sh` |
+| A check is a `scripts/check-<name>.sh`. `make check-fast` runs every such file, so a new check needs no wiring. A check that needs a build of the app is a `scripts/scan-<name>.sh`, which `make check` runs and the pre-commit hook doesn't. | The `CHECKS` glob in the Makefile, tested by `scripts/test-checks.sh` |
 | Text is stored byte for byte. | `NoteStorageTests` |
 | An empty note is never stored. | `NoteStore` refuses one, tested by `NoteStorageTests`, and `NoteInvariants` reads every simulator's database after the UI tests |
 | Every interactive element and each screen's outermost view has an accessibility identifier. Each identifier is a constant in `AccessibilityID` named by the convention in ADR 0005. | `scripts/check-accessibility-ids.sh` for the names, and review for which elements have one |
@@ -47,7 +47,8 @@ A rule that gets broken twice gets a check in `make check`. When a correction re
 | A change to behavior a doc describes updates that doc in the same commit. A doc names only code that exists. A doc names where a value lives, such as a Makefile variable, a script or a type, and never copies the value: no counts, device names or lists. | `scripts/check-doc-names.sh` for every `Type.member` in VISION.md, DESIGN.md and the ADRs, and review for the rest: a judgment call |
 | New `scripts/test-checks.sh` cases go through `expect_fail`, `expect_pass` and the existing fixture helpers. | Review only |
 | Each state a value can be in is a named case. No optional, nil or Bool stands for a mode. | `scripts/check-named-states.sh` in NoteUI, where the modes live, and review elsewhere |
-| A name says its main side effect. A parameter that only tests use needs a recorded reason. | Review only: a judgment call |
+| A name says its main side effect. | Review only: a judgment call |
+| Every declaration in app and package sources is used outside tests. Test support lives in a `NoteCoreTesting` or `NoteStoreTesting` library, and anything else only tests use keeps a recorded reason. | `scripts/scan-unused.sh`, which builds the app and runs Periphery |
 | Settled decisions in the ADRs are not reopened in review without new information. | Review only |
 | Build today what can be built today. Linear issues are guidance, not a schedule: never put off work because an issue plans it for later. Put off only what would need temporary code. | Review only |
 | Commit straight to `main`. | Review only |

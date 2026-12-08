@@ -2,6 +2,7 @@ import Foundation
 import NoteCore
 import NoteCoreTesting
 import NoteStore
+import NoteStoreTesting
 import Testing
 
 struct RenameTests {

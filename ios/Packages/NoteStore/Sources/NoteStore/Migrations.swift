@@ -1,6 +1,6 @@
-import GRDB
+package import GRDB
 
-let migrator: DatabaseMigrator = {
+package let migrator: DatabaseMigrator = {
     var migrator = DatabaseMigrator()
     migrator.registerMigration("v1") { db in
         try db.create(table: "note", options: .strict) { table in

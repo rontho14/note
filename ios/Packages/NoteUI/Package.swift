@@ -30,6 +30,7 @@ let package = Package(
             dependencies: [
                 "NoteUI", "NoteCore", .product(name: "NoteCoreTesting", package: "NoteCore"),
                 .product(name: "NoteStore", package: "NoteStore"),
+                .product(name: "NoteStoreTesting", package: "NoteStore"),
             ],
             swiftSettings: strictSettings + [.defaultIsolation(MainActor.self)]
         ),
