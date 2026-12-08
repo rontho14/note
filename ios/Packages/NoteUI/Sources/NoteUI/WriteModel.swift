@@ -70,9 +70,9 @@ final class WriteModel {
     /// Shows the most recent note with unsaved edits modified inside the reopen window, with its caret, if there is
     /// one.
     func loadRecentUnsavedNote(now: Date) async throws {
-        _ = try await showIfFound(
-            caretAt: { _, note in note.cursorIndex },
-            { try await $0.mostRecentUnsavedNote(modifiedAfter: Reopening.cutoff(now: now)) })
+        try await showIfFound(
+            { try await $0.mostRecentUnsavedNote(modifiedAfter: Reopening.cutoff(now: now)) },
+            caretAt: \.cursorIndex, saying: { _ in }, orNone: ())
     }
 
     /// Stores the text and caret, or deletes a draft or trashes a saved note once its text is empty, as `TextChange`
@@ -85,8 +85,8 @@ final class WriteModel {
     /// read, from its top, so its caret goes to the start. A note that is gone leaves the screen as it was.
     func open(id: NoteID) async throws -> Opened {
         try await showIfFound(
-            caretAt: { opened, note in opened == .savedNote ? note.text.startIndex : note.cursorIndex },
-            { try await $0.note(id: id) })
+            { try await $0.note(id: id) },
+            caretAt: { $0.isDraft ? $0.cursorIndex : $0.text.startIndex }, saying: Opened.init, orNone: .nothing)
     }
 
     /// Notes when the app goes to the background, which the reopen window on return runs from, and stores the text,
@@ -187,19 +187,20 @@ final class WriteModel {
         }
     }
 
-    /// Shows the note `fetch` finds, after every earlier change, and says what it showed. Finding none leaves the
-    /// screen as it was. `caretAt` says where the found note's caret goes, given what it is.
-    private func showIfFound(
-        caretAt caret: @escaping (Opened, Note) -> String.Index,
-        _ fetch: @escaping (any NoteStorage) async throws -> Note?
-    ) async throws -> Opened {
+    /// Shows the note `fetch` finds, after every earlier change, with its caret where `caretAt` puts it, and returns
+    /// what `saying` makes of it. Finding none leaves the screen as it was and returns `none`.
+    private func showIfFound<Shown: Sendable>(
+        _ fetch: @escaping (any NoteStorage) async throws -> Note?,
+        caretAt caret: @escaping (Note) -> String.Index,
+        saying shown: @escaping (Note) -> Shown,
+        orNone none: Shown
+    ) async throws -> Shown {
         try await changes.run { storage in
             guard let note = try await fetch(storage) else {
-                return .nothing
+                return none
             }
-            let opened = Opened(note)
-            self.show(note, caretAt: caret(opened, note))
-            return opened
+            self.show(note, caretAt: caret(note))
+            return shown(note)
         }
     }
 
@@ -298,8 +299,7 @@ enum WriteContent: Equatable {
     case written
 }
 
-/// What showing a note on write found: a saved note, a draft, or nothing. Only opening from the list acts on it, to
-/// pick the page to move to; launch's reopen has no page to pick.
+/// What opening a note from the list found: a saved note, a draft, or nothing, which picks the page to move to.
 enum Opened: Equatable {
     case savedNote
     case draft
