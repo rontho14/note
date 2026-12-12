@@ -1,0 +1,3 @@
+# Banco
+Pedir a segunda via do cartão.
+Atualizar o endereço.

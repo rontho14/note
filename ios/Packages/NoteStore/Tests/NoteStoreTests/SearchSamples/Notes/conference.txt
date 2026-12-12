@@ -1,0 +1,2 @@
+#
+Notes from the conference about distributed systems, consensus, logs, replication and finally the keynote on caches.

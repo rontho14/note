@@ -1,0 +1,2 @@
+#
+App idea: a timer that only counts down when the phone is face down.

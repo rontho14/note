@@ -44,6 +44,7 @@ let package = Package(
                 "NoteStore", "NoteStoreTesting", "NoteCore", .product(name: "NoteCoreTesting", package: "NoteCore"),
                 .product(name: "GRDB", package: "GRDB.swift"),
             ],
+            resources: [.copy("SearchSamples")],
             swiftSettings: strictSettings
         ),
     ]
