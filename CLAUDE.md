@@ -37,6 +37,7 @@ A rule that gets broken twice gets a check in `make check`. When a correction re
 | A check is a `scripts/check-<name>.sh`. `make check-fast` runs every such file, so a new check needs no wiring. A check that needs a build of the app is a `scripts/scan-<name>.sh`, which `make check` runs and the pre-commit hook doesn't. | The `CHECKS` glob in the Makefile, tested by `scripts/test-checks.sh` |
 | Text is stored byte for byte. | `NoteStorageTests` |
 | An empty note is never stored. | `NoteStore` refuses one, tested by `NoteStorageTests`, and `NoteInvariants` reads every simulator's database after the UI tests |
+| The search index holds one entry for each stored note, written in the note's own transaction. | `v4`'s triggers, tested by `SearchIndexTests` and `MigrationTests`, and `NoteInvariants` reads every simulator's database after the UI tests |
 | Every interactive element and each screen's outermost view has an accessibility identifier. Each identifier is a constant in `AccessibilityID` named by the convention in ADR 0005. | `scripts/check-accessibility-ids.sh` for the names, and review for which elements have one |
 | A model owns its state. A view reads it and calls the model's named actions, and never hands the model's own state back to it. | Review only: a judgment call |
 | Before adding a helper, constant, schedule or state type, look for one that already does the job and extend it. | Review only: a judgment call |

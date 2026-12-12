@@ -13,11 +13,11 @@ enum NoteInvariants {
         let database = NoteDatabase.location(
             inApplicationSupport: URL(filePath: container).appending(components: "Library", "Application Support"))
         do {
-            let emptyNotes = try await NoteDatabase.emptyNoteIDs(inDatabaseAt: database)
-            for id in emptyNotes {
-                report("an empty note is never stored: \(database.path) \(id.rawValue.uuidString)")
+            let violations = try await NoteDatabase.invariantViolations(inDatabaseAt: database)
+            for violation in violations {
+                report("\(violation) in \(database.path)")
             }
-            exit(emptyNotes.isEmpty ? 0 : 1)
+            exit(violations.isEmpty ? 0 : 1)
         } catch {
             report("NoteInvariants: \(database.path): \(error)")
             exit(1)

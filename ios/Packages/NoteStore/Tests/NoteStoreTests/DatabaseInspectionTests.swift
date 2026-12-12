@@ -25,14 +25,42 @@ struct DatabaseInspectionTests {
             """
         )
 
-        #expect(try await NoteDatabase.emptyNoteIDs(inDatabaseAt: location) == [NoteID(rawValue: empty)])
+        #expect(
+            try await NoteDatabase.invariantViolations(inDatabaseAt: location) == [.emptyNote(NoteID(rawValue: empty))])
+    }
+
+    @Test func aDatabaseWrittenThroughTheStoreBreaksNoInvariant() async throws {
+        #expect(try await NoteDatabase.invariantViolations(inDatabaseAt: location) == [])
+    }
+
+    @Test func aNoteMissingFromTheIndexAndAnEntryWithNoNoteAreFound() async throws {
+        let unindexed = UUID()
+        let text = "past the index"
+        try await write(
+            """
+            INSERT INTO note (id, text, createdAt, modifiedAt)
+            VALUES (\(unindexed), \(text), \(Date.milliseconds(1)), \(Date.milliseconds(1)))
+            """
+        )
+        try await write(
+            """
+            INSERT INTO noteSearch (noteSearch, rowid, title, text)
+            SELECT 'delete', rowid, title, text FROM note WHERE id = \(unindexed)
+            """
+        )
+        try await write("INSERT INTO noteSearch (rowid, title, text) VALUES (9999, NULL, \("no note"))")
+
+        #expect(
+            try await NoteDatabase.invariantViolations(inDatabaseAt: location) == [
+                .notIndexed(NoteID(rawValue: unindexed)), .indexedWithNoNote(rowID: 9999),
+            ])
     }
 
     @Test func aMigrationThisBuildDoesNotKnowIsNamed() async throws {
         try await write("INSERT INTO grdb_migrations (identifier) VALUES (\("from-a-newer-build"))")
 
         await #expect(throws: DatabaseInspectionError.unknownMigrations(["from-a-newer-build"])) {
-            try await NoteDatabase.emptyNoteIDs(inDatabaseAt: location)
+            try await NoteDatabase.invariantViolations(inDatabaseAt: location)
         }
     }
 
@@ -40,7 +68,7 @@ struct DatabaseInspectionTests {
         let missing = folder.url.appending(path: "elsewhere.sqlite")
 
         await #expect(throws: DatabaseError.self) {
-            try await NoteDatabase.emptyNoteIDs(inDatabaseAt: missing)
+            try await NoteDatabase.invariantViolations(inDatabaseAt: missing)
         }
         #expect(!FileManager.default.fileExists(atPath: missing.path))
     }

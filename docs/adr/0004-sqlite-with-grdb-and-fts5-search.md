@@ -42,6 +42,16 @@ The app stores all data in one SQLite database, accessed through GRDB. Search us
 - Typo tolerance is a second pass. When a search word finds little or nothing, the app compares it with the index's word list, finds the closest real words by edit distance, and searches again. Very short words get no correction, medium words allow one wrong letter, and long words allow two.
 - Exact and partial matches always rank above typo-corrected ones.
 
+### Settled details
+
+Settled on 2026-12-12, when the index was built.
+
+- **The index is an external-content FTS5 table, `noteSearch`, over `note`'s `title` and `text`.** GRDB's `synchronize(withTable:)` writes the triggers that keep it in step, and they run inside the statement that writes the note, so the note and its entry change in one transaction. The index holds no second copy of the text. A table with its own copy, keyed by note id, was weighed and declined: FTS5 can't index a column it doesn't search, so every save would scan the index to find the old entry.
+- **Entries are keyed by `note`'s implicit rowid.** `note` has a blob primary key and no `INTEGER PRIMARY KEY`, and SQLite's `VACUUM` may renumber such a rowid. The app never runs `VACUUM`. Code that ever adds one must rebuild the index in the same change, with FTS5's `rebuild` command.
+- **The tokenizer is `unicode61` with `remove_diacritics=2`**, so case and Latin accents don't count.
+- **Notes in the trash stay indexed.** Search leaves them out when it reads, so restoring a note needs no reindex.
+- **`NoteInvariants` checks the index after the UI tests**, through `NoteDatabase.invariantViolations(inDatabaseAt:)`. It compares each note's rowid with `noteSearch_docsize`, the index's own record of its entries, on a read-only connection. FTS5's `integrity-check` was weighed and declined: it is an `INSERT`, so it can't run read-only, and it reports a gap as corruption without naming the note. Reading the index's rowids was declined too, because an external-content table returns the notes' own rowids.
+
 ## Consequences
 
 - Notes and their search index change together in one transaction, so the index cannot fall out of step.

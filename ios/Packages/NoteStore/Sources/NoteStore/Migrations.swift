@@ -23,5 +23,13 @@ package let migrator: DatabaseMigrator = {
             table.add(column: "trashedAt", .text)
         }
     }
+    migrator.registerMigration("v4") { db in
+        try db.create(virtualTable: "noteSearch", using: FTS5()) { table in
+            table.synchronize(withTable: "note")
+            table.tokenizer = .unicode61(diacritics: .remove)
+            table.column("title")
+            table.column("text")
+        }
+    }
     return migrator
 }()

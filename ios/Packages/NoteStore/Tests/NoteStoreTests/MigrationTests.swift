@@ -29,7 +29,7 @@ struct MigrationTests {
                 tables: try String.fetchAll(
                     db,
                     sql:
-                        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB 'grdb_*'"
+                        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB 'grdb_*' ORDER BY name"
                 ),
                 isStrict: try Bool.fetchOne(db, sql: "SELECT strict FROM pragma_table_list WHERE name = 'note'"),
                 columns: try Row.fetchAll(
@@ -48,7 +48,10 @@ struct MigrationTests {
         #expect(
             schema
                 == Schema(
-                    tables: ["note"],
+                    tables: [
+                        "note", "noteSearch", "noteSearch_config", "noteSearch_data", "noteSearch_docsize",
+                        "noteSearch_idx",
+                    ],
                     isStrict: true,
                     columns: [
                         ["id", "BLOB", "1", "", "1"],
@@ -89,5 +92,37 @@ struct MigrationTests {
         #expect(stored.isDraft)
         #expect(stored.title == nil)
         #expect(stored.trashedAt == nil)
+    }
+
+    @Test func notesStoredBeforeSearchAreFoundByAWordOfTheirTextOrTitle() async throws {
+        let location = folder.url.appending(path: "notes.sqlite")
+        let titled = UUID()
+        let untitled = UUID()
+        let versionThree = try DatabaseQueue(path: location.path)
+        try migrator.migrate(versionThree, upTo: "v3")
+        try await versionThree.write { db in
+            try db.execute(
+                literal: """
+                    INSERT INTO note (id, text, createdAt, modifiedAt, title)
+                    VALUES
+                        (\(titled), \("Pick up the parcel"), \(Date.milliseconds(1)), \(Date.milliseconds(1)), \("Errands")),
+                        (\(untitled), \("Café com a Ana"), \(Date.milliseconds(1)), \(Date.milliseconds(1)), NULL)
+                    """
+            )
+        }
+
+        try migrator.migrate(versionThree)
+
+        let (parcel, errands, cafe) = try await versionThree.read { db in
+            (
+                try db.noteIDsIndexed(under: "parcel"), try db.noteIDsIndexed(under: "errands"),
+                try db.noteIDsIndexed(under: "cafe")
+            )
+        }
+
+        #expect(parcel == [titled])
+        #expect(errands == [titled])
+        #expect(cafe == [untitled])
+        #expect(try await NoteDatabase.invariantViolations(inDatabaseAt: location) == [])
     }
 }
