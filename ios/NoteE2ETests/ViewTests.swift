@@ -13,7 +13,7 @@ nonisolated final class ViewTests: XCTestCase {
 
         assertShown(AccessibilityID.view, in: app)
         let page = app.descendants(matching: .any)
-        XCTAssertTrue(page[AccessibilityID.viewHeading].waitForExistence(timeout: 5))
+        XCTAssertTrue(page[AccessibilityID.viewHeading].waitToExist(timeout: 5))
         XCTAssertEqual(page[AccessibilityID.viewHeading].label, "Ideas")
         XCTAssertTrue(page[AccessibilityID.viewText].label.hasPrefix("A paragraph under its heading"))
         XCTAssertEqual(page[AccessibilityID.viewLabel].label, "Groceries:")
@@ -35,13 +35,13 @@ nonisolated final class ViewTests: XCTestCase {
         app.launchWithNoNotes()
         app.textViews[AccessibilityID.writeText].typeText("Leave by four.")
         app.swipeAlongTheStrip(.towardTheLeftEnd)
-        XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
         app.textFields[AccessibilityID.save.title].typeText("Trip\n")
-        XCTAssertTrue(app.saveSheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.saveSheet.waitToGo(timeout: 5))
         rows(in: app).firstMatch.tap()
 
         let title = app.descendants(matching: .any)[AccessibilityID.viewTitle]
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.waitToExist(timeout: 5))
         XCTAssertEqual(title.label, "Trip")
     }
 
@@ -53,7 +53,7 @@ nonisolated final class ViewTests: XCTestCase {
 
         assertShown(AccessibilityID.view, in: app)
         let blank = app.descendants(matching: .any)[AccessibilityID.viewBlank]
-        XCTAssertTrue(blank.waitForExistence(timeout: 5))
+        XCTAssertTrue(blank.waitToExist(timeout: 5))
         XCTAssertEqual(blank.label, "Blank note")
         attachScreenshot(of: app, named: AccessibilityID.viewBlank)
     }
@@ -69,7 +69,7 @@ nonisolated final class ViewTests: XCTestCase {
         assertShown(AccessibilityID.write, in: app)
         app.swipeAlongTheStrip(.towardTheLeftEnd)
 
-        XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5), "leaving write for notes still asks first")
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5), "leaving write for notes still asks first")
     }
 
     @MainActor func testALinkOnViewIsUnderlinedAndATapHandsItToTheSystem() {
@@ -82,7 +82,7 @@ nonisolated final class ViewTests: XCTestCase {
 
         assertShown(AccessibilityID.view, in: app)
         let link = app.links["https://example.com"]
-        XCTAssertTrue(link.waitForExistence(timeout: 5), "the link is a link VoiceOver and taps can reach")
+        XCTAssertTrue(link.waitToExist(timeout: 5), "the link is a link VoiceOver and taps can reach")
         attachScreenshot(of: app, named: "\(AccessibilityID.view).links")
         link.tap()
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the system opened the link in another app")
@@ -91,9 +91,9 @@ nonisolated final class ViewTests: XCTestCase {
     @MainActor func testASavedNoteTappedInTheListOpensOnViewAtItsTopAndADraftOnWrite() {
         let app = XCUIApplication()
         app.launchWithNotesSeeded(1)
-        app.textViews[AccessibilityID.writeText].typeText(
+        app.textViews[AccessibilityID.writeText].paste(
             (1...40).map { "Line \($0) of the saved note, long enough to be read as a paragraph." }
-                .joined(separator: "\n"))
+                .joined(separator: "\n"), in: app)
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         app.saveThroughTheSheet()
         _ = waitForRows(2, in: app)
@@ -113,12 +113,13 @@ nonisolated final class ViewTests: XCTestCase {
         assertShown(AccessibilityID.write, in: app)
     }
 
-    @MainActor func testThePlaceInTheTextCarriesOverBetweenWriteAndView() {
+    @MainActor func testThePlaceInTheTextCarriesOverBetweenWriteAndView() throws {
         let app = XCUIApplication()
         let text = app.textViews[AccessibilityID.writeText]
         app.launchWithNoNotes()
-        text.typeText(
-            (1...60).map { "Line \($0) of a long note, long enough to be a paragraph." }.joined(separator: "\n"))
+        text.paste(
+            (1...60).map { "Line \($0) of a long note, long enough to be a paragraph." }.joined(separator: "\n"),
+            in: app)
 
         app.swipeAlongTheStrip(.towardTheRightEnd)
 
@@ -129,19 +130,16 @@ nonisolated final class ViewTests: XCTestCase {
 
         app.swipeDown()
         app.swipeDown()
-        let shown = (1...60).first {
-            onScreen(paragraph("Line \($0) of a long note, long enough to be a paragraph.", in: app), in: app)
-        }
+        let shown = try XCTUnwrap(firstParagraphInsideTheWindow(in: app), "view shows a line of the note")
         attachScreenshot(of: app, named: "\(AccessibilityID.view).middle")
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         app.waitForWriteScreen()
         text.typeText("X")
 
         let value = text.value as? String ?? ""
-        XCTAssertNotNil(shown)
         XCTAssertTrue(
-            value.contains("XLine \(shown ?? 0) of"),
-            "the caret went to the start of line \(shown ?? 0), the first line view showed, but X landed in: \(value.split(separator: "\n").first { $0.contains("X") } ?? "")"
+            value.contains("X" + shown),
+            "the caret went to the start of \(shown), the first line view showed, but X landed in: \(value.split(separator: "\n").first { $0.contains("X") } ?? "")"
         )
         attachScreenshot(of: app, named: "\(AccessibilityID.write).place")
     }
@@ -152,8 +150,14 @@ nonisolated final class ViewTests: XCTestCase {
             .matching(NSPredicate(format: "label == %@", text)).firstMatch
     }
 
+    /// The first paragraph line on view that lies inside the window, read from one query of every paragraph line.
+    @MainActor private func firstParagraphInsideTheWindow(in app: XCUIApplication) -> String? {
+        app.descendants(matching: .any).matching(identifier: AccessibilityID.viewText).allElementsBoundByIndex
+            .first { isInsideTheWindow($0, of: app) }?.label
+    }
+
     /// Whether `element` appears and lies inside the window.
     @MainActor private func onScreen(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
-        element.waitForExistence(timeout: 5) && isInsideTheWindow(element, of: app)
+        element.waitToExist(timeout: 5) && isInsideTheWindow(element, of: app)
     }
 }

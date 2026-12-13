@@ -1,5 +1,45 @@
 import NoteUI
+import UIKit
 import XCTest
+
+/// Whether `condition` holds now or comes to within `timeout` seconds. It checks at once and then every tenth of a second,
+/// where XCTest's own waits, `waitForExistence` and `XCTNSPredicateExpectation`, first check a second after they start.
+@MainActor func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+    let deadline = Date.now.addingTimeInterval(timeout)
+    while !condition() {
+        if Date.now >= deadline {
+            return false
+        }
+        Thread.sleep(forTimeInterval: 0.1)
+    }
+    return true
+}
+
+extension XCUIElement {
+    /// Whether the element exists now or comes to within `timeout` seconds.
+    @MainActor func waitToExist(timeout: TimeInterval) -> Bool {
+        waitUntil(timeout: timeout) { exists }
+    }
+
+    /// Whether the element is gone now or goes within `timeout` seconds.
+    @MainActor func waitToGo(timeout: TimeInterval) -> Bool {
+        waitUntil(timeout: timeout) { !exists }
+    }
+
+    /// Pastes `text` into the empty text view through its edit menu, as a person pastes a long text they wrote
+    /// elsewhere, and fails unless it lands. Typing a long text key by key takes about a second for every 60
+    /// characters. ⌘V would be quicker, but a hardware key makes the simulator remember a hardware keyboard, which then
+    /// keeps the on-screen keyboard up in every later run.
+    @MainActor func paste(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        UIPasteboard.general.string = text
+        press(forDuration: 1)
+        let paste = app.menuItems["Paste"]
+        XCTAssertTrue(paste.waitToExist(timeout: 5), "holding the text view offers Paste", file: file, line: line)
+        paste.tap()
+        XCTAssertTrue(
+            waitUntil(timeout: 5) { value as? String == text }, "the text was pasted", file: file, line: line)
+    }
+}
 
 extension XCUIApplication {
     /// Launches the app with its database deleted first, so it starts with no notes, and waits for the write screen.
@@ -37,9 +77,9 @@ extension XCUIApplication {
 
     /// Waits for the write screen with the keyboard up, which must come without a tap.
     @MainActor func waitForWriteScreen(file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(textViews[AccessibilityID.writeText].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(textViews[AccessibilityID.writeText].waitToExist(timeout: 5), file: file, line: line)
         XCTAssertTrue(
-            keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard came up without a tap", file: file,
+            keyboards.firstMatch.waitToExist(timeout: 5), "the keyboard came up without a tap", file: file,
             line: line)
     }
 }
@@ -69,10 +109,10 @@ extension XCUIApplication {
     /// Waits for the save sheet, taps its save button, leaving the title as it is, and waits for the sheet and its
     /// keyboard to go.
     @MainActor func saveThroughTheSheet(file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(saveSheet.waitForExistence(timeout: 5), "the save sheet came up", file: file, line: line)
+        XCTAssertTrue(saveSheet.waitToExist(timeout: 5), "the save sheet came up", file: file, line: line)
         buttons[AccessibilityID.save.confirm].tap()
-        XCTAssertTrue(saveSheet.waitForNonExistence(timeout: 5), "the save sheet went", file: file, line: line)
-        XCTAssertTrue(keyboards.firstMatch.waitForNonExistence(timeout: 5), "its keyboard went", file: file, line: line)
+        XCTAssertTrue(saveSheet.waitToGo(timeout: 5), "the save sheet went", file: file, line: line)
+        XCTAssertTrue(keyboards.firstMatch.waitToGo(timeout: 5), "its keyboard went", file: file, line: line)
     }
 }
 
@@ -102,10 +142,9 @@ extension XCTestCase {
     /// Waits until `rows` meet `settled`, failing with what was `expected`, and returns their labels.
     @MainActor func waitFor(
         _ rows: XCUIElementQuery, _ expected: String, file: StaticString = #filePath, line: UInt = #line,
-        until settled: @escaping (XCUIElementQuery) -> Bool
+        until settled: (XCUIElementQuery) -> Bool
     ) -> [String] {
-        let waiting = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in settled(rows) }, object: nil)
-        if XCTWaiter.wait(for: [waiting], timeout: 10) != .completed {
+        if !waitUntil(timeout: 10, { settled(rows) }) {
             XCTFail(
                 "the list never showed \(expected): \(rows.allElementsBoundByIndex.map(\.label))", file: file,
                 line: line)
@@ -118,9 +157,7 @@ extension XCTestCase {
         _ screen: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
         let element = app.descendants(matching: .any)[screen]
-        let settled = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in self.isInsideTheWindow(element, of: app) }, object: nil)
-        if XCTWaiter.wait(for: [settled], timeout: 5) != .completed {
+        if !waitUntil(timeout: 5, { isInsideTheWindow(element, of: app) }) {
             XCTFail("\(screen) is not on screen", file: file, line: line)
         }
     }
@@ -139,7 +176,7 @@ extension XCTestCase {
     @MainActor func deleteRow(_ index: Int, in app: XCUIApplication) {
         rows(in: app).element(boundBy: index).press(forDuration: 1)
         let delete = app.buttons[AccessibilityID.notesDelete]
-        XCTAssertTrue(delete.waitForExistence(timeout: 5), "the held row shows its menu")
+        XCTAssertTrue(delete.waitToExist(timeout: 5), "the held row shows its menu")
         attachScreenshot(of: app, named: "\(AccessibilityID.notes).menu")
         delete.tap()
     }

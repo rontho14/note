@@ -10,7 +10,7 @@ nonisolated final class ScreensTests: XCTestCase {
 
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertShown(AccessibilityID.notes, in: app)
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "leaving write lowers the keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.waitToGo(timeout: 5), "leaving write lowers the keyboard")
 
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertShown(AccessibilityID.drawers, in: app)
@@ -28,7 +28,7 @@ nonisolated final class ScreensTests: XCTestCase {
 
         app.swipeAlongTheStrip(.towardTheRightEnd)
         assertShown(AccessibilityID.view, in: app)
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "view lowers the keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.waitToGo(timeout: 5), "view lowers the keyboard")
 
         app.swipeAlongTheStrip(.towardTheRightEnd)
         assertShown(AccessibilityID.view, in: app)
@@ -37,7 +37,7 @@ nonisolated final class ScreensTests: XCTestCase {
     @MainActor func testScrollingALongNoteThatDriftsSidewaysStaysOnWrite() {
         let app = XCUIApplication()
         app.launchWithNoNotes()
-        app.textViews[AccessibilityID.writeText].typeText(String(repeating: "A line of the note\n", count: 40))
+        app.textViews[AccessibilityID.writeText].paste(String(repeating: "A line of the note\n", count: 40), in: app)
 
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         start.press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.1)))

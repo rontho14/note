@@ -9,7 +9,7 @@ nonisolated final class NotesScrollTests: XCTestCase {
         app.launchWithNotesSeeded(10_000)
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         let list = app.descendants(matching: .any)[AccessibilityID.notes].collectionViews.firstMatch
-        XCTAssertTrue(list.waitForExistence(timeout: 15))
+        XCTAssertTrue(list.waitToExist(timeout: 15))
         attachScreenshot(of: app, named: "\(AccessibilityID.notes).seeded")
 
         let options = XCTMeasureOptions()

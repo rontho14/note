@@ -13,7 +13,7 @@ nonisolated final class RenameTests: XCTestCase {
         app.waitForWriteScreen()
         text.typeText("Second body")
         app.swipeAlongTheStrip(.towardTheLeftEnd)
-        XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
         app.textFields[AccessibilityID.save.title].typeText("Old\n")
         XCTAssertTrue(waitForRows(2, in: app)[0].contains("Old"))
 
@@ -32,7 +32,7 @@ nonisolated final class RenameTests: XCTestCase {
         rename(row: 1, in: app)
         app.textFields[AccessibilityID.rename.title].typeText(" ignored")
         app.descendants(matching: .any)[AccessibilityID.rename.scrim].tap()
-        XCTAssertTrue(app.renameSheet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.renameSheet.waitToGo(timeout: 5))
         XCTAssertTrue(
             waitForRows(2, in: app)[1].contains("First") && !rows(in: app).element(boundBy: 1).label.contains("ignored")
         )
@@ -55,7 +55,7 @@ nonisolated final class RenameTests: XCTestCase {
         rows(in: app).element(boundBy: 0).tap()
         app.waitForWriteScreen()
         app.swipeAlongTheStrip(.towardTheLeftEnd)
-        XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
         XCTAssertEqual(app.textFields[AccessibilityID.save.title].value as? String, "Plan", "the field holds the title")
         app.saveThroughTheSheet()
 
@@ -67,9 +67,9 @@ nonisolated final class RenameTests: XCTestCase {
     @MainActor private func rename(row index: Int, in app: XCUIApplication) {
         rows(in: app).element(boundBy: index).press(forDuration: 1)
         let rename = app.buttons[AccessibilityID.notesRename]
-        XCTAssertTrue(rename.waitForExistence(timeout: 5), "the held row shows its menu")
+        XCTAssertTrue(rename.waitToExist(timeout: 5), "the held row shows its menu")
         rename.tap()
-        XCTAssertTrue(app.renameSheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.renameSheet.waitToExist(timeout: 5))
     }
 }
 

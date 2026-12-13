@@ -8,7 +8,7 @@ nonisolated final class NotesTests: XCTestCase {
         app.launchWithNoNotes()
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertShown(AccessibilityID.notes, in: app)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.notesEmpty].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.notesEmpty].waitToExist(timeout: 5))
         attachScreenshot(of: app, named: "\(AccessibilityID.notes).empty")
 
         app.swipeAlongTheStrip(.towardTheRightEnd)
@@ -48,12 +48,11 @@ nonisolated final class NotesTests: XCTestCase {
         _ starts: [String], in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
         let rows = rows(in: app)
-        let settled = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in
-                rows.count == starts.count
-                    && zip(0..., starts).allSatisfy { rows.element(boundBy: $0).label.contains($1) }
-            }, object: nil)
-        if XCTWaiter.wait(for: [settled], timeout: 10) != .completed {
+        let settled = waitUntil(timeout: 10) {
+            rows.count == starts.count
+                && zip(0..., starts).allSatisfy { rows.element(boundBy: $0).label.contains($1) }
+        }
+        if !settled {
             XCTFail(
                 "the list doesn't show \(starts): \(rows.allElementsBoundByIndex.map(\.label))", file: file, line: line)
         }

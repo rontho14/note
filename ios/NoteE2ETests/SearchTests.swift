@@ -11,7 +11,7 @@ nonisolated final class SearchTests: XCTestCase {
         _ = waitForRows(3, in: app)
 
         app.searchBar.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard came up")
+        XCTAssertTrue(app.keyboards.firstMatch.waitToExist(timeout: 5), "the keyboard came up")
         app.searchBar.typeText("long")
 
         let results = waitForResults(1, in: app)
@@ -58,7 +58,7 @@ nonisolated final class SearchTests: XCTestCase {
 
         app.searchBar.tap()
         app.searchBar.typeText("zebra")
-        XCTAssertTrue(app.staticTexts[AccessibilityID.notesNoMatch].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.notesNoMatch].waitToExist(timeout: 5))
         XCTAssertTrue(app.staticTexts["No notes match."].exists)
         attachScreenshot(of: app, named: AccessibilityID.notesNoMatch)
 
@@ -76,13 +76,18 @@ nonisolated final class SearchTests: XCTestCase {
         app.searchBar.typeText("seeded")
         _ = waitFor(resultRows(in: app), "a result") { $0.count >= 1 }
         let more = app.staticTexts[AccessibilityID.notesMore]
-        for _ in 0..<60 where !more.exists {
-            app.swipeUp(velocity: .fast)
+        app.swipeUp(velocity: .fast)
+        XCTAssertTrue(app.keyboards.firstMatch.waitToGo(timeout: 5), "scrolling took the keyboard down")
+        // Each swipe waits for the list to stop, so a few hard flings reach the end sooner than many fast swipes.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
+        for _ in 0..<20 where !more.exists {
+            start.press(
+                forDuration: 0, thenDragTo: end, withVelocity: XCUIGestureVelocity(5_000), thenHoldForDuration: 0)
         }
 
-        XCTAssertTrue(more.waitForExistence(timeout: 5), "the last row says more notes match")
+        XCTAssertTrue(more.waitToExist(timeout: 5), "the last row says more notes match")
         XCTAssertTrue(app.staticTexts["More notes match. Type more to narrow."].exists)
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "scrolling took the keyboard down")
     }
 
     @MainActor func testTypingInTheBarTakesTheUndoPillAwayAndTheNoteStaysInTheTrash() {
@@ -91,12 +96,12 @@ nonisolated final class SearchTests: XCTestCase {
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         let labels = waitForRows(2, in: app)
         deleteRow(0, in: app)
-        XCTAssertTrue(app.undoButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.undoButton.waitToExist(timeout: 5))
 
         app.searchBar.tap()
         app.searchBar.typeText("s")
 
-        XCTAssertTrue(app.undoButton.waitForNonExistence(timeout: 5), "typing took the pill away")
+        XCTAssertTrue(app.undoButton.waitToGo(timeout: 5), "typing took the pill away")
         app.searchBar.typeText(XCUIKeyboardKey.delete.rawValue)
         XCTAssertEqual(waitForRows(1, in: app), [labels[1]])
     }

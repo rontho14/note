@@ -11,14 +11,14 @@ nonisolated final class TrashTests: XCTestCase {
         deleteRow(1, in: app)
 
         XCTAssertEqual(waitForRows(2, in: app), [labels[0], labels[2]])
-        XCTAssertTrue(app.undoButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.undoButton.waitToExist(timeout: 5))
         XCTAssertTrue(app.staticTexts["In the trash"].exists)
         attachScreenshot(of: app, named: AccessibilityID.notesUndo)
 
         app.undoButton.tap()
 
         XCTAssertEqual(waitForRows(3, in: app), labels, "the note is back in its place")
-        XCTAssertTrue(app.undoButton.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.undoButton.waitToGo(timeout: 5))
     }
 
     @MainActor func testLeavingNotesTakesThePillAwayAndTheNoteStaysInTheTrash() {
@@ -27,7 +27,7 @@ nonisolated final class TrashTests: XCTestCase {
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         let labels = waitForRows(2, in: app)
         deleteRow(0, in: app)
-        XCTAssertTrue(app.undoButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.undoButton.waitToExist(timeout: 5))
 
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertShown(AccessibilityID.drawers, in: app)
@@ -46,7 +46,7 @@ nonisolated final class TrashTests: XCTestCase {
         XCTAssertEqual(app.trashButton.value as? String ?? "", "")
         app.trashButton.tap()
 
-        XCTAssertTrue(app.staticTexts[AccessibilityID.trashEmpty].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.trashEmpty].waitToExist(timeout: 5))
     }
 
     @MainActor func testTheTrashListsItsNotesWithTheDaysLeftAndRestoreBringsEachBackWithABubble() {
@@ -60,7 +60,7 @@ nonisolated final class TrashTests: XCTestCase {
         app.trashButton.tap()
         let rows = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.trashRowPrefix))
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(rows.firstMatch.waitToExist(timeout: 5))
         let labels = rows.allElementsBoundByIndex.map {
             $0.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " ")
         }
@@ -72,13 +72,13 @@ nonisolated final class TrashTests: XCTestCase {
         attachScreenshot(of: app, named: AccessibilityID.trash)
 
         restoreFirstRowAndCloseTheSheet(app)
-        XCTAssertTrue(app.staticTexts["Back in Unsorted"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Back in Unsorted"].waitToExist(timeout: 5))
         XCTAssertEqual(app.staticTexts[AccessibilityID.drawersCount].label, "1")
         XCTAssertEqual(app.trashButton.value as? String, "1")
 
         app.trashButton.tap()
         restoreFirstRowAndCloseTheSheet(app)
-        XCTAssertTrue(app.staticTexts["Back as a draft"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Back as a draft"].waitToExist(timeout: 5))
         XCTAssertEqual(app.trashButton.value as? String ?? "", "")
 
         app.swipeAlongTheStrip(.towardTheRightEnd)
@@ -110,12 +110,12 @@ nonisolated final class TrashTests: XCTestCase {
         let restore = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.trashRestorePrefix)
         ).firstMatch
-        XCTAssertTrue(restore.waitForExistence(timeout: 5))
+        XCTAssertTrue(restore.waitToExist(timeout: 5))
         restore.tap()
         let sheet = app.descendants(matching: .any)[AccessibilityID.trash]
         sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "the sheet went down")
+        XCTAssertTrue(sheet.waitToGo(timeout: 5), "the sheet went down")
     }
 }
 

@@ -26,7 +26,7 @@ nonisolated final class SavingTests: XCTestCase {
         XCTAssertFalse(app.saveSheet.exists, "a drag that paging springs back doesn't ask to save")
 
         app.swipeAlongTheStrip(.towardTheLeftEnd)
-        XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
         assertShown(AccessibilityID.write, in: app)
         XCTAssertTrue(hasKeyboardFocus(app.textFields[AccessibilityID.save.title]), "the title field has the caret")
         XCTAssertEqual(app.buttons[AccessibilityID.saveDelete].label, "Delete")
@@ -36,13 +36,13 @@ nonisolated final class SavingTests: XCTestCase {
         assertBackOnTheDraft(text, typing: "!", in: app)
 
         app.swipeAlongTheStrip(.towardTheLeftEnd)
-        XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
         app.saveSheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
         assertBackOnTheDraft(text, typing: "?", in: app)
 
         dragTowardNotes(in: app, from: 0.1, to: 0.9, slowly: true)
-        XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5), "a slow swipe asks too")
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5), "a slow swipe asks too")
     }
 
     @MainActor func testDeleteInTheSheetSendsTheDraftToTheTrashAndBlanksWrite() {
@@ -52,11 +52,11 @@ nonisolated final class SavingTests: XCTestCase {
         text.typeText("Doomed")
 
         app.swipeAlongTheStrip(.towardTheLeftEnd)
-        XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
         app.buttons[AccessibilityID.saveDelete].tap()
 
         assertShown(AccessibilityID.notes, in: app)
-        XCTAssertTrue(app.staticTexts[AccessibilityID.notesEmpty].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.notesEmpty].waitToExist(timeout: 5))
         app.swipeAlongTheStrip(.towardTheRightEnd)
         app.waitForWriteScreen()
         XCTAssertEqual(text.value as? String, "")
@@ -73,7 +73,7 @@ nonisolated final class SavingTests: XCTestCase {
         sleep(UInt32(storeWait))
         app.swipeAlongTheStrip(.towardTheLeftEnd)
 
-        XCTAssertTrue(app.staticTexts[AccessibilityID.notesEmpty].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[AccessibilityID.notesEmpty].waitToExist(timeout: 5))
     }
 
     @MainActor func testANoteJustSavedLeavesWriteBlankAtLaunchAndOneEditedSinceReopens() {
@@ -107,7 +107,7 @@ nonisolated final class SavingTests: XCTestCase {
         XCTAssertEqual(app.textViews[AccessibilityID.writeText].value as? String, "", "write is blank after a save")
         app.textViews[AccessibilityID.writeText].typeText("Doomed")
         app.swipeAlongTheStrip(.towardTheLeftEnd)
-        XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
         app.buttons[AccessibilityID.saveDelete].tap()
 
         let labels = waitForRows(4, in: app)
@@ -122,7 +122,7 @@ nonisolated final class SavingTests: XCTestCase {
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertShown(AccessibilityID.drawers, in: app)
         let count = app.staticTexts[AccessibilityID.drawersCount]
-        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertTrue(count.waitToExist(timeout: 5))
         XCTAssertEqual(count.label, "3", "three saved notes, not the draft or the note in the trash")
     }
 
@@ -159,7 +159,7 @@ nonisolated final class SavingTests: XCTestCase {
         app.textViews[AccessibilityID.writeText].typeText(note)
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         if let title {
-            XCTAssertTrue(app.saveSheet.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
             app.textFields[AccessibilityID.save.title].typeText(title + "\n")
         } else {
             app.saveThroughTheSheet()
@@ -190,7 +190,7 @@ nonisolated final class SavingTests: XCTestCase {
         _ text: XCUIElement, typing typed: String, in app: XCUIApplication, file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        XCTAssertTrue(app.saveSheet.waitForNonExistence(timeout: 5), "the sheet went down", file: file, line: line)
+        XCTAssertTrue(app.saveSheet.waitToGo(timeout: 5), "the sheet went down", file: file, line: line)
         app.waitForWriteScreen(file: file, line: line)
         let before = text.value as? String ?? ""
         text.typeText(typed)
@@ -198,6 +198,6 @@ nonisolated final class SavingTests: XCTestCase {
     }
 
     @MainActor private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
-        element.waitForExistence(timeout: 5) && (element.value(forKey: "hasKeyboardFocus") as? Bool ?? false)
+        element.waitToExist(timeout: 5) && (element.value(forKey: "hasKeyboardFocus") as? Bool ?? false)
     }
 }
