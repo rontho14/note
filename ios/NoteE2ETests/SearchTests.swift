@@ -74,7 +74,7 @@ nonisolated final class SearchTests: XCTestCase {
 
         app.searchBar.tap()
         app.searchBar.typeText("seeded")
-        _ = waitForResults(in: app, atLeast: 1)
+        _ = waitFor(resultRows(in: app), "a result") { $0.count >= 1 }
         let more = app.staticTexts[AccessibilityID.notesMore]
         for _ in 0..<60 where !more.exists {
             app.swipeUp(velocity: .fast)
@@ -111,13 +111,6 @@ nonisolated final class SearchTests: XCTestCase {
         _ count: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) -> [String] {
         waitFor(resultRows(in: app), "\(count) results", file: file, line: line) { $0.count == count }
-    }
-
-    /// Waits until the results show at least `count` rows, and returns their labels.
-    @MainActor private func waitForResults(
-        in app: XCUIApplication, atLeast count: Int, file: StaticString = #filePath, line: UInt = #line
-    ) -> [String] {
-        waitFor(resultRows(in: app), "at least \(count) results", file: file, line: line) { $0.count >= count }
     }
 }
 

@@ -40,8 +40,7 @@ package enum InvariantViolation: Equatable, Sendable, CustomStringConvertible {
 
 extension NoteDatabase {
     /// Every invariant the database at `url` breaks, read without writing to it or creating it. The database must be
-    /// one the app has migrated to this build's latest version; one written by a newer build is refused. The index's
-    /// entries are its `noteSearch_docsize` rows: reading the index itself would return the notes' own rowids.
+    /// one the app has migrated to this build's latest version; one written by a newer build is refused.
     package static func invariantViolations(inDatabaseAt url: URL) async throws -> [InvariantViolation] {
         var configuration = Configuration()
         configuration.readonly = true
@@ -51,15 +50,27 @@ extension NoteDatabase {
                 throw DatabaseInspectionError.unknownMigrations(unknownMigrations)
             }
             let emptyNotes = try NoteRecord.fetchCursor(db).map(\.note).filter(\.isEmpty).map(\.id)
-            let indexEntries = Table("noteSearch_docsize")
-            let notIndexed = try NoteRecord.filter(!indexEntries.select(Column.rowID).contains(Column.rowID))
-                .fetchAll(db).map(\.id)
-            let indexedWithNoNote = try indexEntries.select(Column.rowID, as: Int64.self)
-                .filter(!NoteRecord.select(Column.rowID).contains(Column.rowID))
-                .fetchAll(db)
+            let notIndexed = try NoteRecord.notIndexed.fetchAll(db).map(\.id)
+            let indexedWithNoNote = try NoteRecord.searchIndexEntriesWithNoNote.fetchAll(db)
             return try Array(emptyNotes.map(InvariantViolation.emptyNote))
                 + notIndexed.map { .notIndexed(NoteID(rawValue: $0)) }
                 + indexedWithNoNote.map(InvariantViolation.indexedWithNoNote)
         }
+    }
+}
+
+extension NoteRecord {
+    /// The index's own record of its entries, one row for each note it holds, under the note's rowid. Reading the index
+    /// itself would return the notes' own rowids, as an external-content table does.
+    private static let searchIndexEntries = Table(searchIndex.tableName + "_docsize")
+
+    /// The notes the search index holds no entry for.
+    fileprivate static var notIndexed: QueryInterfaceRequest<NoteRecord> {
+        filter(!searchIndexEntries.select(Column.rowID).contains(Column.rowID))
+    }
+
+    /// The rowids of the search index's entries that have no note.
+    fileprivate static var searchIndexEntriesWithNoNote: QueryInterfaceRequest<Int64> {
+        searchIndexEntries.select(Column.rowID, as: Int64.self).filter(!select(Column.rowID).contains(Column.rowID))
     }
 }

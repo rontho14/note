@@ -50,15 +50,14 @@ public enum TypoTolerance {
                 .sorted { ($0.distance, $0.word) < ($1.distance, $1.word) }
                 .prefix(closeWordLimit)
                 .map(\.word)
-            return close.isEmpty ? .noCloseWord : .found(.anyOf(close))
+            return close.isEmpty ? .noCloseWord : .found(close)
         }
     }
 
-    /// What a misspelled word becomes: no close word, so the search finds nothing, or the term that matches any of its
-    /// close words.
+    /// What a misspelled word becomes: no close word, so the search finds nothing, or its close words, never empty.
     public enum CloseWords: Sendable, Equatable {
         case noCloseWord
-        case found(SearchTerm)
+        case found([String])
     }
 
     /// How many edits turn `a` into `b`: a letter added, removed or changed, or two neighbors swapped, with no letter

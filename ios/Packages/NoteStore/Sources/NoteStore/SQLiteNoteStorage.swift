@@ -87,7 +87,7 @@ public struct SQLiteNoteStorage: NoteStorage {
             guard case .found(let close) = misspelledWord.closeWords(among: candidates) else {
                 return .noMatch
             }
-            terms.append(close)
+            terms.append(.anyOf(close))
         }
         return try outcome(of: terms, in: db)
     }

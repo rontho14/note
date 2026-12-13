@@ -13,9 +13,7 @@ struct TrashSheet: View {
                     .font(Typeface.title)
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: Layout.gap)
-                Text("kept for \(TrashExpiry.keptForDays) days")
-                    .font(Typeface.preview)
-                    .foregroundStyle(Palette.second)
+                AsideText("kept for \(TrashExpiry.keptForDays) days")
             }
             .padding(.bottom, Layout.headerBottom)
             TimelineView(.everyMinuteFromNow) { context in
@@ -36,9 +34,7 @@ struct TrashSheet: View {
 
     @ViewBuilder private func notes(_ trash: [TrashedNoteSummary], now: Date) -> some View {
         if trash.isEmpty {
-            Text("Nothing in the trash.")
-                .font(Typeface.preview)
-                .foregroundStyle(Palette.second)
+            AsideText("Nothing in the trash.")
                 .accessibilityIdentifier(AccessibilityID.trashEmpty)
         } else {
             ScrollView {

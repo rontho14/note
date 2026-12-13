@@ -2,7 +2,7 @@
 public enum SearchTerm: Sendable, Equatable {
     /// A word that starts with this one, as typed.
     case prefix(String)
-    /// Any one of these whole words, the close words a misspelled word became, which `MisspelledWord.closeWords(among:)`
-    /// builds only when there is one.
+    /// Any one of these whole words, the close words `MisspelledWord.closeWords(among:)` found for a misspelled word.
+    /// It is never empty.
     case anyOf([String])
 }

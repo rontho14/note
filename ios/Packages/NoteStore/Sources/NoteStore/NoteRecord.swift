@@ -25,7 +25,7 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
 
     /// The search index: an FTS5 table over each note's `title` and `text`, which `v4` keeps in step with `note` by
     /// rowid.
-    private static let searchIndex = Table("noteSearch")
+    static let searchIndex = Table("noteSearch")
     /// The tokenizer `v4` built the index with, which splits and folds what is typed the same way. A shipped migration
     /// keeps its own spelling of it.
     static let searchTokenizer: FTS5TokenizerDescriptor = .unicode61(diacritics: .remove)

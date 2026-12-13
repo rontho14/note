@@ -128,11 +128,9 @@ struct NotesScreen: View {
         }
     }
 
-    /// `text` as a row of a list under the bar, in italic in the second color, with no hairline under it.
+    /// `text` as a row of a list under the bar, with no hairline under it.
     private func messageRow(_ text: String, identifier: String) -> some View {
-        Text(text)
-            .font(Typeface.preview)
-            .foregroundStyle(Palette.second)
+        AsideText(text)
             .padding(.vertical, ListLayout.rowPadding)
             .accessibilityIdentifier(identifier)
             .notesListRow(background: Color.clear)
@@ -148,11 +146,9 @@ struct NotesScreen: View {
         .buttonStyle(.plain)
     }
 
-    /// `text` in italic in the second color, where the list's first row would be.
+    /// `text` where the list's first row would be.
     private func message(_ text: String, identifier: String) -> some View {
-        Text(text)
-            .font(Typeface.preview)
-            .foregroundStyle(Palette.second)
+        AsideText(text)
             .padding(.horizontal, ListLayout.side)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .accessibilityIdentifier(identifier)
