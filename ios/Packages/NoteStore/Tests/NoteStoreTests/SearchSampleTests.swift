@@ -8,11 +8,16 @@ import Testing
 /// Runs the written matching set through the real index. `SearchSamples/Notes` holds one `.txt` file per note, whose
 /// first line is `# ` and its title, or `#` alone for none, and whose other lines are its text. Each line of
 /// `SearchSamples/queries.txt` is a kind tag, the query, ` => `, and the names of the notes it must find, or `-` for
-/// none.
+/// none. Each line of `SearchSamples/typos.txt` is an edit tag, a misspelling, ` => ` and the note it must find as a
+/// close match, or `keep`, a word, ` => ` and `-` for a word that must not be corrected.
 struct SearchSampleTests {
     static let minimumNotes = 30
     static let minimumQueries = 60
     static let kinds = ["prefix", "accent", "words", "punctuation", "lines", "title", "fold", "decomposed"]
+    static let minimumMisspellings = 60
+    static let minimumOfEachEdit = 10
+    static let minimumKept = 20
+    static let edits = ["missing", "extra", "wrong", "swapped", "accent"]
 
     @Test func theSetIsLargeEnoughAndHoldsEveryKindOfQuery() throws {
         let set = try MatchingSet.load()
@@ -32,7 +37,8 @@ struct SearchSampleTests {
         for query in set.queries {
             let found = try await storage.results(query.text)
 
-            #expect(Set(found.asTyped.map(set.name(of:))) == query.notes, "\(query.line)")
+            #expect(found.match == .asTyped, "\(query.line)")
+            #expect(Set(found.found.map(set.name(of:))) == query.notes, "\(query.line)")
         }
     }
 
@@ -43,11 +49,44 @@ struct SearchSampleTests {
         let storage = try await set.stored()
 
         for query in set.queries {
-            for result in try await storage.results(query.text).asTyped {
+            for result in try await storage.results(query.text).found {
                 if case .firstLine = result.line.place {
                     Issue.record("\(query.line): \(set.name(of: result)) shows no match")
                 }
             }
+        }
+    }
+
+    @Test func theTypoSetIsLargeEnoughAndHoldsEveryKindOfEdit() throws {
+        let typos = try MatchingSet.typos()
+        let misspellings = typos.filter { $0.kind != "keep" }
+
+        #expect(misspellings.count >= Self.minimumMisspellings)
+        for edit in Self.edits {
+            #expect(misspellings.count { $0.kind == edit } >= Self.minimumOfEachEdit, "too few of edit \(edit)")
+        }
+        #expect(typos.count { $0.kind == "keep" } >= Self.minimumKept)
+        #expect(typos.allSatisfy { Self.edits.contains($0.kind) || $0.kind == "keep" })
+    }
+
+    @Test func everyMisspellingFindsItsNoteAsACloseMatch() async throws {
+        let set = try MatchingSet.load()
+        let storage = try await set.stored()
+
+        for typo in try MatchingSet.typos() where typo.kind != "keep" {
+            let results = try await storage.results(typo.text)
+
+            #expect(results.match == .close, "\(typo.line)")
+            #expect(typo.notes.isSubset(of: results.found.map(set.name(of:))), "\(typo.line)")
+        }
+    }
+
+    @Test func noProtectedWordIsCorrected() async throws {
+        let set = try MatchingSet.load()
+        let storage = try await set.stored()
+
+        for typo in try MatchingSet.typos() where typo.kind == "keep" {
+            #expect(try await storage.results(typo.text).match == .asTyped, "\(typo.line)")
         }
     }
 }
@@ -80,6 +119,13 @@ private struct MatchingSet {
             queries: try String(contentsOf: queries, encoding: .utf8).split(separator: "\n").map {
                 try query(String($0))
             })
+    }
+
+    /// The lines of the typo set.
+    static func typos() throws -> [Query] {
+        let typos = try #require(
+            Bundle.module.url(forResource: "typos", withExtension: "txt", subdirectory: "SearchSamples"))
+        return try String(contentsOf: typos, encoding: .utf8).split(separator: "\n").map { try query(String($0)) }
     }
 
     func name(of result: SearchResult) -> String {
