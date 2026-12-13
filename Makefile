@@ -2,6 +2,8 @@ IOS_DIR := ios
 IOS_CHECK_DEVICE ?= iPhone 14 Pro Max@latest
 IOS_TEST_DEVICES ?= $(IOS_CHECK_DEVICE),iPhone 15@latest,iPhone 17 Pro@latest,iPhone 17e@latest,iPhone 14 Pro Max@26
 DEVICES ?= $(IOS_CHECK_DEVICE)
+# How many simulators of each device share its UI test suites.
+UI_TEST_WORKERS ?= 4
 DERIVED_DATA := build/DerivedData
 CHECKS := $(patsubst scripts/%.sh,%,$(wildcard scripts/check-*.sh))
 SCANS := $(patsubst scripts/%.sh,%,$(wildcard scripts/scan-*.sh))
@@ -36,10 +38,10 @@ ios-build: ios-project
 		-derivedDataPath $(DERIVED_DATA) \
 		-quiet
 
-# Run the UI tests on DEVICES and export their screenshots to build/ui-tests.
-# ONLY=<Target/Class/test> runs one test.
+# Run the UI tests on DEVICES, each suite on whichever of a device's UI_TEST_WORKERS simulators is free, and export
+# their screenshots to build/ui-tests. ONLY=<Target/Class/test> runs one test, on one simulator.
 ios-test: ios-project
-	scripts/run-ui-tests.sh $(IOS_DIR)/Note.xcodeproj $(DERIVED_DATA) '$(DEVICES)' '$(ONLY)'
+	scripts/run-ui-tests.sh $(IOS_DIR)/Note.xcodeproj $(DERIVED_DATA) '$(DEVICES)' '$(ONLY)' '$(UI_TEST_WORKERS)'
 
 # The same, on every device in IOS_TEST_DEVICES.
 ios-test-devices: DEVICES = $(IOS_TEST_DEVICES)
