@@ -26,8 +26,9 @@ public protocol NoteStorage: Sendable {
     /// Deletes for good every note trashed before `cutoff`.
     func purgeTrash(trashedBefore cutoff: Date) async throws
     /// The notes outside the trash whose title or text holds, for every word of `typed`, a word that starts with it,
-    /// both folded as the index folds them: newest first, and at most `SearchResults.limit`. The index's tokenizer
-    /// decides what a word is, so `typed` may hold none.
+    /// both folded as the index folds them: newest first, and at most `SearchResults.limit`. When that finds nothing,
+    /// each misspelled word gives way to its close words, and the notes found are close matches. No match when neither
+    /// finds a note. The index's tokenizer decides what a word is, so `typed` may hold none.
     func search(_ typed: String) async throws -> SearchOutcome
 }
 

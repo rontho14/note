@@ -33,6 +33,23 @@ nonisolated final class SearchTests: XCTestCase {
         _ = waitForRows(3, in: app)
     }
 
+    @MainActor func testAMisspelledWordListsItsCloseMatchesUnderAHeading() {
+        let app = XCUIApplication()
+        app.launchWithNotesSeeded(3)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        _ = waitForRows(3, in: app)
+
+        app.searchBar.tap()
+        app.searchBar.typeText("screem")
+
+        let results = waitForResults(1, in: app)
+        XCTAssertTrue(results[0].hasPrefix("…screen on one long line"), "the close match shows its line: \(results)")
+        let heading = app.staticTexts[AccessibilityID.notesCloseMatch]
+        XCTAssertTrue(heading.exists, "close match heads the results")
+        XCTAssertEqual(heading.label, "close match")
+        attachScreenshot(of: app, named: AccessibilityID.notesCloseMatch)
+    }
+
     @MainActor func testAQueryNothingMatchesSaysSoAndEmptyingTheBarBringsTheListBack() {
         let app = XCUIApplication()
         app.launchWithNotesSeeded(3)

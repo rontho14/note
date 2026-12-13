@@ -148,7 +148,7 @@ final class WriteModel {
     }
 
     @concurrent private static func page(text: String, title: String?) async -> Page {
-        PageBuildMeasurement.measure { Page(text: text, title: title) }
+        await TimedOperation.pageBuild.measure { Page(text: text, title: title) }
     }
 
     /// Stores the text typed since the last pause, so the sheet always has a stored draft under it, then raises the
@@ -240,7 +240,7 @@ final class WriteModel {
             try await storage.save(note)
             stored = .stored(note)
         case .save(let note):
-            try await SaveMeasurement.measure { try await storage.save(note) }
+            try await TimedOperation.noteSave.measure { try await storage.save(note) }
             stored = .stored(note)
         case .delete(let id):
             try await storage.deletePermanently(id: id)

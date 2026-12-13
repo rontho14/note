@@ -31,5 +31,8 @@ package let migrator: DatabaseMigrator = {
             table.column("text")
         }
     }
+    migrator.registerMigration("v5") { db in
+        try db.execute(sql: "CREATE VIRTUAL TABLE noteSearchWords USING fts5vocab(noteSearch, row)")
+    }
     return migrator
 }()

@@ -1,19 +1,19 @@
 import NoteCore
+import NoteCoreTesting
 import NoteStore
 
-/// A query a test expected words in, which the index's tokenizer split into none.
-struct NoWordsInQuery: Error {
-    let typed: String
-}
-
 extension SQLiteNoteStorage {
-    /// The results of searching for `typed`, which has to hold a word.
+    /// The results of searching for `typed`, which has to find a note.
     func results(_ typed: String) async throws -> SearchResults {
-        switch try await search(typed) {
-        case .found(let results):
-            results
-        case .noWords:
-            throw NoWordsInQuery(typed: typed)
+        try await search(typed).results()
+    }
+
+    /// The notes searching for `typed` finds as typed, newest first: none when it finds no note, or finds notes only by
+    /// close words.
+    func notesFoundAsTyped(_ typed: String) async throws -> [NoteID] {
+        guard case .found(let results) = try await search(typed), results.match == .asTyped else {
+            return []
         }
+        return results.found.map(\.id)
     }
 }

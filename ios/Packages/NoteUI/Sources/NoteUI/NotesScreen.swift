@@ -55,11 +55,11 @@ struct NotesScreen: View {
         switch search.shown {
         case .off:
             list(now: now)
-        case .on(.reading):
+        case .reading:
             Color.clear
-        case .on(.read(let results)) where results.asTyped.isEmpty:
+        case .noMatch:
             message("No notes match.", identifier: AccessibilityID.notesNoMatch)
-        case .on(.read(let results)):
+        case .found(let results):
             resultList(results, now: now)
         }
     }
@@ -104,10 +104,15 @@ struct NotesScreen: View {
         }
     }
 
-    /// The notes `results` holds, newest first, and a last row when the limit cut them. Results have no hold menu.
+    /// The notes `results` holds, newest first, under `close match` when close words found them, and a last row when
+    /// the limit cut them. Results have no hold menu.
     private func resultList(_ results: SearchResults, now: Date) -> some View {
         UnderBarList {
-            ForEach(results.asTyped) { result in
+            if results.match == .close {
+                messageRow("close match", identifier: AccessibilityID.notesCloseMatch)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            ForEach(results.found) { result in
                 rowButton {
                     onOpenResult(result)
                 } label: {
@@ -118,15 +123,20 @@ struct NotesScreen: View {
                 .notesListRow(background: Color.clear)
             }
             if results.extent == .cutAtTheLimit {
-                Text("More notes match. Type more to narrow.")
-                    .font(Typeface.preview)
-                    .foregroundStyle(Palette.second)
-                    .padding(.vertical, ListLayout.rowPadding)
-                    .accessibilityIdentifier(AccessibilityID.notesMore)
-                    .notesListRow(background: Color.clear)
-                    .listRowSeparator(.hidden)
+                messageRow("More notes match. Type more to narrow.", identifier: AccessibilityID.notesMore)
             }
         }
+    }
+
+    /// `text` as a row of a list under the bar, in italic in the second color, with no hairline under it.
+    private func messageRow(_ text: String, identifier: String) -> some View {
+        Text(text)
+            .font(Typeface.preview)
+            .foregroundStyle(Palette.second)
+            .padding(.vertical, ListLayout.rowPadding)
+            .accessibilityIdentifier(identifier)
+            .notesListRow(background: Color.clear)
+            .listRowSeparator(.hidden)
     }
 
     /// A row that runs `action` when tapped anywhere across it.

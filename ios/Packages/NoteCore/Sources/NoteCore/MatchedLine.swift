@@ -34,21 +34,21 @@ public struct MatchedLine: Sendable, Equatable {
     /// start of the text when the title or the first line is shown.
     public let caret: Int
 
-    /// The line for the note with `text` and `title`, `words` being the query's words as the index folded them.
-    public init(text: String, title: String?, words: [String]) {
+    /// The line for the note with `text` and `title`, found by `terms`.
+    public init(text: String, title: String?, terms: [SearchTerm]) {
         let title = title.map(NoteSummary.oneLine)
         let under = title.map(Under.title) ?? .nothing
         let lines = text.split(whereSeparator: \.isNewline)
-        let firstMatches = lines.lazy.compactMap { line in Self.matches(of: words, in: line).first.map { (line, $0) } }
+        let firstMatches = lines.lazy.compactMap { line in Self.matches(of: terms, in: line).first.map { (line, $0) } }
         if let (line, first) = firstMatches.first {
             let start = Self.start(of: line)
             let shown =
                 line.distance(from: start, to: first.lowerBound) > Self.leadLength
                 ? "…" + line[first.lowerBound...] : String(line[start...])
             self.init(
-                shown: shown, place: .matched(tinted: Self.matches(of: words, in: shown[...])), under: under,
+                shown: shown, place: .matched(tinted: Self.matches(of: terms, in: shown[...])), under: under,
                 caret: text.utf8.distance(from: text.startIndex, to: first.lowerBound))
-        } else if let title, case let tinted = Self.matches(of: words, in: title[...]), !tinted.isEmpty {
+        } else if let title, case let tinted = Self.matches(of: terms, in: title[...]), !tinted.isEmpty {
             self.init(shown: title, place: .matched(tinted: tinted), under: .nothing, caret: 0)
         } else {
             let firstLine = lines.first { $0.contains { !$0.isWhitespace } } ?? text[...]
@@ -69,14 +69,13 @@ public struct MatchedLine: Sendable, Equatable {
         self.caret = caret
     }
 
-    /// The start of each word of `line` that, folded, begins with one of `words`, through the end of the longest one it
-    /// begins with.
-    private static func matches(of words: [String], in line: Substring) -> [Range<String.Index>] {
+    /// Each word of `line` that one of `terms` matches, from its start through the end of the longest match.
+    private static func matches(of terms: [SearchTerm], in line: Substring) -> [Range<String.Index>] {
         var matches: [Range<String.Index>] = []
         var index = line.startIndex
         while let start = line[index...].firstIndex(where: isWordCharacter) {
             let end = line[start...].firstIndex { !isWordCharacter($0) } ?? line.endIndex
-            if let matched = words.compactMap({ matchEnd(of: $0, in: line[start..<end]) }).max() {
+            if let matched = terms.compactMap({ matchEnd(of: $0, in: line[start..<end]) }).max() {
                 matches.append(start..<matched)
             }
             index = end
@@ -84,8 +83,19 @@ public struct MatchedLine: Sendable, Equatable {
         return matches
     }
 
+    /// Where `term` ends in `word`: where its word does when `word`, folded, begins with it, or at the end of `word` when
+    /// `word`, folded, is one of its close words.
+    private static func matchEnd(of term: SearchTerm, in word: Substring) -> String.Index? {
+        switch term {
+        case .prefix(let searched):
+            prefixEnd(of: searched, in: word)
+        case .anyOf(let closeWords):
+            closeWords.contains(word.map(folded).joined()) ? word.endIndex : nil
+        }
+    }
+
     /// Where `searched` ends in `word` when `word`, folded, begins with it.
-    private static func matchEnd(of searched: String, in word: Substring) -> String.Index? {
+    private static func prefixEnd(of searched: String, in word: Substring) -> String.Index? {
         var foldedSoFar = ""
         for index in word.indices {
             foldedSoFar += folded(word[index])

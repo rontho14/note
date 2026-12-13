@@ -2,7 +2,7 @@ import os
 
 enum Telemetry {
     struct Interval: ~Copyable {
-        let op: Op
+        let op: TimedOperation
         fileprivate let state: OSSignpostIntervalState
         fileprivate let start: ContinuousClock.Instant
 
@@ -23,7 +23,7 @@ enum Telemetry {
     private static let logger = Logger(subsystem: subsystem, category: "event")
     private static let signposter = OSSignposter(subsystem: subsystem, category: "perf")
 
-    static func begin(_ op: Op) -> Interval {
+    static func begin(_ op: TimedOperation) -> Interval {
         Interval(op: op, state: signposter.beginInterval(op.name, id: signposter.makeSignpostID()), start: .now)
     }
 

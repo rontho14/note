@@ -1,8 +1,15 @@
-/// What one search gave: nothing to search for, since what was typed holds no word as the index splits words, or the
-/// results.
+/// What one search gave: nothing to search for, since what was typed holds no word as the index splits words, no note
+/// found as typed or by close words, or the notes found.
 public enum SearchOutcome: Sendable, Equatable {
     case noWords
+    case noMatch
     case found(SearchResults)
+
+    /// The outcome of reading `read`, the notes found by `terms`, newest first and at most `SearchResults.readLimit` of
+    /// them: no match when it holds none, so `SearchResults` always holds a note.
+    public init(read: [Note], terms: [SearchTerm]) {
+        self = read.isEmpty ? .noMatch : .found(SearchResults(read: read, terms: terms))
+    }
 }
 
 /// The results of one search, as the notes screen lists them.
@@ -19,14 +26,29 @@ public struct SearchResults: Sendable, Equatable {
         case cutAtTheLimit
     }
 
-    /// The notes that match as typed, newest first.
-    public let asTyped: [SearchResult]
+    /// How the notes were found: by the words as typed, or by the close words a misspelled word became, which the list
+    /// heads `close match`.
+    public enum Match: Sendable, Equatable {
+        case asTyped
+        case close
+    }
+
+    /// The notes found, newest first.
+    public let found: [SearchResult]
+    public let match: Match
     public let extent: Extent
 
-    /// The results for `read`, the notes that match as typed, newest first and at most `readLimit` of them, `words`
-    /// being the query's words as the index folded them. A note past the limit only says the limit cut the results.
-    public init(read: [Note], words: [String]) {
-        asTyped = read.prefix(Self.limit).map { SearchResult(note: $0, words: words) }
+    /// The results for `read`, which `SearchOutcome(read:terms:)` has checked holds a note. They are close matches when
+    /// a term stands for close words. A note past the limit only says the limit cut the results.
+    init(read: [Note], terms: [SearchTerm]) {
+        found = read.prefix(Self.limit).map { SearchResult(note: $0, terms: terms) }
+        match =
+            terms.contains {
+                switch $0 {
+                case .prefix: false
+                case .anyOf: true
+                }
+            } ? .close : .asTyped
         extent = read.count > Self.limit ? .cutAtTheLimit : .complete
     }
 }

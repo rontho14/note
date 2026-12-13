@@ -1,4 +1,5 @@
 import NoteCore
+import NoteTelemetry
 import Observation
 
 /// What the search field holds, and what it found: the results of the latest query, kept while the next one reads. Each query reads once,
@@ -26,13 +27,13 @@ final class SearchModel {
             return
         }
         if case .off = shown {
-            shown = .on(.reading)
+            shown = .reading
         }
         let read = try await changes.run { storage -> SearchRead in
             guard self.typed == typed else {
                 return .superseded
             }
-            return .searched(try await storage.search(typed))
+            return .searched(try await TimedOperation.searchQuery.measure { try await storage.search(typed) })
         }
         guard case .searched(let outcome) = read, self.typed == typed else {
             return
@@ -40,8 +41,10 @@ final class SearchModel {
         switch outcome {
         case .noWords:
             shown = .off
+        case .noMatch:
+            shown = .noMatch
         case .found(let results):
-            shown = .on(.read(results))
+            shown = .found(results)
         }
     }
 
@@ -52,10 +55,13 @@ final class SearchModel {
     }
 }
 
-/// The notes screen's search: off, so the list shows, or on, with the results of the latest query read.
+/// What the notes screen shows for its search: the list, while search is off; nothing, while the first query reads;
+/// that no note matches; or the notes the latest query found.
 enum Search: Equatable {
     case off
-    case on(StoreRead<SearchResults>)
+    case reading
+    case noMatch
+    case found(SearchResults)
 }
 
 /// What one query's turn in the change queue gave: nothing, since the field had moved on, or what the store gave.

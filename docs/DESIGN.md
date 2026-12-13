@@ -147,7 +147,7 @@ Deleting a note shows a dark pill above the footer, 52 points tall and fully rou
 
 ### Search
 
-Tapping the search bar turns its border to ink and brings up the keyboard. Each result is laid out like a notes row, but its main line is the matching line of the note in roman. The match is tinted with the accent at 14% opacity. Under it sit the drawer label and the note's title, if it has one. Results found only by typo tolerance come last, under the words `close match` in italic. With no results the list area shows `No notes match.` in italic.
+Tapping the search bar turns its border to ink and brings up the keyboard. Each result is laid out like a notes row, but its main line is the matching line of the note in roman. The match is tinted with the accent at 14% opacity. Under it sit the drawer label and the note's title, if it has one. When no note matches the words as typed, the notes their close words find show under the words `close match` in italic, a heading with `AccessibilityID.notesCloseMatch` that VoiceOver reads as one. With no results the list area shows `No notes match.` in italic.
 
 The matching line is the first line of the note with a match, and every match on it is tinted. When only the title matches, the title is the main line, tinted, and isn't repeated under it. A long line whose first match lies past `MatchedLine.leadLength` characters is shown from the match's word, after an ellipsis, so the match starts near the row's start. Past `SearchResults.limit` results, a last row says `More notes match. Type more to narrow.` in italic. VoiceOver reads a result as its line, then its title. Results have no hold menu.
 

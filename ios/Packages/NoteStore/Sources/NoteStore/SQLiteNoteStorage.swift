@@ -54,15 +54,55 @@ public struct SQLiteNoteStorage: NoteStorage {
             guard !words.isEmpty else {
                 return .noWords
             }
-            let found =
-                try NoteRecord
-                .filter(NoteRecord.matchesSearch(allPrefixesOf: words) && NoteRecord.isOutsideTheTrash)
-                .order(literal: NoteRecord.newestFirstOrder)
-                .limit(SearchResults.readLimit)
-                .fetchAll(db)
-                .map(\.note)
-            return .found(SearchResults(read: found, words: words))
+            let asTyped = try Self.outcome(of: words.map(SearchTerm.prefix), in: db)
+            guard case .noMatch = asTyped else {
+                return asTyped
+            }
+            return try Self.closeMatches(of: words, in: db)
         }
+    }
+
+    /// The close matches of `words`, which found no note together as typed. A query of one word has that word
+    /// misspelled, since it just found nothing alone. Beside other words, a word is misspelled when it matches no note
+    /// outside the trash alone. Each misspelled word becomes the close words `TypoTolerance` finds for it in the index's
+    /// word list, and every other word stays as typed. No match when no word is misspelled, or when a misspelled word
+    /// has no close word.
+    private static func closeMatches(of words: [String], in db: Database) throws -> SearchOutcome {
+        let misspelled =
+            try words.count == 1
+            ? words : words.filter { try NoteRecord.outsideTheTrash(matching: [.prefix($0)]).isEmpty(db) }
+        guard !misspelled.isEmpty else {
+            return .noMatch
+        }
+        var terms: [SearchTerm] = []
+        for word in words {
+            guard misspelled.contains(word) else {
+                terms.append(.prefix(word))
+                continue
+            }
+            guard case .correctable(let misspelledWord) = TypoTolerance.correction(for: word) else {
+                return .noMatch
+            }
+            let candidates = try NoteRecord.searchWords(ofLengthIn: misspelledWord.closeLengths).fetchAll(db)
+            guard case .found(let close) = misspelledWord.closeWords(among: candidates) else {
+                return .noMatch
+            }
+            terms.append(close)
+        }
+        return try outcome(of: terms, in: db)
+    }
+
+    /// What reading the notes outside the trash that hold a word for each of `terms` gives, newest first and at most
+    /// `SearchResults.readLimit`.
+    private static func outcome(of terms: [SearchTerm], in db: Database) throws -> SearchOutcome {
+        let read =
+            try NoteRecord
+            .outsideTheTrash(matching: terms)
+            .order(literal: NoteRecord.newestFirstOrder)
+            .limit(SearchResults.readLimit)
+            .fetchAll(db)
+            .map(\.note)
+        return SearchOutcome(read: read, terms: terms)
     }
 
     public func deletePermanently(id: NoteID) async throws {

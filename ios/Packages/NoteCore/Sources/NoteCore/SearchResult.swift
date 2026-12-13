@@ -7,10 +7,10 @@ public struct SearchResult: Sendable, Equatable, Identifiable {
     public let modifiedAt: Date
     public let line: MatchedLine
 
-    init(note: Note, words: [String]) {
+    init(note: Note, terms: [SearchTerm]) {
         id = note.id
         kind = NoteSummary.Kind(isDraft: note.isDraft)
         modifiedAt = note.modifiedAt
-        line = MatchedLine(text: note.text, title: note.title, words: words)
+        line = MatchedLine(text: note.text, title: note.title, terms: terms)
     }
 }

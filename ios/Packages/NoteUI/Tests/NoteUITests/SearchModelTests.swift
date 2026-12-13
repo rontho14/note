@@ -90,13 +90,13 @@ struct SearchModelTests {
         try await model.typeAndRead("milk")
 
         await held.hold(.searches)
-        let next = Task { try await model.typeAndRead("milky") }
+        let next = Task { try await model.typeAndRead("milkshake") }
         await held.waitForAHeldCall()
 
         #expect(model.shown.shownIDs == [milk.id])
         await held.release()
         try await next.value
-        #expect(model.shown.shownIDs == [])
+        #expect(model.shown == .noMatch)
     }
 
     @Test func theFirstQueryShowsNothingUntilItIsRead() async throws {
@@ -108,7 +108,7 @@ struct SearchModelTests {
         let reading = Task { try await model.typeAndRead("milk") }
         await held.waitForAHeldCall()
 
-        #expect(model.shown == .on(.reading))
+        #expect(model.shown == .reading)
         await held.release()
         try await reading.value
     }
@@ -125,6 +125,6 @@ extension SearchModel {
 extension Search {
     /// The notes the results show, or nil while they are off or still being read.
     fileprivate var shownIDs: [NoteID]? {
-        if case .on(.read(let results)) = self { results.asTyped.map(\.id) } else { nil }
+        if case .found(let results) = self { results.found.map(\.id) } else { nil }
     }
 }

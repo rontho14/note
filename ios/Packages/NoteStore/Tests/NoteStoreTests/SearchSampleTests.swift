@@ -30,15 +30,16 @@ struct SearchSampleTests {
         #expect(set.queries.allSatisfy { Self.kinds.contains($0.kind) })
     }
 
-    @Test func everyQueryFindsExactlyItsNotes() async throws {
+    /// The matching set judges what matches as typed. A query it expects to find nothing may find close matches, such
+    /// as `hauptstrasse` for `Hauptstraße`, which the typo set judges.
+    @Test func everyQueryFindsExactlyItsNotesAsTyped() async throws {
         let set = try MatchingSet.load()
         let storage = try await set.stored()
 
         for query in set.queries {
-            let found = try await storage.results(query.text)
+            let asTyped = try await storage.notesFoundAsTyped(query.text).map(set.name(of:))
 
-            #expect(found.match == .asTyped, "\(query.line)")
-            #expect(Set(found.found.map(set.name(of:))) == query.notes, "\(query.line)")
+            #expect(Set(asTyped) == query.notes, "\(query.line)")
         }
     }
 
@@ -49,7 +50,10 @@ struct SearchSampleTests {
         let storage = try await set.stored()
 
         for query in set.queries {
-            for result in try await storage.results(query.text).found {
+            guard case .found(let results) = try await storage.search(query.text) else {
+                continue
+            }
+            for result in results.found {
                 if case .firstLine = result.line.place {
                     Issue.record("\(query.line): \(set.name(of: result)) shows no match")
                 }
@@ -86,7 +90,12 @@ struct SearchSampleTests {
         let storage = try await set.stored()
 
         for typo in try MatchingSet.typos() where typo.kind == "keep" {
-            #expect(try await storage.results(typo.text).match == .asTyped, "\(typo.line)")
+            let outcome = try await storage.search(typo.text)
+            if case .found(let results) = outcome {
+                #expect(results.match == .asTyped, "\(typo.line)")
+            } else {
+                #expect(outcome == .noMatch, "\(typo.line)")
+            }
         }
     }
 }
@@ -129,7 +138,11 @@ private struct MatchingSet {
     }
 
     func name(of result: SearchResult) -> String {
-        names[result.id] ?? "a note the set doesn't hold"
+        name(of: result.id)
+    }
+
+    func name(of id: NoteID) -> String {
+        names[id] ?? "a note the set doesn't hold"
     }
 
     /// A store holding every note of the set.

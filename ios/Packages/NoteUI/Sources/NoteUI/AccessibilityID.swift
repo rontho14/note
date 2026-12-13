@@ -21,6 +21,7 @@ public enum AccessibilityID {
     public static let notesResultPrefix = "notes.result."
     public static let notesNoMatch = "notes.nomatch"
     public static let notesMore = "notes.more"
+    public static let notesCloseMatch = "notes.closematch"
     public static let drawers = "drawers"
     public static let drawersUnsorted = "drawers.unsorted"
     public static let drawersCount = "drawers.count"

@@ -49,8 +49,8 @@ struct MigrationTests {
             schema
                 == Schema(
                     tables: [
-                        "note", "noteSearch", "noteSearch_config", "noteSearch_data", "noteSearch_docsize",
-                        "noteSearch_idx",
+                        "note", "noteSearch", "noteSearchWords", "noteSearch_config", "noteSearch_data",
+                        "noteSearch_docsize", "noteSearch_idx",
                     ],
                     isStrict: true,
                     columns: [
@@ -113,9 +113,9 @@ struct MigrationTests {
 
         let storage = try NoteDatabase.openOnDisk(at: location)
 
-        #expect(try await storage.results("parcel").asTyped.map(\.id.rawValue) == [titled])
-        #expect(try await storage.results("errands").asTyped.map(\.id.rawValue) == [titled])
-        #expect(try await storage.results("cafe").asTyped.map(\.id.rawValue) == [untitled])
+        #expect(try await storage.results("parcel").found.map(\.id.rawValue) == [titled])
+        #expect(try await storage.results("errands").found.map(\.id.rawValue) == [titled])
+        #expect(try await storage.results("cafe").found.map(\.id.rawValue) == [untitled])
         #expect(try await NoteDatabase.invariantViolations(inDatabaseAt: location) == [])
     }
 }

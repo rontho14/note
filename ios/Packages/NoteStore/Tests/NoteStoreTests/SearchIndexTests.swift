@@ -48,6 +48,6 @@ struct SearchIndexTests {
     }
 
     private func notes(matching word: String) async throws -> [NoteID] {
-        try await storage.results(word).asTyped.map(\.id)
+        try await storage.notesFoundAsTyped(word)
     }
 }
