@@ -30,7 +30,7 @@ struct SearchSampleTests {
         let storage = try await set.stored()
 
         for query in set.queries {
-            let found = try await storage.search(query.text)
+            let found = try await storage.results(query.text)
 
             #expect(Set(found.asTyped.map(set.name(of:))) == query.notes, "\(query.line)")
         }
@@ -43,9 +43,9 @@ struct SearchSampleTests {
         let storage = try await set.stored()
 
         for query in set.queries {
-            for result in SearchResults(try await storage.search(query.text)).asTyped {
+            for result in try await storage.results(query.text).asTyped {
                 if case .firstLine = result.line.place {
-                    Issue.record("\(query.line): \(set.names[result.id] ?? "?") shows no match")
+                    Issue.record("\(query.line): \(set.name(of: result)) shows no match")
                 }
             }
         }
@@ -82,8 +82,8 @@ private struct MatchingSet {
             })
     }
 
-    func name(of note: Note) -> String {
-        names[note.id] ?? "a note the set doesn't hold"
+    func name(of result: SearchResult) -> String {
+        names[result.id] ?? "a note the set doesn't hold"
     }
 
     /// A store holding every note of the set.

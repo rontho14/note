@@ -71,14 +71,14 @@ struct DrawersModelTests {
         try await waitUntil { model.trash(listedAt: .minutes(2)).map(\.count) == .read(1) }
         let listed = try #require(model.trash(listedAt: .minutes(2)).readValue?.first)
         let held = HeldStorage(storage)
-        await held.holdSaves()
+        await held.hold(.saves)
         let earlierStore = Task { try await changes.run { _ in try await held.save(Note.sample("earlier")) } }
-        await held.waitForAHeldSave()
+        await held.waitForAHeldCall()
 
         let restoring = Task { try await model.restore(listed) }
         await Task.yield()  // The restore starts, and waits behind the held store.
         model.showRestoredBubble()
-        await held.releaseSaves()
+        await held.release()
         try await earlierStore.value
         try await restoring.value
 

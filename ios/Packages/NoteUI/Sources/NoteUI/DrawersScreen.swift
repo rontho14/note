@@ -28,7 +28,7 @@ struct DrawersScreen: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, ListLayout.side)
-        .padding(.top, ListLayout.firstRowTop)
+        .padding(.top, ListLayout.contentTop)
         .frame(maxWidth: .infinity, alignment: .leading)
         .ignoresSafeArea(.container, edges: .top)
         .overlay(alignment: .bottomTrailing) { trash }

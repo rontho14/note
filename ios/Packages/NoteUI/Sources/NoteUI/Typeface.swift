@@ -16,7 +16,7 @@ enum Typeface {
     static let unsorted = Font(font("BodoniModa-Italic", size: 28))
     /// Source Serif 4 italic at weight 400, 17 points: a note's first words in the notes list.
     static let preview = Font(font("SourceSerif4-Italic", size: 17))
-    /// Source Serif 4 at weight 400, 13 points: the notes list's date column.
+    /// Source Serif 4 at weight 400, 13 points: the notes list's date column, and a note's title under a search result.
     static let date = Font(font("SourceSerif4-Roman", size: 13))
     /// Source Serif 4 at weight 600, 10.5 points: the drawer label under a note in a list.
     static let label = Font(font("SourceSerif4-Roman", weight: 600, size: 10.5))

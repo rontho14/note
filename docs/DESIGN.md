@@ -131,7 +131,7 @@ A checkbox item has a 22 point box with corners of 5. A checked box is filled wi
 
 ### Notes
 
-A search bar sits at the top, 58 points from the top of the screen. It is 44 points tall, fully rounded, in the surface color with a hairline border, and holds a magnifier in the second color. It has no placeholder word. The bar stays in place while the list scrolls under it, and a hairline under the bar marks the edge once the list has moved. A thin scroll indicator shows on the right while scrolling.
+A search bar sits at the top, 58 points from the top of the screen. It is 44 points tall, fully rounded, in the surface color with a hairline border, and holds a magnifier in the second color. It has no placeholder word. The bar stays in place while the list scrolls under it, and a hairline under the bar marks the edge once the list has moved. The list's first row, and `No notes yet.`, start 16 points under the bar. A thin scroll indicator shows on the right while scrolling.
 
 Each row has a 54 point date column on the left and the note on the right, with 12 points between them and 13 points of padding above and below. The note is one line of title or preview, with its drawer label under it. A draft has a 7 point ring in the accent before its title or preview, and its label reads Draft. A draft has a title once it is renamed, drawn like a saved note's. The date column says `now`, `today` or a short date such as `9 Nov`. Every row is the same height, which keeps a long list from jumping as it scrolls.
 
@@ -149,7 +149,11 @@ Deleting a note shows a dark pill above the footer, 52 points tall and fully rou
 
 Tapping the search bar turns its border to ink and brings up the keyboard. Each result is laid out like a notes row, but its main line is the matching line of the note in roman. The match is tinted with the accent at 14% opacity. Under it sit the drawer label and the note's title, if it has one. Results found only by typo tolerance come last, under the words `close match` in italic. With no results the list area shows `No notes match.` in italic.
 
-Tapping a result opens the note in Write with the caret at the match. Nothing is tinted there.
+The matching line is the first line of the note with a match, and every match on it is tinted. When only the title matches, the title is the main line, tinted, and isn't repeated under it. A long line whose first match lies past `MatchedLine.leadLength` characters is shown from the match's word, after an ellipsis, so the match starts near the row's start. Past `SearchResults.limit` results, a last row says `More notes match. Type more to narrow.` in italic. VoiceOver reads a result as its line, then its title. Results have no hold menu.
+
+The bar has no clear button and no cancel button. Deleting the text brings the list back, and leaving the notes screen empties the bar. Scrolling the results takes the keyboard down. Typing in the bar takes the Undo pill away, and the note stays in the trash.
+
+Tapping a result opens the note in Write with the caret at the match, a saved note too. Nothing is tinted there.
 
 ### Drawers
 

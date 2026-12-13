@@ -89,6 +89,14 @@ final class WriteModel {
             caretAt: { $0.isDraft ? $0.cursorIndex : $0.text.startIndex }, saying: Opened.init, orNone: .nothing)
     }
 
+    /// Shows the note `id` with the caret at the UTF-8 offset `offset`, as a search result opens it at its match, and
+    /// says what it was. A note that is gone leaves the screen as it was.
+    func open(id: NoteID, caretAt offset: Int) async throws -> Opened {
+        try await showIfFound(
+            { try await $0.note(id: id) }, caretAt: { $0.index(atUTF8Offset: offset) }, saying: Opened.init,
+            orNone: .nothing)
+    }
+
     /// Notes when the app goes to the background, which the reopen window on return runs from, and stores the text,
     /// in one change, so a return queued before it can't read or reset the time it notes.
     func storeOnLeavingTheApp(now: Date) async throws {

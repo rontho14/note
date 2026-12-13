@@ -121,11 +121,11 @@ struct WriteModelTests {
         let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
 
         model.text = "kept more"
-        await held.holdSaves()
+        await held.hold(.saves)
         let backgroundSave = Task { try await model.storeOnLeavingTheApp(now: .minutes(10)) }
-        await held.waitForAHeldSave()
+        await held.waitForAHeldCall()
         let foregroundReturn = Task { try await model.returnToForeground(now: .minutes(16)) }
-        await held.releaseSaves()
+        await held.release()
         try await backgroundSave.value
         try await foregroundReturn.value
         try await model.storeText(now: .minutes(16))
@@ -142,6 +142,24 @@ struct WriteModelTests {
 
         #expect(model.text == "listed e\u{301}")
         #expect(caret() == 6)
+    }
+
+    @Test func aSearchResultOpensASavedNoteWithTheCaretAtItsMatch() async throws {
+        let saved = Note.sample("Café com a Ana", cursor: 0, modifiedAt: .minutes(1), savedAt: .minutes(1))
+        try await storage.save(saved)
+
+        #expect(try await model.open(id: saved.id, caretAt: "Café com a ".utf8.count) == .savedNote)
+
+        #expect(caret() == "Café com a ".utf8.count)
+    }
+
+    @Test func aCaretOffsetInsideACharacterMovesBackToItsStart() async throws {
+        let note = Note.sample("e\u{301}x", modifiedAt: .minutes(1))
+        try await storage.save(note)
+
+        _ = try await model.open(id: note.id, caretAt: 1)
+
+        #expect(caret() == 0)
     }
 
     @Test func anOpenedNoteIsTheOneEdited() async throws {

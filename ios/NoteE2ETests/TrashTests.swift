@@ -117,25 +117,11 @@ nonisolated final class TrashTests: XCTestCase {
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "the sheet went down")
     }
-
-    /// Holds the row at `index` until its menu shows, and taps Delete.
-    @MainActor private func deleteRow(_ index: Int, in app: XCUIApplication) {
-        rows(in: app).element(boundBy: index).press(forDuration: 1)
-        let delete = app.buttons[AccessibilityID.notesDelete]
-        XCTAssertTrue(delete.waitForExistence(timeout: 5), "the held row shows its menu")
-        attachScreenshot(of: app, named: "\(AccessibilityID.notes).menu")
-        delete.tap()
-    }
 }
 
 extension XCUIApplication {
     /// The trash button on drawers, whose value is its count.
     @MainActor fileprivate var trashButton: XCUIElement {
         buttons[AccessibilityID.drawersTrash]
-    }
-
-    /// The Undo pill's button, which exists only while the pill is up.
-    @MainActor fileprivate var undoButton: XCUIElement {
-        buttons[AccessibilityID.notesUndo]
     }
 }

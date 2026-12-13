@@ -30,7 +30,7 @@ struct NoteSummaryRecord: Decodable, FetchableRecord {
     var summary: NoteSummary {
         NoteSummary(
             id: NoteID(rawValue: id), textStart: textStart, title: title, modifiedAt: modifiedAt,
-            kind: isDraft ? .draft : .saved)
+            kind: NoteSummary.Kind(isDraft: isDraft))
     }
 }
 

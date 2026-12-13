@@ -94,19 +94,24 @@ public struct Note: Sendable {
         return note
     }
 
-    /// `cursor` as a position in `text`. Setting it stores the position's UTF-8 offset. Reading it accepts any offset, so
-    /// `text` and `cursor` can change apart: one outside the text becomes its nearer end, and one inside a character moves
-    /// back to that character's start.
+    /// `cursor` as a position in `text`. Setting it stores the position's UTF-8 offset. Reading it accepts any offset, as
+    /// `index(atUTF8Offset:)` does, so `text` and `cursor` can change apart.
     public var cursorIndex: String.Index {
         get {
-            var index = text.utf8.index(text.startIndex, offsetBy: min(max(cursor, 0), text.utf8.count))
-            while String.Index(index, within: text) == nil {
-                index = text.utf8.index(before: index)
-            }
-            return index
+            index(atUTF8Offset: cursor)
         }
         set {
             cursor = text.utf8.distance(from: text.startIndex, to: newValue)
         }
+    }
+
+    /// The position in `text` at the UTF-8 offset `offset`. Any offset gives one: an offset outside the text becomes its
+    /// nearer end, and one inside a character moves back to that character's start.
+    public func index(atUTF8Offset offset: Int) -> String.Index {
+        var index = text.utf8.index(text.startIndex, offsetBy: min(max(offset, 0), text.utf8.count))
+        while String.Index(index, within: text) == nil {
+            index = text.utf8.index(before: index)
+        }
+        return index
     }
 }

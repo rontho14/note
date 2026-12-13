@@ -1,0 +1,112 @@
+import NoteCore
+import NoteUI
+import XCTest
+
+nonisolated final class SearchTests: XCTestCase {
+    @MainActor func testTypingListsTheMatchingNotesAndOneOpensOnWriteAtItsMatch() {
+        let app = XCUIApplication()
+        let text = app.textViews[AccessibilityID.writeText]
+        app.launchWithNotesSeeded(3)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        _ = waitForRows(3, in: app)
+
+        app.searchBar.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard came up")
+        app.searchBar.typeText("long")
+
+        let results = waitForResults(1, in: app)
+        XCTAssertTrue(
+            results[0].hasPrefix("Seeded 1 on one long line"), "the result reads its matched line: \(results)")
+        attachScreenshot(of: app, named: AccessibilityID.notesSearch)
+
+        resultRows(in: app).firstMatch.tap()
+        assertShown(AccessibilityID.write, in: app)
+        app.waitForWriteScreen()
+        text.typeText("X")
+        XCTAssertTrue(
+            (text.value as? String)?.hasPrefix("Seeded 1 on one Xlong line") == true, "the caret was at the match")
+
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        app.saveThroughTheSheet()
+        assertShown(AccessibilityID.notes, in: app)
+        XCTAssertEqual(app.searchBar.value as? String, "", "leaving notes emptied the bar")
+        _ = waitForRows(3, in: app)
+    }
+
+    @MainActor func testAQueryNothingMatchesSaysSoAndEmptyingTheBarBringsTheListBack() {
+        let app = XCUIApplication()
+        app.launchWithNotesSeeded(3)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        _ = waitForRows(3, in: app)
+
+        app.searchBar.tap()
+        app.searchBar.typeText("zebra")
+        XCTAssertTrue(app.staticTexts[AccessibilityID.notesNoMatch].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No notes match."].exists)
+        attachScreenshot(of: app, named: AccessibilityID.notesNoMatch)
+
+        app.searchBar.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "zebra".count))
+        _ = waitForRows(3, in: app)
+    }
+
+    @MainActor func testMoreNotesMatchingThanTheLimitEndWithARowSayingSo() {
+        let app = XCUIApplication()
+        app.launchWithNotesSeeded(SearchResults.readLimit)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        _ = waitFor(rows(in: app), "a row") { $0.count >= 1 }
+
+        app.searchBar.tap()
+        app.searchBar.typeText("seeded")
+        _ = waitForResults(in: app, atLeast: 1)
+        let more = app.staticTexts[AccessibilityID.notesMore]
+        for _ in 0..<60 where !more.exists {
+            app.swipeUp(velocity: .fast)
+        }
+
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "the last row says more notes match")
+        XCTAssertTrue(app.staticTexts["More notes match. Type more to narrow."].exists)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "scrolling took the keyboard down")
+    }
+
+    @MainActor func testTypingInTheBarTakesTheUndoPillAwayAndTheNoteStaysInTheTrash() {
+        let app = XCUIApplication()
+        app.launchWithNotesSeeded(2)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        let labels = waitForRows(2, in: app)
+        deleteRow(0, in: app)
+        XCTAssertTrue(app.undoButton.waitForExistence(timeout: 5))
+
+        app.searchBar.tap()
+        app.searchBar.typeText("s")
+
+        XCTAssertTrue(app.undoButton.waitForNonExistence(timeout: 5), "typing took the pill away")
+        app.searchBar.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertEqual(waitForRows(1, in: app), [labels[1]])
+    }
+
+    /// The search results' rows, top first.
+    @MainActor private func resultRows(in app: XCUIApplication) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.notesResultPrefix))
+    }
+
+    /// Waits until the results show `count` rows, and returns their labels.
+    @MainActor private func waitForResults(
+        _ count: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) -> [String] {
+        waitFor(resultRows(in: app), "\(count) results", file: file, line: line) { $0.count == count }
+    }
+
+    /// Waits until the results show at least `count` rows, and returns their labels.
+    @MainActor private func waitForResults(
+        in app: XCUIApplication, atLeast count: Int, file: StaticString = #filePath, line: UInt = #line
+    ) -> [String] {
+        waitFor(resultRows(in: app), "at least \(count) results", file: file, line: line) { $0.count >= count }
+    }
+}
+
+extension XCUIApplication {
+    /// The notes screen's search field.
+    @MainActor fileprivate var searchBar: XCUIElement {
+        searchFields[AccessibilityID.notesSearch]
+    }
+}

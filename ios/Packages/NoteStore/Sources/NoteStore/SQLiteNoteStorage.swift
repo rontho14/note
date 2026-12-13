@@ -47,6 +47,24 @@ public struct SQLiteNoteStorage: NoteStorage {
         }
     }
 
+    public func search(_ typed: String) async throws -> SearchOutcome {
+        try await writer.read { db in
+            let words = try db.makeTokenizer(NoteRecord.searchTokenizer).tokenize(query: typed)
+                .filter { !$0.flags.contains(.colocated) }.map(\.token)
+            guard !words.isEmpty else {
+                return .noWords
+            }
+            let found =
+                try NoteRecord
+                .filter(NoteRecord.matchesSearch(allPrefixesOf: words) && NoteRecord.isOutsideTheTrash)
+                .order(literal: NoteRecord.newestFirstOrder)
+                .limit(SearchResults.readLimit)
+                .fetchAll(db)
+                .map(\.note)
+            return .found(SearchResults(read: found, words: words))
+        }
+    }
+
     public func deletePermanently(id: NoteID) async throws {
         try await writer.write { db in
             _ = try NoteRecord.deleteOne(db, key: id.rawValue)

@@ -26,6 +26,7 @@ public struct ScreenStrip: View {
     @State private var writeModel: WriteModel
     @State private var notesModel: NotesModel
     @State private var drawersModel: DrawersModel
+    @State private var searchModel: SearchModel
     // check-named-states: allowed until 2027-05-25 by rontho14: scrollPosition(id:) binds an optional id.
     @State private var position: Position? = .write
     /// The screen the strip rests on. `position` follows the scroll as it moves, so a drag from write that springs
@@ -38,6 +39,7 @@ public struct ScreenStrip: View {
         _writeModel = State(initialValue: WriteModel(changes: changes))
         _notesModel = State(initialValue: NotesModel(changes: changes))
         _drawersModel = State(initialValue: DrawersModel(changes: changes))
+        _searchModel = State(initialValue: SearchModel(changes: changes))
         self.onKeyboardUp = onKeyboardUp
     }
 
@@ -84,7 +86,9 @@ public struct ScreenStrip: View {
         case .drawers:
             DrawersScreen(model: drawersModel)
         case .notes:
-            NotesScreen(model: notesModel, place: place(of: .notes), onOpen: open)
+            NotesScreen(
+                model: notesModel, search: searchModel, place: place(of: .notes), onOpen: open,
+                onOpenResult: openResult)
         case .write:
             WriteScreen(
                 model: writeModel, place: place(of: .write), onKeyboardUp: onKeyboardUp,
@@ -174,6 +178,19 @@ public struct ScreenStrip: View {
             .shownBesideResting
         } else {
             .away
+        }
+    }
+
+    /// Shows the note a search found on write with the caret at its match, a saved note too, since only write has a
+    /// caret. Leaving notes empties the search bar.
+    private func openResult(_ result: SearchResult) {
+        startNotesChange {
+            switch try await writeModel.open(id: result.id, caretAt: result.line.caret) {
+            case .savedNote, .draft:
+                move(to: .write)
+            case .nothing:
+                break
+            }
         }
     }
 

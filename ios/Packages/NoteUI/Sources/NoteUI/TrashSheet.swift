@@ -54,12 +54,12 @@ struct TrashSheet: View {
 
     private func row(_ note: TrashedNoteSummary, now: Date) -> some View {
         HStack(alignment: .top, spacing: Layout.gap) {
-            NoteLine(summary: note.summary)
+            NoteLines(summary: note.summary)
             VStack(alignment: .trailing, spacing: 0) {
                 Text(daysLeft(note, now: now))
                     .font(Typeface.date)
                     .foregroundStyle(Palette.second)
-                    .frame(height: NoteLine.lineHeight)
+                    .frame(height: NoteLinesLayout.main)
                 Button {
                     startNotesChange { try await model.restore(note) }
                 } label: {
@@ -72,7 +72,7 @@ struct TrashSheet: View {
                 .accessibilityIdentifier(AccessibilityID.trashRestore(note.id))
             }
         }
-        .padding(.vertical, Layout.rowPadding)
+        .padding(.vertical, ListLayout.rowPadding)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.trashRow(note.id))
     }
@@ -89,5 +89,4 @@ private enum Layout {
     static let corner: CGFloat = 8
     static let gap: CGFloat = 12
     static let headerBottom: CGFloat = 12
-    static let rowPadding: CGFloat = 13
 }

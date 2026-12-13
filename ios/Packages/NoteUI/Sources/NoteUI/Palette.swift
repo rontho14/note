@@ -19,4 +19,6 @@ enum Palette {
     static let accentText = accent
     /// The accent at 7%, behind the note just saved in a list.
     static let justSaved = accent.opacity(0.07)
+    /// The accent at 14%, behind each match in a search result.
+    static let match = accent.opacity(0.14)
 }

@@ -21,6 +21,22 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
     static let isOutsideTheTrash: SQLExpression = Columns.trashedAt == nil
     static let isInTheTrash: SQLExpression = Columns.trashedAt != nil
 
+    /// The search index: an FTS5 table over each note's `title` and `text`, which `v4` keeps in step with `note` by
+    /// rowid.
+    private static let searchIndex = Table("noteSearch")
+    /// The tokenizer `v4` built the index with, which splits and folds what is typed the same way. A shipped migration
+    /// keeps its own spelling of it.
+    static let searchTokenizer: FTS5TokenizerDescriptor = .unicode61(diacritics: .remove)
+
+    /// A note whose title or text holds, for each of `words`, a word that starts with it. Each word is quoted, so FTS5
+    /// reads it as a word and never as query syntax. The index's rowids are `note`'s, so no join brings its columns
+    /// into the query.
+    static func matchesSearch(allPrefixesOf words: [String]) -> SQLExpression {
+        let pattern = words.map { "\"\($0.replacing("\"", with: "\"\""))\"*" }.joined(separator: " ")
+        let match = SQL(sql: "\(searchIndex.tableName.quotedDatabaseIdentifier) MATCH ?", arguments: [pattern])
+        return searchIndex.filter(match).select(Column.rowID).contains(Column.rowID)
+    }
+
     let id: UUID
     let text: String
     let cursor: Int

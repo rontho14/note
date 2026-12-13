@@ -7,6 +7,10 @@ public struct NoteSummary: Sendable, Equatable, Identifiable {
     public enum Kind: Sendable, Equatable {
         case draft
         case saved
+
+        public init(isDraft: Bool) {
+            self = isDraft ? .draft : .saved
+        }
     }
 
     /// How many Unicode scalars from the start of a note are enough for its preview. One line never shows more. The cut
@@ -33,7 +37,7 @@ public struct NoteSummary: Sendable, Equatable, Identifiable {
     }
 
     /// `text` with each run of line breaks shown as one space.
-    private static func oneLine(_ text: String) -> String {
+    static func oneLine(_ text: String) -> String {
         text.split(whereSeparator: \.isNewline).joined(separator: " ")
     }
 }

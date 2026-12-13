@@ -56,6 +56,11 @@ extension XCUIApplication {
             .press(forDuration: 0, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.3)))
     }
 
+    /// The Undo pill's button, which exists only while the pill is up.
+    @MainActor var undoButton: XCUIElement {
+        buttons[AccessibilityID.notesUndo]
+    }
+
     /// The save sheet, which exists only while it is up.
     @MainActor var saveSheet: XCUIElement {
         descendants(matching: .any)[AccessibilityID.save.sheet]
@@ -81,7 +86,7 @@ extension XCTestCase {
     @MainActor func waitForRows(
         _ count: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) -> [String] {
-        waitForRows(in: app, "\(count) rows", file: file, line: line) { $0.count == count }
+        waitFor(rows(in: app), "\(count) rows", file: file, line: line) { $0.count == count }
     }
 
     /// Waits until the list shows `count` rows, the first holding `text`, and returns their labels.
@@ -89,17 +94,16 @@ extension XCTestCase {
         _ count: Int, in app: XCUIApplication, firstContaining text: String, file: StaticString = #filePath,
         line: UInt = #line
     ) -> [String] {
-        waitForRows(in: app, "\(count) rows, the first holding \(text)", file: file, line: line) { rows in
+        waitFor(rows(in: app), "\(count) rows, the first holding \(text)", file: file, line: line) { rows in
             rows.count == count && rows.firstMatch.label.contains(text)
         }
     }
 
-    /// Waits until the list's rows meet `settled`, failing with what was `expected`, and returns their labels.
-    @MainActor private func waitForRows(
-        in app: XCUIApplication, _ expected: String, file: StaticString, line: UInt,
+    /// Waits until `rows` meet `settled`, failing with what was `expected`, and returns their labels.
+    @MainActor func waitFor(
+        _ rows: XCUIElementQuery, _ expected: String, file: StaticString = #filePath, line: UInt = #line,
         until settled: @escaping (XCUIElementQuery) -> Bool
     ) -> [String] {
-        let rows = rows(in: app)
         let waiting = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in settled(rows) }, object: nil)
         if XCTWaiter.wait(for: [waiting], timeout: 10) != .completed {
             XCTFail(
@@ -129,6 +133,15 @@ extension XCTestCase {
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         app.waitForWriteScreen()
         app.textViews[AccessibilityID.writeText].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+    }
+
+    /// Holds the row at `index` until its menu shows, and taps Delete.
+    @MainActor func deleteRow(_ index: Int, in app: XCUIApplication) {
+        rows(in: app).element(boundBy: index).press(forDuration: 1)
+        let delete = app.buttons[AccessibilityID.notesDelete]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "the held row shows its menu")
+        attachScreenshot(of: app, named: "\(AccessibilityID.notes).menu")
+        delete.tap()
     }
 
     /// Whether all of `element` lies inside `app`'s window, rather than off to a side of the strip or scrolled away.

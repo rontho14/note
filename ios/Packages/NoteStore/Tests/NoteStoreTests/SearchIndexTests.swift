@@ -1,11 +1,10 @@
 import Foundation
-import GRDB
 import NoteCore
 import NoteCoreTesting
 import NoteStore
 import Testing
 
-/// The search index follows every way a note is written, in the same transaction.
+/// The search index follows every way a note is written, in the same transaction, as search reads it.
 struct SearchIndexTests {
     let folder: TemporaryFolder
     let location: URL
@@ -49,8 +48,6 @@ struct SearchIndexTests {
     }
 
     private func notes(matching word: String) async throws -> [NoteID] {
-        try await DatabaseQueue(path: location.path).read { db in
-            try db.noteIDsIndexed(under: word).map(NoteID.init(rawValue:))
-        }
+        try await storage.results(word).asTyped.map(\.id)
     }
 }

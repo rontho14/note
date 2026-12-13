@@ -35,11 +35,11 @@ struct NotesModelTests {
         _ = try await write.open(id: saved.id)
         write.text = "saved, edited"
 
-        await held.holdSaves()
+        await held.hold(.saves)
         let leaving = Task { try await write.leave(now: .minutes(10)) }
-        await held.waitForAHeldSave()
+        await held.waitForAHeldCall()
         let deleting = Task { try await notes.moveToTrash(saved.id, now: .minutes(11)) }
-        await held.releaseSaves()
+        await held.release()
         _ = try await leaving.value
         try await deleting.value
 
@@ -62,11 +62,11 @@ struct NotesModelTests {
 
         try await notes.startRenaming(saved.id)
 
-        await held.holdSaves()
+        await held.hold(.saves)
         let leaving = Task { try await write.leave(now: .minutes(10)) }
-        await held.waitForAHeldSave()
+        await held.waitForAHeldCall()
         let renaming = Task { try await notes.finishRenaming(typed: "New") }
-        await held.releaseSaves()
+        await held.release()
         _ = try await leaving.value
         try await renaming.value
 

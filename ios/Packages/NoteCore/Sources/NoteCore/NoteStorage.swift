@@ -25,6 +25,10 @@ public protocol NoteStorage: Sendable {
     func trashSummaries() -> any AsyncSequence<[TrashedNoteSummary], any Error>
     /// Deletes for good every note trashed before `cutoff`.
     func purgeTrash(trashedBefore cutoff: Date) async throws
+    /// The notes outside the trash whose title or text holds, for every word of `typed`, a word that starts with it,
+    /// both folded as the index folds them: newest first, and at most `SearchResults.limit`. The index's tokenizer
+    /// decides what a word is, so `typed` may hold none.
+    func search(_ typed: String) async throws -> SearchOutcome
 }
 
 extension NoteStorage {

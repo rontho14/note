@@ -111,18 +111,11 @@ struct MigrationTests {
             )
         }
 
-        try migrator.migrate(versionThree)
+        let storage = try NoteDatabase.openOnDisk(at: location)
 
-        let (parcel, errands, cafe) = try await versionThree.read { db in
-            (
-                try db.noteIDsIndexed(under: "parcel"), try db.noteIDsIndexed(under: "errands"),
-                try db.noteIDsIndexed(under: "cafe")
-            )
-        }
-
-        #expect(parcel == [titled])
-        #expect(errands == [titled])
-        #expect(cafe == [untitled])
+        #expect(try await storage.results("parcel").asTyped.map(\.id.rawValue) == [titled])
+        #expect(try await storage.results("errands").asTyped.map(\.id.rawValue) == [titled])
+        #expect(try await storage.results("cafe").asTyped.map(\.id.rawValue) == [untitled])
         #expect(try await NoteDatabase.invariantViolations(inDatabaseAt: location) == [])
     }
 }

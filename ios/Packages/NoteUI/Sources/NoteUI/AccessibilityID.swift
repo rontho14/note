@@ -17,6 +17,10 @@ public enum AccessibilityID {
     public static let notesRename = "notes.rename"
     public static let notesDelete = "notes.delete"
     public static let notesUndo = "notes.undo"
+    public static let notesSearch = "notes.search"
+    public static let notesResultPrefix = "notes.result."
+    public static let notesNoMatch = "notes.nomatch"
+    public static let notesMore = "notes.more"
     public static let drawers = "drawers"
     public static let drawersUnsorted = "drawers.unsorted"
     public static let drawersCount = "drawers.count"
@@ -31,6 +35,10 @@ public enum AccessibilityID {
 
     static func notesRow(_ id: NoteID) -> String {
         notesRowPrefix + id.rawValue.uuidString
+    }
+
+    static func notesResult(_ id: NoteID) -> String {
+        notesResultPrefix + id.rawValue.uuidString
     }
 
     static func trashRow(_ id: NoteID) -> String {

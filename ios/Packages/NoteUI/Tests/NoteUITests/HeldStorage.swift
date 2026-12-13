@@ -1,43 +1,63 @@
 import Foundation
 import NoteCore
 
-/// A store whose saves can be held until the test releases them, to replay a save that iOS suspended mid-write.
+/// A store whose saves or searches can be held until the test releases them: a save to replay one iOS suspended
+/// mid-write, a search to see what the screen shows while it reads.
 actor HeldStorage: NoteStorage {
+    /// The calls a test can hold.
+    enum Call {
+        case saves
+        case searches
+    }
+
     private let wrapped: any NoteStorage
-    private var holding = false
+    private var holding: Set<Call> = []
     private var held: [CheckedContinuation<Void, Never>] = []
     private let (arrivals, arrived) = AsyncStream.makeStream(of: Void.self)
+    /// What each search that reached the store searched for, in order.
+    private(set) var searched: [String] = []
 
     init(_ wrapped: any NoteStorage) {
         self.wrapped = wrapped
     }
 
-    func holdSaves() {
-        holding = true
+    func hold(_ calls: Call) {
+        holding.insert(calls)
     }
 
-    /// Returns once a save has reached the store and is being held.
-    func waitForAHeldSave() async {
+    /// Returns once a call has reached the store and is being held.
+    func waitForAHeldCall() async {
         var iterator = arrivals.makeAsyncIterator()
         _ = await iterator.next()
     }
 
-    func releaseSaves() {
-        holding = false
-        for save in held {
-            save.resume()
+    /// Lets every held call through, and every later one.
+    func release() {
+        holding.removeAll()
+        for call in held {
+            call.resume()
         }
         held.removeAll()
     }
 
     func save(contentsOf notes: [Note]) async throws {
-        if holding {
+        await waitIfHolding(.saves)
+        try await wrapped.save(contentsOf: notes)
+    }
+
+    func search(_ typed: String) async throws -> SearchOutcome {
+        searched.append(typed)
+        await waitIfHolding(.searches)
+        return try await wrapped.search(typed)
+    }
+
+    private func waitIfHolding(_ call: Call) async {
+        if holding.contains(call) {
             await withCheckedContinuation { continuation in
                 held.append(continuation)
                 arrived.yield()
             }
         }
-        try await wrapped.save(contentsOf: notes)
     }
 
     func note(id: NoteID) async throws -> Note? {
