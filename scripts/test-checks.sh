@@ -297,6 +297,10 @@ expect_fail "$exists" "an ADR naming a member that was renamed" \
     run_check check-doc-names.sh "$(replaced "$adr" '`WriteModel.leaving`' '`WriteModel.holdsLeaving`')"
 expect_fail "$exists" "an ADR naming a type that was deleted" \
     run_check check-doc-names.sh "$(replaced "$adr" '`WriteModel.leaving`' '`SaveSheet.titleToOffer`')"
+expect_fail "$exists" "an ADR naming a deleted type alone" \
+    run_check check-doc-names.sh "$(replaced "$adr" '`TimedOperation`' '`Op`')"
+expect_pass "an ADR naming a type alone that exists" \
+    run_check check-doc-names.sh "$(replaced "$adr" '`TimedOperation`' '`LaunchMeasurement`')"
 expect_pass "an ADR naming a file" \
     run_check check-doc-names.sh "$(replaced "$adr" '`WriteModel.leaving`' '`WriteModel.swift`')"
 

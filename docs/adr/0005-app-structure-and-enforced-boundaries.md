@@ -68,7 +68,7 @@ Each screen is a SwiftUI view and one `@Observable` model, in files named after 
 
 Every interactive element, and each screen's outermost view, has an accessibility identifier, so UI tests find elements without depending on their text:
 
-- An identifier is lowercase words joined by dots, `<screen>.<element>`, where `<screen>` is the screen's file name without `Screen`: `write.text`, `notes.list`.
+- An identifier is lowercase words joined by dots, `<screen>.<element>`, where `<screen>` is the screen's file name without its closing "Screen": `write.text`, `notes.list`.
 - A screen's outermost view is identified by `<screen>` alone, such as `write`.
 - A repeated element appends the note or drawer ID: `notes.row.<uuid>`. A repeated element with no ID, such as a line on view, shares one identifier for its kind, such as `view.heading`, and tests find it by its text.
 - Every identifier is a constant in `AccessibilityID` in `NoteUI`. The UI tests read the same constant, so one file owns each string.
