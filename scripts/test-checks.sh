@@ -272,8 +272,17 @@ for declaration in \
 done
 expect_pass "a FocusState Bool" run_check check-named-states.sh "$(planted "$ui" "@FocusState private var isEditing: Bool")"
 expect_pass "a predicate" run_check check-named-states.sh "$(planted "$ui" "func isExpired(now: Date) -> Bool { true }")"
-expect_pass "an optional stored column in NoteCore" \
-    run_check check-named-states.sh "$(planted "$core" "public var title: String?")"
+note=ios/Packages/NoteCore/Sources/NoteCore/Note.swift
+expect_fail "$mode" "a Bool parameter added to NoteCore" \
+    run_check check-named-states.sh "$(planted "$core" "static func shown(_ line: Substring, cut: Bool) -> Substring { line }")"
+expect_fail "$mode" "an optional added to NoteStore" \
+    run_check check-named-states.sh "$(planted "$store" "let closeWords: [String]?")"
+expect_fail "$mode" "a second copy of an optional NoteCore had" \
+    run_check check-named-states.sh "$(replaced "$note" "public var savedAt: Date?" "public var savedAt: Date?
+    public var savedAt: Date?")"
+expect_pass "the optionals NoteCore had, with a line added above them" \
+    run_check check-named-states.sh "$(replaced "$note" "public var title: String?" "/// Planted.
+    public var title: String?")"
 expect_pass "an exception on the line above that has not expired" \
     run_check check-named-states.sh "$(planted "$ui" "// check-named-states: allowed until 2099-01-01 by test-checks: planted
 var selection: TextSelection?")"
