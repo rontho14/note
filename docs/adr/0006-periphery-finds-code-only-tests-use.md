@@ -33,7 +33,7 @@ CLAUDE.md asked for a recorded reason for anything only tests use, and only revi
 - Test support lives in `NoteCoreTesting` and `NoteStoreTesting`, libraries only test targets import, and the scan doesn't report them. `NoteDatabase.openInMemory()` moved into `NoteStoreTesting` for this reason.
 - `DatabaseInspection` serves `NoteInvariants`, which `scripts/run-ui-tests.sh` runs and the Note scheme doesn't build, so the scan doesn't report it either.
 - Any other exception is a `periphery:ignore` comment that carries a reason, an expiry date and the person who approved it, in the form the script's message gives. The scan fails on one without them or past its date.
-- Periphery's check that something `public` is used outside its module is off: the UI tests read `AccessibilityID` from outside `NoteUI`, which is what those identifiers are for.
+- Periphery's check that something `public` is used outside its module is on, and fails with the rule that a declaration is public only when code outside its module uses it. A type public only so its tests can reach it is internal, and those tests use `@testable import`. The scan doesn't report `AccessibilityID`: the UI tests read it from outside `NoteUI`, which is what those identifiers are for, and the scan leaves the tests out.
 - A check that needs a build is a `scripts/scan-<name>.sh`. `make check` runs every such file through the `SCANS` glob in the Makefile, and the pre-commit hook doesn't, so a commit doesn't wait on a build.
 
 ## Consequences

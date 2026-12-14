@@ -1,23 +1,9 @@
-/// The fixed rules that give each line of a note a kind from the shape of the text, with no symbols typed and no model.
-/// A block is a run of lines that aren't blank. Each line takes the first rule that claims it:
-///
-/// 1. A line ending in a colon is a label.
-/// 2. A run of short lines that aren't labels is a list when a label sits directly above it, or when it has at least
-///    `listLength` lines.
-/// 3. A line with a heading's shape is a heading when it opens a block and a paragraph line or a label sits under it,
-///    or when it is the whole block and another block follows it.
-/// 4. Any other line is plain text, because a missed heading goes unnoticed and a wrong one is irritating.
-public enum ShapeRules {
-    /// The most characters a short line has, leaving out its leading and trailing whitespace.
+enum ShapeRules {
     static let shortLength = 40
-    /// The fewest short lines in a row that make a list with no label above it. Two are as likely to be one sentence
-    /// broken in two.
     static let listLength = 3
-    /// The most words a heading has.
     static let headingWords = 6
 
-    /// Every line of `text`, blank ones included, in order, each with its kind.
-    public static func lines(of text: String) -> [ShapedLine] {
+    static func lines(of text: String) -> [ShapedLine] {
         let lines = splitLines(text)
         var kinds = [ShapedLine.Kind](repeating: .blank, count: lines.count)
         let blocks = lines.split(whereSeparator: \.isBlank)
@@ -43,7 +29,6 @@ public enum ShapeRules {
         }
     }
 
-    /// The kinds of the lines of one block. `isFollowed` is whether another block comes after it.
     private static func kinds(of block: ArraySlice<Line>, isFollowed: Bool) -> [WrittenKind] {
         var listed = Set<Int>()
         for run in block.indices.split(whereSeparator: { !block[$0].isListCandidate }) {
@@ -65,8 +50,6 @@ public enum ShapeRules {
         }
     }
 
-    /// Whether the block's first line is a heading: it has a heading's shape, and either a paragraph line or a label
-    /// sits under it, or it is the whole block and another block follows.
     private static func opensWithHeading(_ block: ArraySlice<Line>, isFollowed: Bool) -> Bool {
         guard block[block.startIndex].hasHeadingShape else {
             return false
@@ -78,10 +61,8 @@ public enum ShapeRules {
         }
     }
 
-    /// One line of the text, and what the rules read of its shape.
     private struct Line {
         let range: Range<String.Index>
-        /// The line without its leading and trailing whitespace.
         let trimmed: Substring
 
         init(text: String, range: Range<String.Index>) {
@@ -95,14 +76,11 @@ public enum ShapeRules {
         var isBlank: Bool { trimmed.isEmpty }
         var isShort: Bool { trimmed.count <= ShapeRules.shortLength }
         var isLabel: Bool { trimmed.last == ":" }
-        /// A short line that isn't a label, which a run of them makes a list item.
         var isListCandidate: Bool { isShort && !isLabel }
-        /// Short, not a label, at most `headingWords` words, and not ending like a sentence or a clause.
         var hasHeadingShape: Bool {
             isListCandidate && trimmed.split(whereSeparator: \.isWhitespace).count <= ShapeRules.headingWords
                 && !(trimmed.last.map(".,;!?".contains) ?? false)
         }
-        /// A paragraph line or a label, which makes a heading-shaped line directly above it a heading.
         var canSitUnderHeading: Bool { !isShort || isLabel }
     }
 }

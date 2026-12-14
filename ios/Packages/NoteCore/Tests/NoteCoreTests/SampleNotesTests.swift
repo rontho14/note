@@ -1,15 +1,13 @@
 import Foundation
-import NoteCore
 import Testing
 
-/// Measures the shape rules on the written sample notes. Each sample is a `.txt` file whose lines start with the kind a
-/// reader would give them, `h`, `l`, `i` or `t` and a space, and a blank line is left blank.
+@testable import NoteCore
+
 struct SampleNotesTests {
     static let minimumNotes = 40
     static let minimumTaggedLines = 400
     static let minimumLinesOfEachKind = 30
     static let accuracyFloor = 0.9
-    /// A wrong heading is irritating while a missed one goes unnoticed, so headings get the highest floor.
     static let precisionFloors: [(kind: WrittenKind, floor: Double)] = [
         (.heading, 0.95), (.label, 0.9), (.listItem, 0.9),
     ]
@@ -45,7 +43,6 @@ struct SampleNotesTests {
     }
 }
 
-/// One line of a sample that isn't blank: the kind it is tagged with and the kind the shape rules give it.
 private struct Line {
     let place: String
     let tag: ShapedLine.Kind
@@ -64,8 +61,6 @@ private struct Sample {
         return try files.sorted { $0.lastPathComponent < $1.lastPathComponent }.map(Sample.init(file:))
     }
 
-    /// Strips each line's tag to rebuild the note byte for byte, keeping its line breaks, then shapes it. The file is
-    /// split into lines by the same rules, whose splitting `ShapeRulesTests` pins byte for byte.
     init(file: URL) throws {
         let name = file.lastPathComponent
         let content = try String(contentsOf: file, encoding: .utf8)

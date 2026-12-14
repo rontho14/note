@@ -1,5 +1,6 @@
-import NoteCore
 import Testing
+
+@testable import NoteCore
 
 struct ShapeRulesTests {
     @Test(arguments: [
@@ -72,7 +73,6 @@ struct ShapeRulesTests {
     ]
 }
 
-/// A small deterministic generator, so a failing text can be found again from the seed.
 private struct SeededRandom: RandomNumberGenerator {
     var state: UInt64
 

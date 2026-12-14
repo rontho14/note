@@ -33,8 +33,6 @@ if [[ "$failed" == 1 ]]; then
     exit 1
 fi
 
-# Builds the Note scheme with the indexing a command-line build leaves out, into a folder inside this tree, so the scan
-# reads only this tree's index. Periphery's own build would share one cache between checkouts.
 make -s -C "$root" ios-project
 derived="$root/build/Periphery"
 xcodebuild build \
@@ -46,24 +44,27 @@ xcodebuild build \
 index="$derived/Index.noindex/DataStore"
 require_paths scan-unused "$index"
 
-# NoteCoreTesting and NoteStoreTesting are the test-support libraries, which only tests use. DatabaseInspection serves NoteInvariants, which
-# scripts/run-ui-tests.sh runs after the UI tests and the Note scheme doesn't build.
 results="$(periphery scan \
     --project ios/Note.xcodeproj --schemes Note \
     --index-store-path "$index" \
     --exclude-tests \
-    --disable-redundant-public-analysis \
     --report-exclude 'ios/Packages/NoteCore/Sources/NoteCoreTesting/**' \
     --report-exclude 'ios/Packages/NoteStore/Sources/NoteStoreTesting/**' \
     --report-exclude 'ios/Packages/NoteStore/Sources/NoteStore/DatabaseInspection.swift' \
+    --report-exclude 'ios/Packages/NoteUI/Sources/NoteUI/AccessibilityID.swift' \
     --relative-results --quiet --disable-update-check)"
 results="$(grep -E '^[^ ]+:[0-9]+:[0-9]+: warning: ' <<<"$results")" || [[ $? == 1 ]]
 if [[ -n "$results" ]]; then
     while IFS= read -r result; do
         file="$(cut -d: -f1 <<<"$result")"
         number="$(cut -d: -f2 <<<"$result")"
-        printf "every declaration in app and package sources is used outside tests: %s:%d %s. Delete it, or keep it with \"// periphery:ignore - scan-unused: allowed until YYYY-MM-DD by NAME: reason\" that a person approved\n" \
-            "$file" "$number" "${result#*warning: }" >&2
+        if [[ "$result" == *"Redundant public accessibility"* ]]; then
+            printf "a declaration is public only when code outside its module uses it: %s:%d %s. Drop public, or keep it with \"// periphery:ignore - scan-unused: allowed until YYYY-MM-DD by NAME: reason\" that a person approved\n" \
+                "$file" "$number" "${result#*warning: }" >&2
+        else
+            printf "every declaration in app and package sources is used outside tests: %s:%d %s. Delete it, or keep it with \"// periphery:ignore - scan-unused: allowed until YYYY-MM-DD by NAME: reason\" that a person approved\n" \
+                "$file" "$number" "${result#*warning: }" >&2
+        fi
     done <<<"$results"
     exit 1
 fi

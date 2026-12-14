@@ -31,3 +31,4 @@
 - 2026-12-01: Updated [0005](0005-app-structure-and-enforced-boundaries.md). A saved note opens on view and a draft on write, the place in the text carries over between write and view, and the reopen window on return runs from when the app was left.
 - 2026-12-07: Added [0006](0006-periphery-finds-code-only-tests-use.md). `make check` runs Periphery over the app's own index with tests left out, and the in-memory store moved to `NoteStoreTesting`.
 - 2026-12-13: Updated [0005](0005-app-structure-and-enforced-boundaries.md). The UI tests share each device across several simulators of it, wait by checking at once, and paste the long texts they need.
+- 2026-12-14: Updated [0006](0006-periphery-finds-code-only-tests-use.md). The scan also fails on a declaration that is public with no use outside its module, and leaves `AccessibilityID` out of the report.

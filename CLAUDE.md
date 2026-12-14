@@ -49,7 +49,7 @@ A rule that gets broken twice gets a check in `make check`. When a correction re
 | New `scripts/test-checks.sh` cases go through `expect_fail`, `expect_pass` and the existing fixture helpers. | Review only |
 | Each state a value can be in is a named case. No optional, nil or Bool stands for a mode. No placeholder value, such as an empty value, a zero or a default, stands for none. | `scripts/check-named-states.sh` for optionals, nil and Bools in NoteUI, where the modes live, and in the lines a change adds to NoteCore and NoteStore, and review elsewhere and for placeholder values: a judgment call |
 | A name says its main side effect. | Review only: a judgment call |
-| Every declaration in app and package sources is used outside tests. Test support lives in a `NoteCoreTesting` or `NoteStoreTesting` library, and anything else only tests use keeps a recorded reason. | `scripts/scan-unused.sh`, which builds the app and runs Periphery |
+| Every declaration in app and package sources is used outside tests. A declaration is public only when code outside its module uses it. Test support lives in a `NoteCoreTesting` or `NoteStoreTesting` library, and anything else only tests use keeps a recorded reason. | `scripts/scan-unused.sh`, which builds the app and runs Periphery |
 | Settled decisions in the ADRs are not reopened in review without new information. | Review only |
 | Build today what can be built today. Linear issues are guidance, not a schedule: never put off work because an issue plans it for later. Put off only what would need temporary code. | Review only |
 | Commit straight to `main`. | Review only |
