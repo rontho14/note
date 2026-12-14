@@ -3,7 +3,6 @@ import NoteUI
 import XCTest
 
 nonisolated final class LaunchTests: XCTestCase {
-    /// Longer than the write screen waits after the last keystroke before it saves.
     private let saveWait = Autosave.delay / .seconds(1) + 1
 
     @MainActor func testLaunchOpensABlankNoteThatKeepsWhatIsTyped() {
@@ -25,13 +24,11 @@ nonisolated final class LaunchTests: XCTestCase {
         XCTAssertEqual(text.value as? String, "")
     }
 
-    /// Waits for the typing to be saved, then kills the app and launches it again.
     @MainActor private func relaunchAfterSave(_ app: XCUIApplication) {
         Thread.sleep(forTimeInterval: saveWait)
         app.relaunch()
     }
 
-    /// Deletes `shown` from the end, where the reopened caret sits.
     @MainActor private func erase(_ shown: String, in text: XCUIElement) {
         text.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: shown.count))
     }

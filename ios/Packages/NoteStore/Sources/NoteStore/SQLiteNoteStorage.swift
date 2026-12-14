@@ -62,15 +62,8 @@ public struct SQLiteNoteStorage: NoteStorage {
         }
     }
 
-    /// The close matches of `words`, which found no note together as typed. A query of one word has that word
-    /// misspelled, since it just found nothing alone. Beside other words, a word is misspelled when it matches no note
-    /// outside the trash alone. Each misspelled word becomes the close words `TypoTolerance` finds for it in the index's
-    /// word list, and every other word stays as typed. No match when no word is misspelled, or when a misspelled word
-    /// has no close word.
     private static func closeMatches(of words: [String], in db: Database) throws -> SearchOutcome {
-        let misspelled =
-            try words.count == 1
-            ? words : words.filter { try NoteRecord.outsideTheTrash(matching: [.prefix($0)]).isEmpty(db) }
+        let misspelled = try misspelledWords(of: words, in: db)
         guard !misspelled.isEmpty else {
             return .noMatch
         }
@@ -92,8 +85,13 @@ public struct SQLiteNoteStorage: NoteStorage {
         return try outcome(of: terms, in: db)
     }
 
-    /// What reading the notes outside the trash that hold a word for each of `terms` gives, newest first and at most
-    /// `SearchResults.readLimit`.
+    private static func misspelledWords(of words: [String], in db: Database) throws -> [String] {
+        guard words.count > 1 else {
+            return words
+        }
+        return try words.filter { try NoteRecord.outsideTheTrash(matching: [.prefix($0)]).isEmpty(db) }
+    }
+
     private static func outcome(of terms: [SearchTerm], in db: Database) throws -> SearchOutcome {
         let read =
             try NoteRecord
@@ -149,8 +147,6 @@ public struct SQLiteNoteStorage: NoteStorage {
             .values(in: writer)
     }
 
-    /// A change made from the list: one `UPDATE` of the note `id`'s `column` to `value`, which writes no text, so it can't lose
-    /// a store of the whole note or be lost to one.
     private func update(
         _ id: NoteID, _ column: Column, to value: (some DatabaseValueConvertible & Sendable)?
     ) async throws {

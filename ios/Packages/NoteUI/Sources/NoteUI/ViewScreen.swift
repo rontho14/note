@@ -1,15 +1,11 @@
 import NoteCore
 import SwiftUI
 
-/// The note on write set as a page: the same text in roman, its title above it, and each line drawn as the kind its
-/// shape gives it. Nothing here can be typed into or selected. It opens on the line write's caret is on, and hands the
-/// lines it showed back to write as the strip leaves it.
 struct ViewScreen: View {
     let model: WriteModel
     let place: StripPlace
     @State private var position = ScrollPosition(idType: Int.self)
     @State private var rowTops = RowTops()
-    /// The part of the page's content on screen, which moves as view scrolls but not as the strip slides.
     @State private var visibleContent = CGRect.zero
 
     var body: some View {
@@ -70,8 +66,6 @@ struct ViewScreen: View {
         }
     }
 
-    /// The rows of the page on view whose top is on screen, measured in view's own scroll, so sliding the strip off
-    /// view doesn't hide them.
     private var shownRows: Range<Int> {
         guard case .built(_, let edition) = model.page else {
             return 0..<0
@@ -79,10 +73,8 @@ struct ViewScreen: View {
         return rowTops.rows(of: edition, toppedIn: visibleContent)
     }
 
-    /// The coordinate space of the page's content, which `rowTops` and `visibleContent` share.
     nonisolated private static let contentSpace = "content"
 
-    /// Scrolls to the row write's caret is on, or to the top for the first row, so the title shows above it.
     private func showCaretRow() {
         let row = model.viewRowAtCaret
         if row == 0 {
@@ -92,7 +84,6 @@ struct ViewScreen: View {
         }
     }
 
-    /// Blank paper that VoiceOver can still land on, so its scroll back to write has somewhere to start.
     private var blank: some View {
         Color.clear
             .frame(height: TextMargins.firstLineTop)
@@ -139,7 +130,6 @@ struct ViewScreen: View {
         }
     }
 
-    /// The line's words, each detected item a link that `DetectedUnderline` underlines.
     private func words(of line: Page.Line, in text: String) -> Text {
         line.parts.map { part in
             switch part {
@@ -163,14 +153,11 @@ struct ViewScreen: View {
 }
 
 extension View {
-    /// Sets the text's color and its links' tint together, so a detected item keeps the color of the text around it.
     fileprivate func textColor(_ color: Color) -> some View {
         foregroundStyle(color).tint(color)
     }
 }
 
-/// Where each row of one page sits in the page's content, by its place in the page. It changes with the layout, not with
-/// scrolling, and holds only the rows of the page it was last measured for, so rows left from another page never count.
 private struct RowTops {
     private var measured = MeasuredPage.nothing
     private var tops: [Int: CGFloat] = [:]
@@ -183,7 +170,6 @@ private struct RowTops {
         tops[row] = top
     }
 
-    /// The rows of `edition`'s page whose top lies in `visible`, one run from the first to the last.
     func rows(of edition: PageEdition, toppedIn visible: CGRect) -> Range<Int> {
         let shown = tops.filter { visible.minY <= $0.value && $0.value < visible.maxY }.keys
         guard measured == .edition(edition), let first = shown.min(), let last = shown.max() else {
@@ -192,19 +178,14 @@ private struct RowTops {
         return first..<(last + 1)
     }
 
-    /// The page whose rows `tops` holds: none yet, or the one built for an edition of write's text and title.
     private enum MeasuredPage: Equatable {
         case nothing
         case edition(PageEdition)
     }
 }
 
-/// Marks a run of text as a detected item: a link, phone number, address or date.
 nonisolated private struct DetectedItemRun: TextAttribute {}
 
-/// Draws text, with DESIGN.md's underline under each detected item, `Layout.underlineBelowBaseline` below the
-/// baseline. The system's underline can't be moved off the baseline, so the line is drawn here. `color` is passed in
-/// because `Palette` belongs to the main actor and drawing doesn't.
 nonisolated private struct DetectedUnderline: TextRenderer {
     let color: Color
 
@@ -224,20 +205,13 @@ nonisolated private struct DetectedUnderline: TextRenderer {
     }
 }
 
-/// DESIGN.md's View numbers, beside the margins it shares with write.
 nonisolated private enum Layout {
-    /// Below a heading, whether a blank line or the next line follows it.
     static let headingGap: CGFloat = 18
-    /// Where blank lines part two lines, unless the upper one is a heading.
     static let paragraphGap: CGFloat = 26
-    /// How far below the baseline a detected item's underline runs, and how thick it is.
     static let underlineBelowBaseline: CGFloat = 4
     static let underlineThickness: CGFloat = 1
-    /// Bodoni Moda's tracking on view headings, -1% of its 30 points.
     static let headingTracking: CGFloat = -0.3
     static let diamondSize: CGFloat = 5
-    /// From the diamond to the item's text.
     static let diamondGap: CGFloat = 14
-    /// How far the diamond's middle sits above the baseline, near the middle of a lowercase letter.
     static let diamondAboveBaseline: CGFloat = 4.5
 }

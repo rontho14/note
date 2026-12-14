@@ -1,14 +1,9 @@
 import NoteCore
 import SwiftUI
 
-/// Every note, newest first, following the store as it changes, under the search bar. Tapping one opens it, and holding
-/// one offers to rename or delete it. The note just saved is tinted for a moment, and the list scrolls to it once its
-/// row is there. After a delete, a pill at the bottom offers Undo for a moment. Typing in the bar shows the notes that
-/// match in place of the list, and tapping one opens it on write at its match.
 struct NotesScreen: View {
     let model: NotesModel
     @Bindable var search: SearchModel
-    /// Whether the strip rests on notes. Leaving takes the Undo pill away and empties the bar.
     let place: StripPlace
     let onOpen: (NoteID) -> Void
     let onOpenResult: (SearchResult) -> Void
@@ -50,7 +45,6 @@ struct NotesScreen: View {
         .task { await stoppingTheAppOnFailure { try await model.follow() } }
     }
 
-    /// The list, or while the bar holds words, the notes that match them, with dates as of `now`.
     @ViewBuilder private func listArea(now: Date) -> some View {
         switch search.shown {
         case .off:
@@ -104,8 +98,6 @@ struct NotesScreen: View {
         }
     }
 
-    /// The notes `results` holds, newest first, under `close match` when close words found them, and a last row when
-    /// the limit cut them. Results have no hold menu.
     private func resultList(_ results: SearchResults, now: Date) -> some View {
         UnderBarList {
             if results.match == .close {
@@ -128,7 +120,6 @@ struct NotesScreen: View {
         }
     }
 
-    /// `text` as a row of a list under the bar, with no hairline under it.
     private func messageRow(_ text: String, identifier: String) -> some View {
         AsideText(text)
             .padding(.vertical, ListLayout.rowPadding)
@@ -137,7 +128,6 @@ struct NotesScreen: View {
             .listRowSeparator(.hidden)
     }
 
-    /// A row that runs `action` when tapped anywhere across it.
     private func rowButton(action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
         Button(action: action) {
             label()
@@ -146,7 +136,6 @@ struct NotesScreen: View {
         .buttonStyle(.plain)
     }
 
-    /// `text` where the list's first row would be.
     private func message(_ text: String, identifier: String) -> some View {
         AsideText(text)
             .padding(.horizontal, ListLayout.side)
@@ -155,9 +144,6 @@ struct NotesScreen: View {
     }
 }
 
-/// A list under the search bar as the notes screen draws it: plain, on paper, taking the keyboard down when it
-/// scrolls, with a hairline along its top once it has moved. Each list keeps its own scroll, so a list or message that
-/// takes its place starts without the hairline.
 private struct UnderBarList<Content: View>: View {
     @ViewBuilder let content: Content
     @State private var scroll = ListScroll.atTop
@@ -182,14 +168,12 @@ private struct UnderBarList<Content: View>: View {
     }
 }
 
-/// Whether a list is at its top or has moved.
 private enum ListScroll {
     case atTop
     case moved
 }
 
 extension View {
-    /// A row of a list under the search bar, inset to the screen's sides, on `background`, over a hairline.
     fileprivate func notesListRow(background: Color) -> some View {
         listRowInsets(Layout.rowInsets)
             .listRowBackground(background)
@@ -197,7 +181,6 @@ extension View {
     }
 }
 
-/// DESIGN.md's Notes numbers for the list under the bar.
 private enum Layout {
     static let rowInsets = EdgeInsets(top: 0, leading: ListLayout.side, bottom: 0, trailing: ListLayout.side)
     static let underSearchBar: CGFloat = 16

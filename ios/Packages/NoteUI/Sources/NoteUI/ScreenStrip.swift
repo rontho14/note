@@ -1,22 +1,16 @@
 public import NoteCore
 public import SwiftUI
 
-/// The screens side by side, drawers, notes, write and view, moved one at a time by a swipe. The app opens on write.
 public struct ScreenStrip: View {
-    /// The screens in the strip's order, each numbered by its page.
     enum Position: Int, CaseIterable {
         case drawers, notes, write, view
 
-        /// The anchor that rests the strip on write before its first layout: write's page over the last page, since
-        /// the anchor lines up the same point of the strip and the screen.
         static let writeAnchor = UnitPoint(x: CGFloat(write.rawValue) / CGFloat(allCases.count - 1), y: 0)
 
-        /// The screen beside this one toward `side`, or this one at the strip's end.
         func neighbor(toward side: HorizontalEdge) -> Position {
             Position(rawValue: rawValue + (side == .leading ? -1 : 1)) ?? self
         }
 
-        /// Whether this screen shows `screen`'s note, as view shows write's.
         func showsTheNote(of screen: Position) -> Bool {
             self == .view && screen == .write
         }
@@ -29,11 +23,8 @@ public struct ScreenStrip: View {
     @State private var searchModel: SearchModel
     // check-named-states: allowed until 2027-05-25 by rontho14: scrollPosition(id:) binds an optional id.
     @State private var position: Position? = .write
-    /// The screen the strip rests on. `position` follows the scroll as it moves, so a drag from write that springs
-    /// back passes through notes; this changes only once the strip stops.
     @State private var restingPosition: Position = .write
 
-    /// `onKeyboardUp` runs each time the write screen's keyboard finishes appearing.
     public init(storage: any NoteStorage, onKeyboardUp: @escaping () -> Void) {
         let changes = NoteChanges(storage: storage)
         _writeModel = State(initialValue: WriteModel(changes: changes))
@@ -80,7 +71,6 @@ public struct ScreenStrip: View {
         .overlay { renameSheet }
     }
 
-    /// The screen at `position`.
     @ViewBuilder private func screen(_ position: Position) -> some View {
         switch position {
         case .drawers:
@@ -98,7 +88,6 @@ public struct ScreenStrip: View {
         }
     }
 
-    /// The save sheet over the draft on write: its title field, then delete and save.
     @ViewBuilder private var saveSheet: some View {
         if case .up(let title) = writeModel.saveSheet {
             TitleSheet(
@@ -108,7 +97,6 @@ public struct ScreenStrip: View {
         }
     }
 
-    /// The rename sheet for the note held on notes.
     @ViewBuilder private var renameSheet: some View {
         if case .up(let stored) = notesModel.renameSheet {
             TitleSheet(
@@ -118,15 +106,11 @@ public struct ScreenStrip: View {
         }
     }
 
-    /// Lowers the sheet with `answer` and leaves write for notes in the same step, so the editor never takes focus on
-    /// the way out. Leaving write carries the answer out.
     private func answerAndLeave(_ answer: SaveSheetAnswer) {
         writeModel.answerSaveSheet(answer)
         move(to: .notes)
     }
 
-    /// Leaves write for notes, or raises the save sheet first while write holds text never saved. Both a held drag and
-    /// VoiceOver's scroll come here.
     private func swipeTowardNotes() {
         switch writeModel.leaving {
         case .held:
@@ -136,9 +120,6 @@ public struct ScreenStrip: View {
         }
     }
 
-    /// VoiceOver's scroll on `screen`, which the strip's paging never sees: a sideways one moves one screen toward
-    /// `edge`, and one up or down is left to the screen. Toward notes from write it asks to save first, as a held drag
-    /// does.
     private func scroll(from screen: Position, toward edge: Edge) {
         let side: HorizontalEdge
         switch edge {
@@ -154,23 +135,17 @@ public struct ScreenStrip: View {
         }
     }
 
-    /// Moves to `screen` without a drag: a sheet's answer, a tapped note, or VoiceOver's scroll, which the strip's
-    /// paging never sees. The strip counts as resting there at once, so a screen it leaves, such as write, lets go of
-    /// the keyboard on the way out.
     private func move(to screen: Position) {
         restingPosition = screen
         withAnimation { position = screen }
     }
 
-    /// Builds view's page as the strip starts moving off write, by a drag or VoiceOver's scroll, so it is ready if the
-    /// strip lands on view. A drag's direction isn't known when it starts, so a drag toward notes builds it too.
     private func prepareView(movingOff screen: Position) {
         if screen == .write {
             Task { await writeModel.buildPage() }
         }
     }
 
-    /// Where the strip rests, as `screen` sees it.
     private func place(of screen: Position) -> StripPlace {
         if restingPosition == screen {
             .resting
@@ -181,8 +156,6 @@ public struct ScreenStrip: View {
         }
     }
 
-    /// Shows the note a search found on write with the caret at its match, a saved note too, since only write has a
-    /// caret. Leaving notes empties the search bar.
     private func openResult(_ result: SearchResult) {
         startNotesChange {
             switch try await writeModel.open(id: result.id, caretAt: result.line.caret) {
@@ -194,7 +167,6 @@ public struct ScreenStrip: View {
         }
     }
 
-    /// Shows the note `id`: a saved note on view, to be read, and a draft on write, to go on writing.
     private func open(_ id: NoteID) {
         startNotesChange {
             switch try await writeModel.open(id: id) {

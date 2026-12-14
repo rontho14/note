@@ -13,7 +13,6 @@ if ! git rev-parse --verify --quiet refs/heads/main >/dev/null; then
     exit 2
 fi
 
-# Prints the registerMigration("<name>") block: its first line through the line where its braces balance again.
 block_of() {
     awk -v call="registerMigration(\"$1\")" '
         !inside && index($0, call) { inside = 1 }

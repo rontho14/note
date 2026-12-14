@@ -24,8 +24,6 @@ set_swift_test_folders() {
     done
 }
 
-# Sorts every package that has tests by where they run. macos_packages test on the Mac through test-packages.sh.
-# ios_only_packages test in the Simulator as test targets of the Note scheme, which check-test-targets.sh makes sure of.
 set_tested_packages() {
     local tests package manifest
     macos_packages=()

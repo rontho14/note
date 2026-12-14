@@ -6,9 +6,6 @@ source "$(dirname "$0")/lib.sh"
 root="$(cd "${1:-$(dirname "$0")/..}" && pwd)"
 cd "$root"
 
-# NoteUI holds the app's modes: screens, sheets, pills and what the store has answered, so every line there is checked.
-# NoteCore and NoteStore already keep optionals for stored columns, such as a note's title, which are data rather than
-# modes, so there only a line that differs from HEAD's is checked.
 ui_sources=ios/Packages/NoteUI/Sources
 domain_sources=(ios/Packages/NoteCore/Sources/NoteCore ios/Packages/NoteStore/Sources/NoteStore)
 require_paths check-named-states "$ui_sources" "${domain_sources[@]}"
@@ -17,8 +14,6 @@ if ! git rev-parse --verify --quiet HEAD >/dev/null; then
     exit 2
 fi
 
-# Reads HEAD's copy of a file first, when there is one, and then the file itself. A line of the file is checked only
-# when HEAD's copy has fewer lines with the same code.
 check='
     function violate(message) {
         printf "no optional, nil or Bool stands for a mode: %s:%d %s\n", FILENAME, FNR, message > "/dev/stderr"

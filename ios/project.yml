@@ -1,4 +1,3 @@
-# XcodeGen spec. Note.xcodeproj is generated from this file; never edit it by hand.
 name: Note
 options:
   bundleIdPrefix: com.rontho14

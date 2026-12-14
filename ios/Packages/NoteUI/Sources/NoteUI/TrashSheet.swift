@@ -1,8 +1,6 @@
 import NoteCore
 import SwiftUI
 
-/// The sheet the trash button opens: every note in the trash, the most recently trashed first, each with the days it
-/// has left and Restore, or a line saying the trash is empty.
 struct TrashSheet: View {
     let model: DrawersModel
 
@@ -79,7 +77,6 @@ struct TrashSheet: View {
     }
 }
 
-/// DESIGN.md's Trash and Sheet numbers.
 private enum Layout {
     static let top: CGFloat = 26
     static let corner: CGFloat = 8

@@ -2,8 +2,6 @@ import Foundation
 import NoteCore
 import SwiftUI
 
-/// A search result, laid out as a notes row: its date, then the line that matched in roman with each match tinted, and
-/// under it the note's drawer label and its title, unless the line is the title.
 struct SearchResultRow: View {
     let result: SearchResult
     let now: Date
@@ -12,7 +10,6 @@ struct SearchResultRow: View {
         DatedRow(date: result.modifiedAt, now: now, lines: lines)
     }
 
-    /// The matched line, over the note's drawer label and its title when the line isn't the title.
     private var lines: NoteLines<some View, some View> {
         NoteLines {
             Text(tintedLine)
@@ -30,7 +27,6 @@ struct SearchResultRow: View {
         }
     }
 
-    /// The matched line with `Palette.match` behind each match, or the untinted first line as it is.
     private var tintedLine: AttributedString {
         let shown = result.line.shown
         switch result.line.place {
@@ -50,7 +46,6 @@ struct SearchResultRow: View {
 }
 
 extension SearchResult {
-    /// What VoiceOver reads for the result: its line, then its title, so the match is heard as well as seen.
     var spoken: String {
         switch line.under {
         case .title(let title): "\(line.shown), \(title)"
@@ -59,7 +54,6 @@ extension SearchResult {
     }
 }
 
-/// DESIGN.md's numbers for the line under a result.
 private enum Layout {
     static let titleGap: CGFloat = 8
 }

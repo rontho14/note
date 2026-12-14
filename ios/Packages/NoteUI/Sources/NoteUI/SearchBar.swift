@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The notes screen's search field: a rounded bar holding a magnifier, with its border in ink while it has focus. It has
-/// no placeholder word, no clear button and no cancel button: deleting the text brings the list back.
 struct SearchBar: View {
     @Binding var typed: String
     @FocusState.Binding var focused: Bool
@@ -32,7 +30,6 @@ struct SearchBar: View {
     }
 }
 
-/// DESIGN.md's search bar numbers.
 private enum Layout {
     static let height: CGFloat = 44
     static let side: CGFloat = 16

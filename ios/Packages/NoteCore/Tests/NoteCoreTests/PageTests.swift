@@ -74,7 +74,6 @@ extension Page.Row {
         if case .line(let line) = self { line } else { nil }
     }
 
-    /// The row's kind, or `gap`, with its parts left out, so a test can spell the rows it expects.
     fileprivate var kindOrGap: String {
         switch self {
         case .line(let line): "\(line.kind)"

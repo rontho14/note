@@ -51,9 +51,7 @@ public enum AccessibilityID {
     }
 }
 
-/// A title sheet's identifiers, each built from the sheet's name, so every sheet names its parts alike.
 public struct SheetID: Sendable {
-    /// The sheet's outermost view.
     public let sheet: String
 
     init(_ sheet: String) {

@@ -97,7 +97,6 @@ nonisolated final class TrashTests: XCTestCase {
         XCTAssertEqual(app.trashButton.value as? String ?? "", "")
     }
 
-    /// Swipes from write past notes to drawers.
     @MainActor private func showDrawers(_ app: XCUIApplication) {
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertShown(AccessibilityID.notes, in: app)
@@ -105,7 +104,6 @@ nonisolated final class TrashTests: XCTestCase {
         assertShown(AccessibilityID.drawers, in: app)
     }
 
-    /// Taps the trash sheet's first Restore, then drags the sheet down.
     @MainActor private func restoreFirstRowAndCloseTheSheet(_ app: XCUIApplication) {
         let restore = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.trashRestorePrefix)
@@ -120,7 +118,6 @@ nonisolated final class TrashTests: XCTestCase {
 }
 
 extension XCUIApplication {
-    /// The trash button on drawers, whose value is its count.
     @MainActor fileprivate var trashButton: XCUIElement {
         buttons[AccessibilityID.drawersTrash]
     }

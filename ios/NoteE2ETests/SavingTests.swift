@@ -153,8 +153,6 @@ nonisolated final class SavingTests: XCTestCase {
             waitForRows(2, in: app, firstContaining: "First edited")[1].contains("Second"), "the order is unchanged")
     }
 
-    /// From write, types `note`, swipes toward notes and saves it through the sheet, typing `title` and Return when
-    /// given, or tapping save to leave it untitled. Ends on notes.
     @MainActor private func saveANote(_ note: String, titled title: String? = nil, in app: XCUIApplication) {
         app.textViews[AccessibilityID.writeText].typeText(note)
         app.swipeAlongTheStrip(.towardTheLeftEnd)
@@ -172,7 +170,6 @@ nonisolated final class SavingTests: XCTestCase {
         app.waitForWriteScreen()
     }
 
-    /// Drags from `from` to `to` of the screen's width, toward notes, high enough to stay clear of the keyboard.
     @MainActor private func dragTowardNotes(
         in app: XCUIApplication, from: CGFloat, to: CGFloat, slowly: Bool = false
     ) {
@@ -185,7 +182,6 @@ nonisolated final class SavingTests: XCTestCase {
         }
     }
 
-    /// Fails unless the sheet is gone, write shows the draft with the keyboard up, and typing lands at its end.
     @MainActor private func assertBackOnTheDraft(
         _ text: XCUIElement, typing typed: String, in app: XCUIApplication, file: StaticString = #filePath,
         line: UInt = #line

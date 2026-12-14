@@ -63,7 +63,6 @@ nonisolated final class RenameTests: XCTestCase {
         XCTAssertTrue(saved.contains("UNSORTED"), saved)
     }
 
-    /// Holds the row at `index` until its menu shows, taps Rename, and waits for the rename sheet.
     @MainActor private func rename(row index: Int, in app: XCUIApplication) {
         rows(in: app).element(boundBy: index).press(forDuration: 1)
         let rename = app.buttons[AccessibilityID.notesRename]
@@ -74,14 +73,12 @@ nonisolated final class RenameTests: XCTestCase {
 }
 
 extension XCUIApplication {
-    /// The rename sheet, which exists only while it is up.
     @MainActor fileprivate var renameSheet: XCUIElement {
         descendants(matching: .any)[AccessibilityID.rename.sheet]
     }
 }
 
 extension XCUIElement {
-    /// Deletes the field's text and types `text`.
     @MainActor fileprivate func clearAndType(_ text: String) {
         let current = value as? String ?? ""
         typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)

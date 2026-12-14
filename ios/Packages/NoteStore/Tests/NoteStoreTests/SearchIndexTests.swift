@@ -4,7 +4,6 @@ import NoteCoreTesting
 import NoteStore
 import Testing
 
-/// The search index follows every way a note is written, in the same transaction, as search reads it.
 struct SearchIndexTests {
     let folder: TemporaryFolder
     let location: URL

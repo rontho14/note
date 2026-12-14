@@ -3,11 +3,7 @@
     import NoteCore
     import NoteStore
 
-    /// Launch arguments the UI tests start the app with, to put it in a known state. Only the E2E configuration builds
-    /// this file, so no other build can be put in such a state.
     enum E2EHooks {
-        /// Opens the database at `location` the way the launch arguments ask: emptied first for `-reset-storage`, and
-        /// filled afterwards for `-seed-notes <count>` and `-seed-trash <kind>:<days>,…`.
         static func openStorage(at location: URL) throws(NoteDatabaseError) -> SQLiteNoteStorage {
             emptyDatabaseFolderIfAsked(holding: location)
             let storage = try NoteDatabase.openOnDisk(at: location)
@@ -16,8 +12,6 @@
             return storage
         }
 
-        /// Deletes every file in the folder that holds the database at `location`, the database's own folder, when the
-        /// app was launched with `-reset-storage`, so it starts with no notes.
         private static func emptyDatabaseFolderIfAsked(holding location: URL) {
             guard ProcessInfo.processInfo.arguments.contains("-reset-storage") else {
                 return
@@ -33,9 +27,6 @@
             }
         }
 
-        /// Starts saving `count` fixed notes into `storage` when the app was launched with `-seed-notes <count>`. Their
-        /// lengths cycle through one word, one long line and many lines, and each was modified a minute before the
-        /// next, all `longAgo`.
         private static func seedNotesIfAsked(into storage: any NoteStorage) {
             guard let argument = argument(after: "-seed-notes") else {
                 return
@@ -52,10 +43,6 @@
             startSaving(notes, into: storage, for: "-seed-notes")
         }
 
-        /// Starts saving notes already in the trash into `storage` when the app was launched with
-        /// `-seed-trash <kind>:<days>,…`, such as `saved:1,draft:29`: one note per entry, saved or a draft, trashed that
-        /// many days before launch, its text naming both. A note trashed days ago is the one state the screens can't
-        /// reach.
         private static func seedTrashIfAsked(into storage: any NoteStorage) {
             guard let argument = argument(after: "-seed-trash") else {
                 return
@@ -75,11 +62,8 @@
             startSaving(notes, into: storage, for: "-seed-trash")
         }
 
-        /// When the seeded notes were modified: long ago, so none reopens on write.
         private static let longAgo = Date(timeIntervalSince1970: 1_767_225_600)
 
-        /// The launch argument after `flag`, or nil when the app was launched without `flag`. A `flag` with nothing
-        /// after it stops the app, since a test asked for it.
         private static func argument(after flag: String) -> String? {
             let arguments = ProcessInfo.processInfo.arguments
             guard let index = arguments.firstIndex(of: flag) else {
@@ -91,12 +75,10 @@
             return arguments[index + 1]
         }
 
-        /// Whether a seeded note in the trash was saved or a draft.
         private enum SeededKind: String {
             case saved, draft
         }
 
-        /// Starts saving `notes` into `storage`, stopping the app if they can't be saved, since `flag` asked for them.
         private static func startSaving(_ notes: [Note], into storage: any NoteStorage, for flag: String) {
             Task {
                 do {

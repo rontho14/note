@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The marker before a list item on view: a square turned on its corner.
 nonisolated struct Diamond: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in

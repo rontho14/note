@@ -2,8 +2,6 @@ import NoteUI
 import XCTest
 
 nonisolated final class NotesScrollTests: XCTestCase {
-    /// Records how smoothly ten thousand notes scroll, as `notes.scroll`. The numbers stay in the result bundle; this
-    /// test sets no budget for them.
     @MainActor func testScrollingTenThousandNotes() {
         let app = XCUIApplication()
         app.launchWithNotesSeeded(10_000)

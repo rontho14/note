@@ -43,7 +43,6 @@ nonisolated final class NotesTests: XCTestCase {
         assertRows(["Edited. Seeded 1", "Seeded 0", "Seeded 2, line 1"], in: app)
     }
 
-    /// Fails unless the list settles on one row per entry, in order, each row showing its entry's text.
     @MainActor private func assertRows(
         _ starts: [String], in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {

@@ -2,8 +2,6 @@ import Foundation
 import NoteCore
 import SwiftUI
 
-/// A row of the notes list or its search results: the date column, then the note's `lines`. Every row is the same
-/// height, so a long list doesn't jump as it scrolls.
 struct DatedRow<Main: View, Under: View>: View {
     let date: Date
     let now: Date
@@ -22,15 +20,12 @@ struct DatedRow<Main: View, Under: View>: View {
     }
 }
 
-/// DESIGN.md's Notes numbers.
 private enum Layout {
     static let dateColumn: CGFloat = 54
     static let columnGap: CGFloat = 12
 }
 
-/// The calendar a row's date is counted in.
 private enum RowCalendar {
-    /// Days and years as the iPhone counts them where it is, with the Gregorian calendar the month names belong to.
     static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .autoupdatingCurrent

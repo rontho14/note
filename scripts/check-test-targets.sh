@@ -8,7 +8,6 @@ cd "$root"
 
 require_paths check-test-targets ios/project.yml ios/Packages
 
-# SwiftPM names each test target after its folder in Tests.
 failed=0
 set_tested_packages
 for package in ${ios_only_packages[@]+"${ios_only_packages[@]}"}; do

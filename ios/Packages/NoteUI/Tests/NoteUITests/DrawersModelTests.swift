@@ -76,7 +76,7 @@ struct DrawersModelTests {
         await held.waitForAHeldCall()
 
         let restoring = Task { try await model.restore(listed) }
-        await Task.yield()  // The restore starts, and waits behind the held store.
+        await Task.yield()
         model.showRestoredBubble()
         await held.release()
         try await earlierStore.value

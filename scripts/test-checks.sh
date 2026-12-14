@@ -89,7 +89,6 @@ commit_in() {
     git -C "$1" -c user.name=test-checks -c user.email=test-checks@example.invalid commit -q "${@:2}"
 }
 
-# Every case copies this repository, whose main branch holds the clean tree, so a check can read history.
 git -C "$scratch/repo" init -q -b main
 git -C "$scratch/repo" add -A
 commit_in "$scratch/repo" --no-verify -m baseline
@@ -289,6 +288,19 @@ var selection: TextSelection?")"
 expect_fail "expired on 2020-01-01" "a named-states exception that has expired" \
     run_check check-named-states.sh "$(planted "$ui" "// check-named-states: allowed until 2020-01-01 by test-checks: planted
 var selection: TextSelection?")"
+
+no_comments="code has no comments"
+summary=ios/Packages/NoteCore/Sources/NoteCore/NoteSummary.swift
+
+expect_fail "$no_comments" "a doc comment added to NoteCore" \
+    run_check check-comments.sh "$(replaced "$summary" "public enum Kind" "/// A draft, never saved and so never titled.
+    public enum Kind")"
+expect_fail "$no_comments" "a comment in a new Swift file" run_check check-comments.sh "$(planted "$ui" "// Explains the next line.")"
+expect_fail "$no_comments" "a comment in a new script" run_check check-comments.sh "$(planted scripts/planted.sh $'#!/usr/bin/env bash\n# Explains the next line.')"
+expect_pass "a script's interpreter line" run_check check-comments.sh "$(planted scripts/planted.sh "#!/usr/bin/env bash")"
+expect_pass "an exception a check reads" run_check check-comments.sh "$(planted "$ui" "// check-named-states: allowed until 2099-01-01 by test-checks: planted")"
+expect_pass "a periphery:ignore exception" run_check check-comments.sh "$(planted "$ui" "// periphery:ignore - scan-unused: allowed until 2099-01-01 by test-checks: planted")"
+expect_pass "a URL in a string" run_check check-comments.sh "$(planted "$ui" "let site = \"https://example.com\"")"
 
 exists="a doc names only code that exists"
 adr=docs/adr/0005-app-structure-and-enforced-boundaries.md

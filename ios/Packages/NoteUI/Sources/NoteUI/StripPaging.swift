@@ -1,9 +1,5 @@
 import SwiftUI
 
-/// Pages the strip one screen at a time: a drag lands on the screen nearest where its momentum would carry it, at
-/// most one screen from where it began. While `leavingTheHeldPage` is held, a drag that began on `heldPage` and would
-/// land before it springs back to it instead and reports itself through `onHeldSwipe`, outside this target calculation.
-/// A drag that springs back anyway, goes the other way, or began anywhere else, reports nothing.
 struct StripPaging: ScrollTargetBehavior {
     let heldPage: Int
     let leavingTheHeldPage: Leaving

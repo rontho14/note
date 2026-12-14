@@ -115,7 +115,6 @@ struct SearchModelTests {
 }
 
 extension SearchModel {
-    /// Types `typed` into the field, as the bar's binding does, and reads its results, as the screen does on the change.
     fileprivate func typeAndRead(_ typed: String) async throws {
         self.typed = typed
         try await readResults()
@@ -123,7 +122,6 @@ extension SearchModel {
 }
 
 extension Search {
-    /// The notes the results show, or nil while they are off or still being read.
     fileprivate var shownIDs: [NoteID]? {
         if case .found(let results) = self { results.found.map(\.id) } else { nil }
     }

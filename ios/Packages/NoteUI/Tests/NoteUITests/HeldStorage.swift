@@ -1,10 +1,7 @@
 import Foundation
 import NoteCore
 
-/// A store whose saves or searches can be held until the test releases them: a save to replay one iOS suspended
-/// mid-write, a search to see what the screen shows while it reads.
 actor HeldStorage: NoteStorage {
-    /// The calls a test can hold.
     enum Call {
         case saves
         case searches
@@ -14,7 +11,6 @@ actor HeldStorage: NoteStorage {
     private var holding: Set<Call> = []
     private var held: [CheckedContinuation<Void, Never>] = []
     private let (arrivals, arrived) = AsyncStream.makeStream(of: Void.self)
-    /// What each search that reached the store searched for, in order.
     private(set) var searched: [String] = []
 
     init(_ wrapped: any NoteStorage) {
@@ -25,13 +21,11 @@ actor HeldStorage: NoteStorage {
         holding.insert(calls)
     }
 
-    /// Returns once a call has reached the store and is being held.
     func waitForAHeldCall() async {
         var iterator = arrivals.makeAsyncIterator()
         _ = await iterator.next()
     }
 
-    /// Lets every held call through, and every later one.
     func release() {
         holding.removeAll()
         for call in held {

@@ -1,6 +1,5 @@
 public import Foundation
 
-/// One note a search found, as its row shows it.
 public struct SearchResult: Sendable, Equatable, Identifiable {
     public let id: NoteID
     public let kind: NoteSummary.Kind

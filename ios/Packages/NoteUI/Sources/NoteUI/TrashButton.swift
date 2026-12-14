@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The round trash button on the drawers screen, with how many notes the trash holds under its icon. An empty trash
-/// shows no count.
 struct TrashButton: View {
     let count: Int
     let onTap: () -> Void
@@ -30,7 +28,6 @@ struct TrashButton: View {
     }
 }
 
-/// DESIGN.md's Trash numbers.
 private enum Layout {
     static let size: CGFloat = 52
     static let icon: CGFloat = 20

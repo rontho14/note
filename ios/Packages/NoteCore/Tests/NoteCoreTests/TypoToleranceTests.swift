@@ -9,7 +9,7 @@ struct TypoToleranceTests {
         ("tmorow", "tomorrow", 2), ("", "cat", 3), ("cat", "", 3), ("abc", "ca", 3),
     ])
     func theDistanceCountsAddedRemovedChangedAndSwappedLetters(a: String, b: String, edits: Int) {
-        #expect(TypoTolerance.distance(Array(a.unicodeScalars), Array(b.unicodeScalars)) == edits)
+        #expect(TypoTolerance.restrictedDamerauDistance(Array(a.unicodeScalars), Array(b.unicodeScalars)) == edits)
     }
 
     @Test(arguments: [("tree", 1), ("garden", 1), ("bicycle", 1), ("tomorrow", 2), ("replication", 2)])

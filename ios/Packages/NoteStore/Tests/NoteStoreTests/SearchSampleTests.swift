@@ -5,11 +5,6 @@ import NoteStore
 import NoteStoreTesting
 import Testing
 
-/// Runs the written matching set through the real index. `SearchSamples/Notes` holds one `.txt` file per note, whose
-/// first line is `# ` and its title, or `#` alone for none, and whose other lines are its text. Each line of
-/// `SearchSamples/queries.txt` is a kind tag, the query, ` => `, and the names of the notes it must find, or `-` for
-/// none. Each line of `SearchSamples/typos.txt` is an edit tag, a misspelling, ` => ` and the note it must find as a
-/// close match, or `keep`, a word, ` => ` and `-` for a word that must not be corrected.
 struct SearchSampleTests {
     static let minimumNotes = 30
     static let minimumQueries = 60
@@ -30,8 +25,6 @@ struct SearchSampleTests {
         #expect(set.queries.allSatisfy { Self.kinds.contains($0.kind) })
     }
 
-    /// The matching set judges what matches as typed. A query it expects to find nothing may find close matches, such
-    /// as `hauptstrasse` for `Hauptstraße`, which the typo set judges.
     @Test func everyQueryFindsExactlyItsNotesAsTyped() async throws {
         let set = try MatchingSet.load()
         let storage = try await set.stored()
@@ -43,8 +36,6 @@ struct SearchSampleTests {
         }
     }
 
-    /// The index decides what matches, and the result has to show where. Every letter of the set folds the same both
-    /// ways, so no note it finds falls back to an untinted first line.
     @Test func everyNoteFoundShowsItsMatchTinted() async throws {
         let set = try MatchingSet.load()
         let storage = try await set.stored()
@@ -130,7 +121,6 @@ private struct MatchingSet {
             })
     }
 
-    /// The lines of the typo set.
     static func typos() throws -> [Query] {
         let typos = try #require(
             Bundle.module.url(forResource: "typos", withExtension: "txt", subdirectory: "SearchSamples"))
@@ -145,7 +135,6 @@ private struct MatchingSet {
         names[id] ?? "a note the set doesn't hold"
     }
 
-    /// A store holding every note of the set.
     func stored() async throws -> SQLiteNoteStorage {
         let storage = try NoteDatabase.openInMemory()
         try await storage.save(contentsOf: notes)

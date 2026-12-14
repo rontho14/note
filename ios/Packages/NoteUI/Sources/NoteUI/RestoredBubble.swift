@@ -1,7 +1,6 @@
 import NoteCore
 import SwiftUI
 
-/// The small dark bubble above the trash button, pointing down at it, that says where a restored note went.
 struct RestoredBubble: View {
     let kind: NoteSummary.Kind
 
@@ -21,7 +20,6 @@ struct RestoredBubble: View {
         .transition(.opacity)
     }
 
-    /// Every saved note is in `Unsorted` until drawers exist, and a draft has no drawer.
     private var words: String {
         switch kind {
         case .draft: "Back as a draft"
@@ -30,7 +28,6 @@ struct RestoredBubble: View {
     }
 }
 
-/// A triangle pointing down, its base along the top.
 private struct DownPointer: Shape {
     nonisolated func path(in rect: CGRect) -> Path {
         Path { path in
@@ -42,12 +39,10 @@ private struct DownPointer: Shape {
     }
 }
 
-/// DESIGN.md's message bubble numbers.
 private enum Layout {
     static let side: CGFloat = 14
     static let top: CGFloat = 8
     static let corner: CGFloat = 8
     static let pointer: CGFloat = 12
-    /// Puts the pointer over the middle of the 52 point trash button.
     static let pointerInset: CGFloat = 20
 }

@@ -48,9 +48,6 @@ simulator_state() {
     xcrun simctl list devices -j | jq -r --arg udid "$udid" '.devices[][] | select(.udid == $udid) | .state'
 }
 
-# Each device gets `workers` simulators of its type and iOS: the first named `Note <device> <iOS>`, the others
-# `Note <device> <iOS> #<n>`. udids[i] is simulator i, names[i] its name without the prefix, and device_of[i] the index
-# of its device in requested.
 udids=()
 names=()
 device_of=()
@@ -94,7 +91,6 @@ for device in "${!requested[@]}"; do
     done
 done
 
-# Boots every simulator first, so each test run finds it ready, and shuts down at the end the ones that were off.
 booted_here=()
 for udid in "${udids[@]}"; do
     if [[ "$(simulator_state "$udid")" != Booted ]]; then
@@ -124,8 +120,6 @@ mkdir -p "$parts" "$state"
 scheme=(-project "$project" -scheme Note -derivedDataPath "$derived_data" -quiet)
 xcodebuild build-for-testing "${scheme[@]}" -destination "id=${udids[0]}"
 
-# The test runs, as xcodebuild's filter for each: one per UI test suite, the suites with more tests first, and last the
-# rest of the scheme, which skips those suites. A suite this list misses still runs in that last one.
 runs=()
 if [[ -n "$only" ]]; then
     runs+=("-only-testing:$only")
@@ -144,20 +138,15 @@ else
     runs+=("${rest[*]}")
 fi
 
-# Runs test run `run` of device `device` on simulator `slot`, writing its result bundle and log, and marks the
-# simulator free when it ends.
 run_on() {
     local run="$1" device="$2" slot="$3" started status=0
     started="$(date +%s)"
-    # The last run's filter is several flags, split on spaces.
-    # shellcheck disable=SC2086
     xcodebuild test-without-building "${scheme[@]}" -destination "id=${udids[$slot]}" \
         -resultBundlePath "$parts/$device-$run.xcresult" ${runs[$run]} >"$state/$device-$run.log" 2>&1 || status=$?
     echo "$status $(($(date +%s) - started)) $slot" >"$state/$device-$run.done"
     touch "$state/free-$slot"
 }
 
-# Hands each device's test runs to whichever of its simulators is free, and waits for them all to end.
 for device in "${!requested[@]}"; do
     slots=()
     for slot in "${!udids[@]}"; do
@@ -222,7 +211,6 @@ xcrun xcresulttool get test-results summary --path "$bundle" | jq -r '
 
 exported="$results/attachments"
 xcrun xcresulttool export attachments --path "$bundle" --output-path "$exported" >/dev/null
-# A screenshot goes in its device's folder, whichever of the device's simulators took it.
 jq -r --arg prefix "$prefix" '
     .[] | (.testIdentifier | rtrimstr("()") | gsub("/"; ".")) as $test
     | .attachments[]
@@ -230,7 +218,6 @@ jq -r --arg prefix "$prefix" '
     | [.exportedFileName, (.deviceName | ltrimstr($prefix) | sub(" #[0-9]+$"; "")), $test, .suggestedHumanReadableName]
     | @tsv
 ' "$exported/manifest.json" | while IFS=$'\t' read -r file device test suggested; do
-    # Xcode treats the part of a name after its last dot as an extension: write.reopened becomes write_0_<UUID>.reopened.
     if [[ ! "$suggested" =~ ^(.+)_[0-9]+_[0-9A-F-]{36}\.(.+)$ ]]; then
         echo "run-ui-tests: can't read the screenshot name from $suggested. Xcode used to suggest <name>_<index>_<UUID>.png, or <name>_<index>_<UUID>.<state> for <name>.<state>." >&2
         exit 1

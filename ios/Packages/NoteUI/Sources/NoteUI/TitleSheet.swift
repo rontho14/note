@@ -1,12 +1,7 @@
 import NoteCore
 import SwiftUI
 
-/// A sheet over DESIGN.md's scrim with a title field, focused as it rises, and a row with Save taking the width Delete
-/// leaves on the save sheet. Return in the field saves, like Save. It sits on the keyboard, and a tap on the scrim or a drag
-/// down past half its height dismisses it. The save sheet and the rename sheet are both one, drawn above the strip
-/// rather than presented or placed inside a page, so focusing the field never scrolls the strip.
 struct TitleSheet: View {
-    /// Which sheet it is: the save sheet, with Delete, or the rename sheet.
     enum Purpose {
         case save(onDelete: () -> Void)
         case rename
@@ -19,7 +14,6 @@ struct TitleSheet: View {
     @State private var dragDown: CGFloat = 0
     @FocusState private var isTitleFocused: Bool
 
-    /// `title` is the field's text as the sheet rises.
     init(title: String, purpose: Purpose, onSave: @escaping (String) -> Void, onDismiss: @escaping () -> Void) {
         _title = State(initialValue: title)
         self.purpose = purpose
@@ -108,7 +102,6 @@ struct TitleSheet: View {
 }
 
 extension TitleSheet.Purpose {
-    /// The identifiers of the sheet's outermost view, its field, its Save and its scrim.
     fileprivate var identifiers: SheetID {
         switch self {
         case .save: AccessibilityID.save
@@ -117,7 +110,6 @@ extension TitleSheet.Purpose {
     }
 }
 
-/// The save sheet's delete: a circle around the trash icon, beside Save.
 private struct DeleteButton: View {
     let action: () -> Void
 
@@ -136,29 +128,24 @@ private struct DeleteButton: View {
     }
 }
 
-/// DESIGN.md's Save sheet and Sheet numbers.
 private enum Layout {
     static let side: CGFloat = 26
     static let bottom: CGFloat = 34
     static let corner: CGFloat = 8
     static let fieldHeight: CGFloat = 54
-    /// From the title field to the row under it.
     static let rowTop: CGFloat = 6
     static let buttonGap: CGFloat = 10
-    /// The height of Save and of Delete, which is a circle.
     static let button: CGFloat = 52
     static let icon: CGFloat = 24
     static let height = side + fieldHeight + rowTop + button + bottom
 }
 
-/// A title sheet as a model hands it to the strip: down, or up with the text its field starts from.
 enum TitleSheetState: Equatable {
     case down
     case up(title: String)
 }
 
 extension Note {
-    /// The text a title sheet's field starts from for the note: its title as stored, or nothing when it has none.
     var titleInTheField: String {
         title ?? ""
     }

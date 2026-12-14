@@ -6,8 +6,6 @@ source "$(dirname "$0")/lib.sh"
 root="$(cd "${1:-$(dirname "$0")/..}" && pwd)"
 cd "$root"
 
-# NoteRecord names each column a query filters or orders by, and each rule on the dates, once. Migrations.swift
-# creates the columns, and a shipped migration never changes, so it keeps its own strings.
 store_sources=ios/Packages/NoteStore/Sources/NoteStore
 require_paths check-query-rules "$store_sources/NoteRecord.swift" "$store_sources/Migrations.swift"
 

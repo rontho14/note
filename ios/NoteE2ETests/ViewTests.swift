@@ -144,19 +144,16 @@ nonisolated final class ViewTests: XCTestCase {
         attachScreenshot(of: app, named: "\(AccessibilityID.write).place")
     }
 
-    /// A paragraph line on view with exactly `text`.
     @MainActor private func paragraph(_ text: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: AccessibilityID.viewText)
             .matching(NSPredicate(format: "label == %@", text)).firstMatch
     }
 
-    /// The first paragraph line on view that lies inside the window, read from one query of every paragraph line.
     @MainActor private func firstParagraphInsideTheWindow(in app: XCUIApplication) -> String? {
         app.descendants(matching: .any).matching(identifier: AccessibilityID.viewText).allElementsBoundByIndex
             .first { isInsideTheWindow($0, of: app) }?.label
     }
 
-    /// Whether `element` appears and lies inside the window.
     @MainActor private func onScreen(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
         element.waitToExist(timeout: 5) && isInsideTheWindow(element, of: app)
     }

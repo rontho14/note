@@ -2,10 +2,6 @@ import NoteCore
 import SwiftUI
 import UIKit
 
-/// The note being written and nothing else: the editor fills the paper, and the keyboard comes up at launch, on the
-/// recent unsaved note or on a blank note, and whenever the screen is shown again. What is typed is stored
-/// `Autosave.delay` after the last keystroke, and when the app goes to the background. Leaving the screen saves a saved
-/// note straight.
 struct WriteScreen: View {
     private let place: StripPlace
     private let onKeyboardUp: () -> Void
@@ -14,8 +10,6 @@ struct WriteScreen: View {
     @FocusState private var isEditing: Bool
     @Environment(\.scenePhase) private var scenePhase
 
-    /// `place` is whether the strip rests on the screen. `onKeyboardUp` runs each time the keyboard finishes
-    /// appearing. `onLeftOnSaved` gets the saved note write was left on, for the list to show.
     init(
         model: WriteModel, place: StripPlace, onKeyboardUp: @escaping () -> Void,
         onLeftOnSaved: @escaping (NoteID) -> Void
@@ -47,7 +41,7 @@ struct WriteScreen: View {
                 do {
                     try await Task.sleep(for: Autosave.delay)
                 } catch {
-                    return  // A keystroke cancelled the wait and started a new one.
+                    return
                 }
                 await stoppingTheAppOnFailure { try await model.storeText(now: .now) }
             }
@@ -80,10 +74,7 @@ struct WriteScreen: View {
     }
 }
 
-/// The insets `TextEditor` adds inside its frame, measured from the `write` screenshot, which write's padding takes off.
 private enum Layout {
-    /// UIKit's `lineFragmentPadding`.
     static let editorSideInset: CGFloat = 5
-    /// UIKit's top `textContainerInset`.
     static let editorTopInset: CGFloat = 8
 }

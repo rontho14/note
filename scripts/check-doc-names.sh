@@ -6,17 +6,13 @@ source "$(dirname "$0")/lib.sh"
 root="$(cd "${1:-$(dirname "$0")/..}" && pwd)"
 cd "$root"
 
-# The docs that describe the app as it is. The ADR log and the research notes record the past, so they keep old names.
 docs=(docs/VISION.md docs/DESIGN.md docs/adr/[0-9]*.md)
 require_paths check-doc-names "${docs[@]}"
 set_swift_source_folders check-doc-names
 set_swift_test_folders check-doc-names
 
-# Types the docs name that come from Apple's frameworks, not from this repository.
 framework_types="UIResponder"
-# Names from SQLite and GRDB that an ADR weighs, which no code here uses.
 outside_names="VACUUM FTS5Pattern"
-# File names the docs give in backticks, which read like a type and a member.
 file_extensions="swift|md|yml|yaml|json|sh|plist|xcspec"
 
 swift_files=()
@@ -48,11 +44,8 @@ while IFS=: read -r doc line name; do
     fi
 done < <(grep -onE '`[A-Z][A-Za-z0-9]*\.[a-z][A-Za-z0-9]*' "${docs[@]}" | tr -d '`')
 
-# A name alone in backticks in an ADR, such as `TimedOperation`, names code, so it must still appear in the code, the
-# project or the scripts. DESIGN.md and VISION.md put the app's own words in backticks, such as `Off`, so they're left out.
 code_files=("${swift_files[@]}" ios/project.yml Makefile)
 for script in scripts/*.sh; do
-    # This script and the self-tests name types that don't exist on purpose.
     if [[ "$script" != scripts/check-doc-names.sh && "$script" != scripts/test-checks.sh ]]; then
         code_files+=("$script")
     fi

@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// The dark pill a delete from the list shows: `In the trash`, and an underlined `Undo`. VoiceOver announces it as it
-/// appears, and `onReadStart` and `onReadEnd` report VoiceOver's focus coming to it and leaving, so it can stay while it
-/// is read.
 struct UndoPill: View {
     let onUndo: () -> Void
     let onReadStart: () -> Void
@@ -40,11 +37,9 @@ struct UndoPill: View {
     }
 }
 
-/// DESIGN.md's message pill numbers.
 private enum Layout {
     static let height: CGFloat = 52
     static let side: CGFloat = 22
     static let gap: CGFloat = 12
-    /// From the bottom of the screen, until the footer it will sit above exists.
     static let bottom: CGFloat = 16
 }

@@ -12,16 +12,11 @@ package enum DatabaseInspectionError: Error, Equatable, CustomStringConvertible 
     }
 }
 
-/// A stored state the app must never leave in its database, named by the rule it breaks.
 package enum InvariantViolation: Equatable, Sendable, CustomStringConvertible {
-    /// A stored note with no visible character.
     case emptyNote(NoteID)
-    /// A stored note with no entry in the search index, so search can't find it.
     case notIndexed(NoteID)
-    /// A search index entry for the row `rowID`, which holds no note.
     case indexedWithNoNote(rowID: Int64)
 
-    /// The rule the violation breaks, as CLAUDE.md states it.
     private var rule: String {
         switch self {
         case .emptyNote: "an empty note is never stored"
@@ -39,8 +34,6 @@ package enum InvariantViolation: Equatable, Sendable, CustomStringConvertible {
 }
 
 extension NoteDatabase {
-    /// Every invariant the database at `url` breaks, read without writing to it or creating it. The database must be
-    /// one the app has migrated to this build's latest version; one written by a newer build is refused.
     package static func invariantViolations(inDatabaseAt url: URL) async throws -> [InvariantViolation] {
         var configuration = Configuration()
         configuration.readonly = true
@@ -60,16 +53,12 @@ extension NoteDatabase {
 }
 
 extension NoteRecord {
-    /// The index's own record of its entries, one row for each note it holds, under the note's rowid. Reading the index
-    /// itself would return the notes' own rowids, as an external-content table does.
     private static let searchIndexEntries = Table(searchIndex.tableName + "_docsize")
 
-    /// The notes the search index holds no entry for.
     fileprivate static var notIndexed: QueryInterfaceRequest<NoteRecord> {
         filter(!searchIndexEntries.select(Column.rowID).contains(Column.rowID))
     }
 
-    /// The rowids of the search index's entries that have no note.
     fileprivate static var searchIndexEntriesWithNoNote: QueryInterfaceRequest<Int64> {
         searchIndexEntries.select(Column.rowID, as: Int64.self).filter(!select(Column.rowID).contains(Column.rowID))
     }

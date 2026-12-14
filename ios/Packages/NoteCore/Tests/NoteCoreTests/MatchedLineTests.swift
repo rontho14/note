@@ -91,7 +91,6 @@ struct MatchedLineTests {
         #expect(line.caret == 0)
     }
 
-    /// The index folds these letters one way and `MatchedLine` another, so it finds no line to show.
     @Test(arguments: [("5 µg of it\nnext", "μg"), ("Άλφα\nnext", "άλφα")])
     func aLetterTheIndexFoldsAnotherWayShowsTheFirstLineUntinted(text: String, word: String) {
         let line = MatchedLine(text: text, title: nil, terms: [.prefix(word)])
@@ -110,7 +109,6 @@ struct MatchedLineTests {
 }
 
 extension MatchedLine {
-    /// The text of each tinted range, in order, or nil for the untinted first line.
     fileprivate var tintedText: [String]? {
         guard case .matched(let tinted) = place else {
             return nil

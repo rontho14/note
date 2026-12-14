@@ -78,7 +78,6 @@ nonisolated final class SearchTests: XCTestCase {
         let more = app.staticTexts[AccessibilityID.notesMore]
         app.swipeUp(velocity: .fast)
         XCTAssertTrue(app.keyboards.firstMatch.waitToGo(timeout: 5), "scrolling took the keyboard down")
-        // Each swipe waits for the list to stop, so a few hard flings reach the end sooner than many fast swipes.
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
         for _ in 0..<20 where !more.exists {
@@ -106,12 +105,10 @@ nonisolated final class SearchTests: XCTestCase {
         XCTAssertEqual(waitForRows(1, in: app), [labels[1]])
     }
 
-    /// The search results' rows, top first.
     @MainActor private func resultRows(in app: XCUIApplication) -> XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.notesResultPrefix))
     }
 
-    /// Waits until the results show `count` rows, and returns their labels.
     @MainActor private func waitForResults(
         _ count: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) -> [String] {
@@ -120,7 +117,6 @@ nonisolated final class SearchTests: XCTestCase {
 }
 
 extension XCUIApplication {
-    /// The notes screen's search field.
     @MainActor fileprivate var searchBar: XCUIElement {
         searchFields[AccessibilityID.notesSearch]
     }

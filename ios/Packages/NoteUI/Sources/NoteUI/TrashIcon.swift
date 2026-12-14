@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// DESIGN.md's trash: a lid with its handle over a tapered can with two ribs, drawn in a 24-point square and scaled to
-/// the frame it is given. Stroke it with `style`.
 nonisolated struct TrashIcon: Shape {
     static let style = StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)
 

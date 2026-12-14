@@ -13,7 +13,6 @@ enum Telemetry {
             return duration
         }
 
-        /// Ends the interval without its completion event, for an operation that failed.
         consuming func abandon() {
             signposter.endInterval(op.name, state)
         }
