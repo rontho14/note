@@ -46,6 +46,7 @@ Take tasks in dependency order, one at a time. Never implement tasks in parallel
 4. Fix the accepted findings, rerun the focused checks, and start a new round.
 5. The loop passes when the latest review is `[APPROVE]` or contains only findings rejected with a recorded reason.
 6. When a finding returns after two rounds of fixes, set the task's `Status` to `BLOCKED`, stop the run, and ask the user. Do not skip to later tasks.
+7. When a finding asks to reshape a function or type that an earlier round's fix already reshaped, in any wording, treat it as returning: block and ask the user to choose that code's shape among the shapes the rounds proposed. Before the next round, record the choice, each shape declined, and why, in the decision record reviewers read, such as an ADR's settled details. A fresh reviewer judges whatever shape the last fix left, so a shape no record settles gets a new one every round.
 
 ## Finish
 
