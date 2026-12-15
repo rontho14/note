@@ -12,7 +12,7 @@ final class DrawersModel {
     }
 
     private let changes: NoteChanges
-    private var trashed = StoreRead<[TrashedNoteSummary]>.reading
+    private var trashWithExpired = StoreRead<[TrashedNoteSummary]>.reading
     private let bubble = FadingValue<NoteSummary.Kind>(lasting: DrawersModel.restoredDuration)
     private var restoredWhileTheSheetIsUp = RestoredWhileTheSheetIsUp.nothing
 
@@ -28,12 +28,12 @@ final class DrawersModel {
 
     func followTrash() async throws {
         for try await trashed in changes.trashSummaries() {
-            self.trashed = .read(trashed)
+            trashWithExpired = .read(trashed)
         }
     }
 
     func trash(listedAt now: Date) -> StoreRead<[TrashedNoteSummary]> {
-        trashed.map { $0.filter { !TrashExpiry.isExpired(trashedAt: $0.trashedAt, now: now) } }
+        trashWithExpired.map { $0.filter { !TrashExpiry.isExpired(trashedAt: $0.trashedAt, now: now) } }
     }
 
     func restore(_ note: TrashedNoteSummary) async throws {
