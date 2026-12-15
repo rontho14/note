@@ -65,7 +65,7 @@ struct TypoToleranceTests {
         guard case .found(let words) = try misspelled(word).closeWords(among: candidates) else {
             throw NoCloseWords(word: word)
         }
-        return words
+        return words.words
     }
 
     private func misspelled(_ word: String) throws -> TypoTolerance.MisspelledWord {

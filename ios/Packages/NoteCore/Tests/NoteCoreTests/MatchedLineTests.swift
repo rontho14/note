@@ -1,5 +1,6 @@
-import NoteCore
 import Testing
+
+@testable import NoteCore
 
 struct MatchedLineTests {
     @Test func theLineIsTheTextsFirstLineWithAMatch() {
@@ -30,14 +31,17 @@ struct MatchedLineTests {
     }
 
     @Test func aCloseWordMatchesOnlyAWholeWord() {
-        let line = MatchedLine(text: "a milkshake\nMilk and milky tea", title: nil, terms: [.anyOf(["milk", "milky"])])
+        let line = MatchedLine(
+            text: "a milkshake\nMilk and milky tea", title: nil,
+            terms: [.anyOf(CloseWordList(first: "milk", rest: ["milky"]))])
 
         #expect(line.shown == "Milk and milky tea")
         #expect(line.tintedText == ["Milk", "milky"])
     }
 
     @Test func aCloseWordFoldsAsTheIndexFoldsIt() {
-        let line = MatchedLine(text: "CAFÉ and cafe\u{301}", title: nil, terms: [.anyOf(["cafe"])])
+        let line = MatchedLine(
+            text: "CAFÉ and cafe\u{301}", title: nil, terms: [.anyOf(CloseWordList(first: "cafe", rest: []))])
 
         #expect(line.tintedText == ["CAFÉ", "cafe\u{301}"])
     }

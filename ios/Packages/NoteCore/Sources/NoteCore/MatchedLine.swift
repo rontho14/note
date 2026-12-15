@@ -69,7 +69,7 @@ public struct MatchedLine: Sendable, Equatable {
         case .prefix(let searched):
             prefixEnd(of: searched, in: word)
         case .anyOf(let closeWords):
-            closeWords.contains(word.map(folded).joined()) ? word.endIndex : nil
+            closeWords.words.contains(word.map(folded).joined()) ? word.endIndex : nil
         }
     }
 

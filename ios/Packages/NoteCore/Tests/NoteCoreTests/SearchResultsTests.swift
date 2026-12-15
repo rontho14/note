@@ -1,7 +1,8 @@
 import Foundation
-import NoteCore
 import NoteCoreTesting
 import Testing
+
+@testable import NoteCore
 
 struct SearchResultsTests {
     @Test func theResultsKeepTheStoresOrder() throws {
@@ -14,7 +15,7 @@ struct SearchResultsTests {
         #expect(results.extent == .complete)
     }
 
-    @Test(arguments: [SearchTerm.prefix("milk"), .anyOf(["milk"])])
+    @Test(arguments: [SearchTerm.prefix("milk"), .anyOf(CloseWordList(first: "milk", rest: []))])
     func readingNoNoteIsNoMatch(term: SearchTerm) {
         #expect(SearchOutcome(read: [], terms: [term]) == .noMatch)
     }
@@ -28,7 +29,9 @@ struct SearchResultsTests {
     @Test func notesFoundByAMisspelledWordsCloseWordsAreCloseMatchesTintingThoseWords() throws {
         let note = Note.sample("see you tomorrow")
 
-        let results = try SearchOutcome(read: [note], terms: [.prefix("see"), .anyOf(["tomorrow"])]).results()
+        let results = try SearchOutcome(
+            read: [note], terms: [.prefix("see"), .anyOf(CloseWordList(first: "tomorrow", rest: []))]
+        ).results()
 
         #expect(results.match == .close)
         let result = try #require(results.found.first)

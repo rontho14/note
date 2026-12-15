@@ -58,7 +58,7 @@ extension SearchTerm {
     fileprivate var pattern: String {
         switch self {
         case .prefix(let word): "\(Self.quoted(word))*"
-        case .anyOf(let words): "(\(words.map(Self.quoted).joined(separator: " OR ")))"
+        case .anyOf(let close): "(\(close.words.map(Self.quoted).joined(separator: " OR ")))"
         }
     }
 

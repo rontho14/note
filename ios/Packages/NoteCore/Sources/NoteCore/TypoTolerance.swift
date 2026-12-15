@@ -35,13 +35,16 @@ public enum TypoTolerance {
                 .sorted { ($0.distance, $0.word) < ($1.distance, $1.word) }
                 .prefix(closeWordLimit)
                 .map(\.word)
-            return close.isEmpty ? .noCloseWord : .found(close)
+            guard let first = close.first else {
+                return .noCloseWord
+            }
+            return .found(CloseWordList(first: first, rest: Array(close.dropFirst())))
         }
     }
 
     public enum CloseWords: Sendable, Equatable {
         case noCloseWord
-        case found([String])
+        case found(CloseWordList)
     }
 
     static func restrictedDamerauDistance(_ a: [Unicode.Scalar], _ b: [Unicode.Scalar]) -> Int {

@@ -1,4 +1,4 @@
 public enum SearchTerm: Sendable, Equatable {
     case prefix(String)
-    case anyOf([String])
+    case anyOf(CloseWordList)
 }
