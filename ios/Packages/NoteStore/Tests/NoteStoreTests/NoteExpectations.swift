@@ -6,5 +6,5 @@ func expectTextDatesAndSavedStateUnchanged(_ stored: Note, _ note: Note) {
     #expect(stored.cursor == note.cursor)
     #expect(stored.createdAt == note.createdAt)
     #expect(stored.modifiedAt == note.modifiedAt)
-    #expect(stored.savedAt == note.savedAt)
+    #expect(stored.saveState == note.saveState)
 }

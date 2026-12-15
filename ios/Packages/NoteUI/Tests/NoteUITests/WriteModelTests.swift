@@ -47,7 +47,7 @@ struct WriteModelTests {
     }
 
     @Test func emptyingASavedNoteTrashesItWithTheLastTextOnScreenAndTypingAgainStartsANewNote() async throws {
-        let saved = Note.sample("abc", modifiedAt: .minutes(1), savedAt: .minutes(1))
+        let saved = Note.sample("abc", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
         _ = try await model.open(id: saved.id)
 
@@ -59,7 +59,7 @@ struct WriteModelTests {
 
         let trashed = try #require(try await storage.note(id: saved.id))
         #expect(trashed.text == "abcdef")
-        #expect(trashed.trashedAt == .minutes(10))
+        #expect(trashed.trashState == .trashed(at: .minutes(10)))
         #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0))?.text == "next")
     }
 
@@ -145,7 +145,8 @@ struct WriteModelTests {
     }
 
     @Test func aSearchResultOpensASavedNoteWithTheCaretAtItsMatch() async throws {
-        let saved = Note.sample("Café com a Ana", cursor: 0, modifiedAt: .minutes(1), savedAt: .minutes(1))
+        let saved = Note.sample(
+            "Café com a Ana", cursor: 0, modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
 
         #expect(try await model.open(id: saved.id, caretAt: "Café com a ".utf8.count) == .savedNote)
@@ -191,7 +192,7 @@ struct WriteModelTests {
         type(" ")
         #expect(model.leaving == .free)
 
-        let saved = Note.sample("saved", savedAt: .minutes(1))
+        let saved = Note.sample("saved", saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
         _ = try await model.open(id: saved.id)
         #expect(model.leaving == .free)
@@ -235,8 +236,8 @@ struct WriteModelTests {
 
         let saved = try #require(try await storage.note(id: draft.id))
         #expect(saved.title == "A title")
-        #expect(saved.savedAt == .minutes(11))
-        #expect(saved.trashedAt == nil)
+        #expect(saved.saveState == .saved(at: .minutes(11)))
+        #expect(saved.trashState == .outside)
         #expect(saved.modifiedAt == draft.modifiedAt)
         #expect(model.text.isEmpty)
         #expect(left == .savedNote(draft.id))
@@ -250,7 +251,7 @@ struct WriteModelTests {
         model.answerSaveSheet(.delete)
         let left = try await model.leave(now: .minutes(11))
 
-        #expect(try await storage.note(id: draft.id)?.trashedAt == .minutes(11))
+        #expect(try await storage.note(id: draft.id)?.trashState == .trashed(at: .minutes(11)))
         #expect(model.text.isEmpty)
         #expect(left == .nothingToShow)
     }
@@ -268,7 +269,7 @@ struct WriteModelTests {
     }
 
     @Test func leavingAnEditedSavedNoteSavesItStraightAndBlanksWrite() async throws {
-        let saved = Note.sample("saved", modifiedAt: .minutes(1), savedAt: .minutes(1))
+        let saved = Note.sample("saved", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
         _ = try await model.open(id: saved.id)
 
@@ -277,20 +278,20 @@ struct WriteModelTests {
 
         let stored = try #require(try await storage.note(id: saved.id))
         #expect(stored.text == "saved, edited")
-        #expect(stored.savedAt == .minutes(10))
+        #expect(stored.saveState == .saved(at: .minutes(10)))
         #expect(!stored.hasUnsavedEdits)
         #expect(model.text.isEmpty)
         #expect(left == .savedNote(saved.id))
     }
 
     @Test func leavingAnUnchangedSavedNoteStoresNothingAndBlanksWrite() async throws {
-        let saved = Note.sample("saved", modifiedAt: .minutes(1), savedAt: .minutes(2))
+        let saved = Note.sample("saved", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(2)))
         try await storage.save(saved)
         _ = try await model.open(id: saved.id)
 
         let left = try await model.leave(now: .minutes(10))
 
-        #expect(try await storage.note(id: saved.id)?.savedAt == .minutes(2))
+        #expect(try await storage.note(id: saved.id)?.saveState == .saved(at: .minutes(2)))
         #expect(model.text.isEmpty)
         #expect(left == .savedNote(saved.id))
     }
@@ -326,7 +327,7 @@ struct WriteModelTests {
     }
 
     @Test func buildingThePageShapesTheTextOnWriteWithItsTitleAndStoresNothing() async throws {
-        let saved = Note.sample("Plan", modifiedAt: .minutes(1), title: "Trip", savedAt: .minutes(1))
+        let saved = Note.sample("Plan", modifiedAt: .minutes(1), title: "Trip", saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
         _ = try await model.open(id: saved.id)
         type("Plan\nA paragraph typed on write and never stored, long enough to be one.")
@@ -374,7 +375,7 @@ struct WriteModelTests {
     }
 
     @Test func aPageBuiltForANoteIsBuiltAgainWhenTheNoteIsOpenedRenamed() async throws {
-        let saved = Note.sample("Same text", modifiedAt: .minutes(1), title: "Old", savedAt: .minutes(1))
+        let saved = Note.sample("Same text", modifiedAt: .minutes(1), title: "Old", saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
         _ = try await model.open(id: saved.id)
         await model.buildPage()
@@ -391,7 +392,7 @@ struct WriteModelTests {
     }
 
     @Test func aSavedNoteOpensToBeReadFromItsTop() async throws {
-        let saved = Note.sample("read me", cursor: 4, modifiedAt: .minutes(1), savedAt: .minutes(1))
+        let saved = Note.sample("read me", cursor: 4, modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
 
         #expect(try await model.open(id: saved.id) == .savedNote)
@@ -399,7 +400,7 @@ struct WriteModelTests {
     }
 
     @Test func aQuickTripOutKeepsANoteLastEditedLongAgo() async throws {
-        let old = Note.sample("call the plumber", modifiedAt: .minutes(1), savedAt: .minutes(1))
+        let old = Note.sample("call the plumber", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
         try await storage.save(old)
         _ = try await model.open(id: old.id)
 

@@ -63,7 +63,8 @@ struct NoteSummariesTests {
 
     @Test func aNoteInTheTrashIsNotListed() async throws {
         try await storage.save(Note.sample("listed"))
-        try await storage.save(Note.sample("trashed", savedAt: .milliseconds(1), trashedAt: .milliseconds(2)))
+        try await storage.save(
+            Note.sample("trashed", saveState: .saved(at: .milliseconds(1)), trashState: .trashed(at: .milliseconds(2))))
 
         #expect(try await currentSummaries().map(\.preview) == ["listed"])
     }
@@ -71,9 +72,11 @@ struct NoteSummariesTests {
     @Test func aSummaryCarriesWhetherTheNoteIsADraftOrSavedWithItsTitle() async throws {
         try await storage.save(Note.sample("titled draft", modifiedAt: .milliseconds(4), title: "Plan"))
         try await storage.save(Note.sample("draft", modifiedAt: .milliseconds(3)))
-        try await storage.save(Note.sample("untitled", modifiedAt: .milliseconds(2), savedAt: .milliseconds(2)))
         try await storage.save(
-            Note.sample("titled", modifiedAt: .milliseconds(1), title: "A title", savedAt: .milliseconds(1)))
+            Note.sample("untitled", modifiedAt: .milliseconds(2), saveState: .saved(at: .milliseconds(2))))
+        try await storage.save(
+            Note.sample(
+                "titled", modifiedAt: .milliseconds(1), title: "A title", saveState: .saved(at: .milliseconds(1))))
 
         let summaries = try await currentSummaries()
 
@@ -82,9 +85,11 @@ struct NoteSummariesTests {
     }
 
     @Test func theSavedNoteCountIsTheSavedNotesOutsideTheTrash() async throws {
-        try await storage.save(contentsOf: (1...3).map { Note.sample("saved \($0)", savedAt: .milliseconds(1)) })
+        try await storage.save(
+            contentsOf: (1...3).map { Note.sample("saved \($0)", saveState: .saved(at: .milliseconds(1))) })
         try await storage.save(Note.sample("draft"))
-        try await storage.save(Note.sample("trashed", savedAt: .milliseconds(1), trashedAt: .milliseconds(2)))
+        try await storage.save(
+            Note.sample("trashed", saveState: .saved(at: .milliseconds(1)), trashState: .trashed(at: .milliseconds(2))))
 
         var counts = storage.savedNoteCounts().makeAsyncIterator()
 
@@ -92,7 +97,7 @@ struct NoteSummariesTests {
     }
 
     @Test func aSaveAndATrashEachSendAFreshSavedNoteCount() async throws {
-        let saved = Note.sample("note", savedAt: .milliseconds(1))
+        let saved = Note.sample("note", saveState: .saved(at: .milliseconds(1)))
         var counts = storage.savedNoteCounts().makeAsyncIterator()
         var values: [Int?] = []
         values.append(try await counts.next(isolation: #isolation))

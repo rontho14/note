@@ -30,25 +30,25 @@ struct TextChangeTests {
     }
 
     @Test func erasingASavedNoteTrashesItWithItsStoredText() throws {
-        let note = Note.sample("kept", modifiedAt: .minutes(10), savedAt: .minutes(10))
+        let note = Note.sample("kept", modifiedAt: .minutes(10), saveState: .saved(at: .minutes(10)))
 
         let trashed = try #require(trashed(change(.erased(lastText: "kept"), over: .stored(note), now: .minutes(11))))
 
         #expect(trashed.id == note.id)
         #expect(trashed.text == "kept")
         #expect(trashed.modifiedAt == .minutes(10))
-        #expect(trashed.trashedAt == .minutes(11))
+        #expect(trashed.trashState == .trashed(at: .minutes(11)))
     }
 
     @Test func erasingASavedNoteTrashesTheLastTextOnScreenEvenWhenItWasNeverStored() throws {
-        let note = Note.sample("abc", modifiedAt: .minutes(10), savedAt: .minutes(10))
+        let note = Note.sample("abc", modifiedAt: .minutes(10), saveState: .saved(at: .minutes(10)))
         let lastText = "abcdef 👩🏽‍💻"
 
         let trashed = try #require(trashed(change(.erased(lastText: lastText), over: .stored(note), now: .minutes(11))))
 
         #expect(Array(trashed.text.utf8) == Array(lastText.utf8))
         #expect(trashed.modifiedAt == .minutes(11))
-        #expect(trashed.trashedAt == .minutes(11))
+        #expect(trashed.trashState == .trashed(at: .minutes(11)))
     }
 
     @Test func editingTheTextMovesModifiedAtAndKeepsTheNote() throws {

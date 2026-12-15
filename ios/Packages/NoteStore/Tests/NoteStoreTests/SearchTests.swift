@@ -63,15 +63,17 @@ struct SearchTests {
 
     @Test func draftsAndSavedNotesAreFoundNewestFirstAndTheTrashIsNot() async throws {
         let draft = Note.sample("old receipt", modifiedAt: .milliseconds(3))
-        let saved = Note.sample("receipt for the bike", modifiedAt: .milliseconds(2), savedAt: .milliseconds(2))
-        let trashed = Note.sample("receipt, trashed", modifiedAt: .milliseconds(4), trashedAt: .milliseconds(5))
+        let saved = Note.sample(
+            "receipt for the bike", modifiedAt: .milliseconds(2), saveState: .saved(at: .milliseconds(2)))
+        let trashed = Note.sample(
+            "receipt, trashed", modifiedAt: .milliseconds(4), trashState: .trashed(at: .milliseconds(5)))
         try await storage.save(contentsOf: [saved, trashed, draft])
 
         #expect(try await storage.results("receipt").found.map(\.id) == [draft.id, saved.id])
     }
 
     @Test func aNoteRestoredFromTheTrashIsFoundAgain() async throws {
-        let note = Note.sample("receipt", trashedAt: .milliseconds(5))
+        let note = Note.sample("receipt", trashState: .trashed(at: .milliseconds(5)))
         try await storage.save(note)
 
         try await storage.restoreFromTrash(id: note.id)
@@ -136,7 +138,7 @@ struct SearchTests {
     }
 
     @Test func aWordOnlyATrashedNoteHoldsIsCorrectedAndTheTrashedNoteIsNotFound() async throws {
-        let trashed = Note.sample("Call the bank tomorrow", trashedAt: .milliseconds(5))
+        let trashed = Note.sample("Call the bank tomorrow", trashState: .trashed(at: .milliseconds(5)))
         try await storage.save(trashed)
 
         #expect(try await storage.search("tomorow") == .noMatch)

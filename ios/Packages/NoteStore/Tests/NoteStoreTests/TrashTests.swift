@@ -15,13 +15,13 @@ struct TrashTests {
     @Test func movingToTheTrashSetsOnlyWhenTheNoteWentThere() async throws {
         let note = Note.sample(
             "Emoji 👩🏽‍💻 and combining e\u{301}\r\n", cursor: 4, modifiedAt: .minutes(2), title: "Kept",
-            savedAt: .minutes(3))
+            saveState: .saved(at: .minutes(3)))
         try await storage.save(note)
 
         try await storage.moveToTrash(id: note.id, now: .minutes(9))
 
         let trashed = try #require(try await storage.note(id: note.id))
-        #expect(trashed.trashedAt == .minutes(9))
+        #expect(trashed.trashState == .trashed(at: .minutes(9)))
         expectTextDatesAndSavedStateUnchanged(trashed, note)
         #expect(trashed.title == note.title)
     }
@@ -29,20 +29,20 @@ struct TrashTests {
     @Test func restoringTakesTheNoteOutOfTheTrashAndChangesNothingElse() async throws {
         let note = Note.sample(
             "Emoji 👩🏽‍💻 and combining e\u{301}\r\n", cursor: 4, modifiedAt: .minutes(2), title: "Kept",
-            savedAt: .minutes(3), trashedAt: .minutes(4))
+            saveState: .saved(at: .minutes(3)), trashState: .trashed(at: .minutes(4)))
         try await storage.save(note)
 
         try await storage.restoreFromTrash(id: note.id)
 
         let restored = try #require(try await storage.note(id: note.id))
-        #expect(restored.trashedAt == nil)
+        #expect(restored.trashState == .outside)
         expectTextDatesAndSavedStateUnchanged(restored, note)
         #expect(restored.title == note.title)
     }
 
     @Test func theTrashListsOnlyTrashedNotesTheMostRecentlyTrashedFirstAndFollowsChanges() async throws {
-        let older = Note.sample("older", savedAt: .minutes(1), trashedAt: .minutes(2))
-        let newer = Note.sample("newer", title: "Titled", trashedAt: .minutes(3))
+        let older = Note.sample("older", saveState: .saved(at: .minutes(1)), trashState: .trashed(at: .minutes(2)))
+        let newer = Note.sample("newer", title: "Titled", trashState: .trashed(at: .minutes(3)))
         try await storage.save(contentsOf: [older, newer, Note.sample("outside")])
         var trash = storage.trashSummaries().makeAsyncIterator()
 
@@ -57,8 +57,8 @@ struct TrashTests {
     }
 
     @Test func purgingDeletesOnlyNotesTrashedBeforeTheCutoff() async throws {
-        let expired = Note.sample("expired", trashedAt: .minutes(1))
-        let kept = Note.sample("kept", trashedAt: .minutes(5))
+        let expired = Note.sample("expired", trashState: .trashed(at: .minutes(1)))
+        let kept = Note.sample("kept", trashState: .trashed(at: .minutes(5)))
         let outside = Note.sample("outside", modifiedAt: .minutes(1))
         try await storage.save(contentsOf: [expired, kept, outside])
 

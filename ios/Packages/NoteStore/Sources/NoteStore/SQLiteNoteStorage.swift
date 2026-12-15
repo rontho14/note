@@ -20,7 +20,7 @@ public struct SQLiteNoteStorage: NoteStorage {
                         INSERT INTO note (id, text, cursor, createdAt, modifiedAt, title, savedAt, trashedAt)
                         VALUES (
                             \(note.id.rawValue), \(note.text), \(note.cursor), \(note.createdAt), \(note.modifiedAt),
-                            \(note.title), \(note.savedAt), \(note.trashedAt))
+                            \(note.title), \(note.saveState.databaseValue), \(note.trashState.databaseValue))
                         ON CONFLICT (id) DO UPDATE
                         SET text = excluded.text, cursor = excluded.cursor, modifiedAt = excluded.modifiedAt,
                             title = excluded.title, savedAt = excluded.savedAt, trashedAt = excluded.trashedAt

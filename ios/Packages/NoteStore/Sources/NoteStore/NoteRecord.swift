@@ -50,7 +50,26 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
     var note: Note {
         Note(
             id: NoteID(rawValue: id), text: text, cursor: cursor, createdAt: createdAt, modifiedAt: modifiedAt,
-            title: title, savedAt: savedAt, trashedAt: trashedAt)
+            title: title, saveState: savedAt.map(SaveState.saved(at:)) ?? .draft,
+            trashState: trashedAt.map(TrashState.trashed(at:)) ?? .outside)
+    }
+}
+
+extension SaveState {
+    var databaseValue: DatabaseValue {
+        switch self {
+        case .draft: .null
+        case .saved(let at): at.databaseValue
+        }
+    }
+}
+
+extension TrashState {
+    var databaseValue: DatabaseValue {
+        switch self {
+        case .outside: .null
+        case .trashed(let at): at.databaseValue
+        }
     }
 }
 

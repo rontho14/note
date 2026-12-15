@@ -51,7 +51,7 @@ struct SearchResultsTests {
 
     @Test func aResultCarriesItsNotesKindDateAndTitleOnOneLine() throws {
         let note = Note.sample(
-            "buy milk", modifiedAt: .milliseconds(7), title: "Weekly\nshop", savedAt: .milliseconds(8))
+            "buy milk", modifiedAt: .milliseconds(7), title: "Weekly\nshop", saveState: .saved(at: .milliseconds(8)))
 
         let result = try #require(
             SearchOutcome(read: [note], terms: [.prefix("milk")]).results().found.first)

@@ -91,7 +91,7 @@ struct MigrationTests {
         #expect(stored.modifiedAt == .milliseconds(2))
         #expect(stored.isDraft)
         #expect(stored.title == nil)
-        #expect(stored.trashedAt == nil)
+        #expect(stored.trashState == .outside)
     }
 
     @Test func notesStoredBeforeSearchAreFoundByAWordOfTheirTextOrTitle() async throws {

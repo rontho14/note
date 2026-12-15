@@ -14,7 +14,7 @@ struct SavingTests {
         #expect(saved.cursor == 4)
         #expect(saved.modifiedAt == .minutes(3))
         #expect(saved.title == "Kept")
-        #expect(saved.savedAt == .minutes(9))
+        #expect(saved.saveState == .saved(at: .minutes(9)))
         #expect(!saved.isDraft)
     }
 
@@ -33,21 +33,21 @@ struct SavingTests {
         let saved = Note.sample("text", title: "Earlier").saved(title: "  New\n", now: .minutes(1))
 
         #expect(saved.title == "  New\n")
-        #expect(saved.savedAt == .minutes(1))
+        #expect(saved.saveState == .saved(at: .minutes(1)))
     }
 
     @Test(arguments: [
-        (nil, true),
-        (Date.minutes(5), false),
-        (Date.minutes(6), false),
-        (Date.minutes(4), true),
+        (SaveState.draft, true),
+        (.saved(at: .minutes(5)), false),
+        (.saved(at: .minutes(6)), false),
+        (.saved(at: .minutes(4)), true),
     ])
-    func aNoteHasUnsavedEditsWhenItIsADraftOrWasEditedAfterItsSave(savedAt: Date?, hasUnsavedEdits: Bool) {
-        #expect(Note.sample("text", modifiedAt: .minutes(5), savedAt: savedAt).hasUnsavedEdits == hasUnsavedEdits)
+    func aNoteHasUnsavedEditsWhenItIsADraftOrWasEditedAfterItsSave(saveState: SaveState, hasUnsavedEdits: Bool) {
+        #expect(Note.sample("text", modifiedAt: .minutes(5), saveState: saveState).hasUnsavedEdits == hasUnsavedEdits)
     }
 
     @Test func leavingErasedTextStoresItAsTextChangeDecides() {
-        let saved = Note.sample("stored", savedAt: .minutes(1))
+        let saved = Note.sample("stored", saveState: .saved(at: .minutes(1)))
 
         #expect(
             trashed(
@@ -69,7 +69,7 @@ struct SavingTests {
     }
 
     @Test func leavingASavedNoteEditedSinceItsSaveSavesItWithTheTextOnScreen() throws {
-        let saved = Note.sample("saved", modifiedAt: .minutes(1), savedAt: .minutes(1))
+        let saved = Note.sample("saved", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
 
         let note = try #require(
             self.saved(
@@ -80,11 +80,11 @@ struct SavingTests {
         #expect(note.id == saved.id)
         #expect(note.text == "saved, edited")
         #expect(note.modifiedAt == .minutes(9))
-        #expect(note.savedAt == .minutes(9))
+        #expect(note.saveState == .saved(at: .minutes(9)))
     }
 
     @Test func leavingASavedNoteWithNothingNewStoresNothing() {
-        let saved = Note.sample("saved", modifiedAt: .minutes(1), savedAt: .minutes(2))
+        let saved = Note.sample("saved", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(2)))
 
         #expect(
             isNothing(
@@ -105,7 +105,7 @@ struct SavingTests {
 
         #expect(note.id == draft.id)
         #expect(note.title == "Title")
-        #expect(note.savedAt == .minutes(9))
+        #expect(note.saveState == .saved(at: .minutes(9)))
         #expect(note.modifiedAt == .minutes(1))
     }
 
@@ -119,7 +119,7 @@ struct SavingTests {
                     now: .minutes(9))))
 
         #expect(note.id == draft.id)
-        #expect(note.trashedAt == .minutes(9))
+        #expect(note.trashState == .trashed(at: .minutes(9)))
     }
 
     private func saved(_ leaving: LeavingWrite) -> Note? {

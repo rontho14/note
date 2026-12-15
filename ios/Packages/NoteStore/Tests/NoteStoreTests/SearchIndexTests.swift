@@ -39,7 +39,7 @@ struct SearchIndexTests {
     }
 
     @Test func purgingTheTrashTakesItsNotesOutOfTheIndex() async throws {
-        try await storage.save(Note.sample("Old receipt", trashedAt: .milliseconds(1)))
+        try await storage.save(Note.sample("Old receipt", trashState: .trashed(at: .milliseconds(1))))
 
         try await storage.purgeTrash(trashedBefore: .milliseconds(2))
 

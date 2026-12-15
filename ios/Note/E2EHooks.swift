@@ -56,8 +56,8 @@
                 }
                 return Note(
                     id: NoteID(rawValue: UUID()), text: "Trashed \(kind.rawValue) \(days)", cursor: 0,
-                    createdAt: longAgo, modifiedAt: longAgo, savedAt: kind == .saved ? longAgo : nil,
-                    trashedAt: launch - Double(days) * TrashExpiry.day)
+                    createdAt: longAgo, modifiedAt: longAgo, saveState: kind == .saved ? .saved(at: longAgo) : .draft,
+                    trashState: .trashed(at: launch - Double(days) * TrashExpiry.day))
             }
             startSaving(notes, into: storage, for: "-seed-trash")
         }

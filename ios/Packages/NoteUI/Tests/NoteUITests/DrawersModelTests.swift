@@ -25,13 +25,13 @@ struct DrawersModelTests {
         defer { following.cancel() }
 
         try await waitUntil { model.unsortedCount == .read(0) }
-        try await storage.save(Note.sample("saved", savedAt: .minutes(1)))
+        try await storage.save(Note.sample("saved", saveState: .saved(at: .minutes(1))))
         try await waitUntil { model.unsortedCount == .read(1) }
     }
 
     @Test func theTrashHidesANoteTheMomentItsThirtyDaysAreUp() async throws {
         let trashedAt = Date.minutes(0)
-        try await storage.save(Note.sample("trashed", trashedAt: trashedAt))
+        try await storage.save(Note.sample("trashed", trashState: .trashed(at: trashedAt)))
         let following = Task { try await model.followTrash() }
         defer { following.cancel() }
         try await waitUntil { model.trash(listedAt: trashedAt) != .reading }
@@ -41,8 +41,11 @@ struct DrawersModelTests {
     }
 
     @Test(arguments: [
-        (Note.sample("saved", savedAt: .minutes(1), trashedAt: .minutes(2)), NoteSummary.Kind.saved),
-        (Note.sample("draft", trashedAt: .minutes(2)), NoteSummary.Kind.draft),
+        (
+            Note.sample("saved", saveState: .saved(at: .minutes(1)), trashState: .trashed(at: .minutes(2))),
+            NoteSummary.Kind.saved
+        ),
+        (Note.sample("draft", trashState: .trashed(at: .minutes(2))), NoteSummary.Kind.draft),
     ])
     func restoringTakesTheNoteOutOfTheTrashAndTheBubbleNamesWhereItWentOnceTheSheetIsDown(
         note: Note, kind: NoteSummary.Kind
@@ -60,11 +63,11 @@ struct DrawersModelTests {
         model.showRestoredBubble()
 
         #expect(model.restoredBubble == .shown(kind))
-        #expect(try await storage.note(id: note.id)?.trashedAt == nil)
+        #expect(try await storage.note(id: note.id)?.trashState == .outside)
     }
 
     @Test func aSheetClosedWhileTheRestoreWaitsItsTurnStillNamesTheNote() async throws {
-        let note = Note.sample("saved", savedAt: .minutes(1), trashedAt: .minutes(2))
+        let note = Note.sample("saved", saveState: .saved(at: .minutes(1)), trashState: .trashed(at: .minutes(2)))
         try await storage.save(note)
         let following = Task { try await model.followTrash() }
         defer { following.cancel() }
@@ -93,8 +96,8 @@ struct DrawersModelTests {
 
     @Test func purgingDeletesOnlyNotesPastTheirThirtyDays() async throws {
         let now = Date.minutes(0) + 40 * day
-        let expired = Note.sample("expired", trashedAt: now - 31 * day)
-        let kept = Note.sample("kept", trashedAt: now - 29 * day)
+        let expired = Note.sample("expired", trashState: .trashed(at: now - 31 * day))
+        let kept = Note.sample("kept", trashState: .trashed(at: now - 29 * day))
         try await storage.save(contentsOf: [expired, kept])
 
         try await model.purgeExpired(now: now)

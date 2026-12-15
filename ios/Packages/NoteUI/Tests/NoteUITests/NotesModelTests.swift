@@ -26,7 +26,7 @@ struct NotesModelTests {
 
     @Test func aNoteDeletedWhileLeavingWriteStoresItGoesToTheTrashAfterThatStore() async throws {
         let storage = try NoteDatabase.openInMemory()
-        let saved = Note.sample("saved", modifiedAt: .minutes(1), savedAt: .minutes(1))
+        let saved = Note.sample("saved", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
         let held = HeldStorage(storage)
         let changes = ChangeQueue(storage: held)
@@ -45,13 +45,13 @@ struct NotesModelTests {
 
         let stored = try #require(try await storage.note(id: saved.id))
         #expect(stored.text == "saved, edited")
-        #expect(stored.trashedAt == .minutes(11))
+        #expect(stored.trashState == .trashed(at: .minutes(11)))
         #expect(notes.undoable == .shown(saved.id))
     }
 
     @Test func aNoteRenamedWhileLeavingWriteStoresItKeepsTheNewTitleAndTheTextFromWrite() async throws {
         let storage = try NoteDatabase.openInMemory()
-        let saved = Note.sample("saved", modifiedAt: .minutes(1), title: "Old", savedAt: .minutes(1))
+        let saved = Note.sample("saved", modifiedAt: .minutes(1), title: "Old", saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
         let held = HeldStorage(storage)
         let changes = ChangeQueue(storage: held)
@@ -79,7 +79,7 @@ struct NotesModelTests {
     @Test func onlyTheRenameSheetsFirstAnswerCounts() async throws {
         let storage = try NoteDatabase.openInMemory()
         let model = NotesModel(changes: ChangeQueue(storage: storage))
-        let note = Note.sample("text", title: "Old", savedAt: .minutes(1))
+        let note = Note.sample("text", title: "Old", saveState: .saved(at: .minutes(1)))
         try await storage.save(note)
 
         try await model.startRenaming(note.id)
@@ -92,7 +92,7 @@ struct NotesModelTests {
     @Test func theRenameSheetStartsFromTheTitleAsStoredNotAsTheListDrawsIt() async throws {
         let storage = try NoteDatabase.openInMemory()
         let model = NotesModel(changes: ChangeQueue(storage: storage))
-        let note = Note.sample("text", title: "Two\nlines e\u{301}", savedAt: .minutes(1))
+        let note = Note.sample("text", title: "Two\nlines e\u{301}", saveState: .saved(at: .minutes(1)))
         try await storage.save(note)
 
         try await model.startRenaming(note.id)
@@ -107,7 +107,7 @@ struct NotesModelTests {
     @Test func undoTakesTheNoteOutOfTheTrashAndLowersThePill() async throws {
         let storage = try NoteDatabase.openInMemory()
         let model = NotesModel(changes: ChangeQueue(storage: storage))
-        let note = Note.sample("deleted", modifiedAt: .minutes(1), savedAt: .minutes(1))
+        let note = Note.sample("deleted", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
         try await storage.save(note)
         try await model.moveToTrash(note.id, now: .minutes(2))
 
@@ -115,7 +115,7 @@ struct NotesModelTests {
 
         #expect(model.undoable == .hidden)
         let restored = try #require(try await storage.note(id: note.id))
-        #expect(restored.trashedAt == nil)
+        #expect(restored.trashState == .outside)
         #expect(restored.modifiedAt == .minutes(1))
     }
 }

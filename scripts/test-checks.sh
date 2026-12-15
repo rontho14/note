@@ -277,8 +277,8 @@ expect_fail "$mode" "a Bool parameter added to NoteCore" \
 expect_fail "$mode" "an optional added to NoteStore" \
     run_check check-named-states.sh "$(planted "$store" "let closeWords: [String]?")"
 expect_fail "$mode" "a second copy of an optional NoteCore had" \
-    run_check check-named-states.sh "$(replaced "$note" "public var savedAt: Date?" "public var savedAt: Date?
-    public var savedAt: Date?")"
+    run_check check-named-states.sh "$(replaced "$note" "public var title: String?" "public var title: String?
+    public var title: String?")"
 expect_pass "the optionals NoteCore had, with a line added above them" \
     run_check check-named-states.sh "$(replaced "$note" "public var title: String?" "/// Planted.
     public var title: String?")"

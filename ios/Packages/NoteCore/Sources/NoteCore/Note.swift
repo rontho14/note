@@ -8,6 +8,16 @@ public struct NoteID: Hashable, Sendable {
     }
 }
 
+public enum SaveState: Sendable, Equatable {
+    case draft
+    case saved(at: Date)
+}
+
+public enum TrashState: Sendable, Equatable {
+    case outside
+    case trashed(at: Date)
+}
+
 public struct Note: Sendable {
     public let id: NoteID
     public var text: String
@@ -15,12 +25,12 @@ public struct Note: Sendable {
     public let createdAt: Date
     public var modifiedAt: Date
     public var title: String?
-    public var savedAt: Date?
-    public var trashedAt: Date?
+    public var saveState: SaveState
+    public var trashState: TrashState
 
     public init(
         id: NoteID, text: String, cursor: Int, createdAt: Date, modifiedAt: Date, title: String? = nil,
-        savedAt: Date? = nil, trashedAt: Date? = nil
+        saveState: SaveState = .draft, trashState: TrashState = .outside
     ) {
         self.id = id
         self.text = text
@@ -28,8 +38,8 @@ public struct Note: Sendable {
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt
         self.title = title
-        self.savedAt = savedAt
-        self.trashedAt = trashedAt
+        self.saveState = saveState
+        self.trashState = trashState
     }
 
     public static func isEmpty(_ text: String) -> Bool {
@@ -41,16 +51,19 @@ public struct Note: Sendable {
     }
 
     public var isDraft: Bool {
-        savedAt == nil
+        saveState == .draft
     }
 
     public var hasUnsavedEdits: Bool {
-        savedAt.map { modifiedAt > $0 } ?? true
+        switch saveState {
+        case .draft: true
+        case .saved(let at): modifiedAt > at
+        }
     }
 
     public func saved(now: Date) -> Note {
         var note = self
-        note.savedAt = now
+        note.saveState = .saved(at: now)
         return note
     }
 
@@ -80,7 +93,7 @@ public struct Note: Sendable {
 
     public func trashed(now: Date) -> Note {
         var note = self
-        note.trashedAt = now
+        note.trashState = .trashed(at: now)
         return note
     }
 
