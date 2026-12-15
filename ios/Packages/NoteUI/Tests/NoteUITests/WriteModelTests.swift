@@ -15,7 +15,7 @@ struct WriteModelTests {
 
     init() throws {
         storage = try NoteDatabase.openInMemory()
-        model = WriteModel(changes: NoteChanges(storage: storage))
+        model = WriteModel(changes: ChangeQueue(storage: storage))
     }
 
     @Test func typedTextIsSavedByteForByteWithItsCursor() async throws {
@@ -115,7 +115,7 @@ struct WriteModelTests {
 
     @Test func aReturnWaitsForTheSaveInFlightSoTheDraftStaysStored() async throws {
         let held = HeldStorage(storage)
-        let model = WriteModel(changes: NoteChanges(storage: held))
+        let model = WriteModel(changes: ChangeQueue(storage: held))
         model.text = "kept"
         try await model.storeText(now: .minutes(10))
         let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))

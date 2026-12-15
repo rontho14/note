@@ -12,7 +12,7 @@ struct SearchModelTests {
         let storage = try NoteDatabase.openInMemory()
         let milk = Note.sample("buy milk")
         try await storage.save(contentsOf: [milk, Note.sample("bread")])
-        let model = SearchModel(changes: NoteChanges(storage: storage))
+        let model = SearchModel(changes: ChangeQueue(storage: storage))
 
         try await model.typeAndRead("mil")
 
@@ -23,7 +23,7 @@ struct SearchModelTests {
     func aFieldWithNoWordInItShowsTheList(typed: String) async throws {
         let storage = try NoteDatabase.openInMemory()
         try await storage.save(Note.sample("buy milk"))
-        let model = SearchModel(changes: NoteChanges(storage: storage))
+        let model = SearchModel(changes: ChangeQueue(storage: storage))
         try await model.typeAndRead("milk")
 
         try await model.typeAndRead(typed)
@@ -36,7 +36,7 @@ struct SearchModelTests {
         let milk = Note.sample("milk")
         try await storage.save(contentsOf: [milk, Note.sample("mint")])
         let held = HeldStorage(storage)
-        let model = SearchModel(changes: NoteChanges(storage: held))
+        let model = SearchModel(changes: ChangeQueue(storage: held))
 
         await held.hold(.searches)
         let first = Task { try await model.typeAndRead("m") }
@@ -56,7 +56,7 @@ struct SearchModelTests {
         let storage = try NoteDatabase.openInMemory()
         try await storage.save(Note.sample("milk"))
         let held = HeldStorage(storage)
-        let model = SearchModel(changes: NoteChanges(storage: held))
+        let model = SearchModel(changes: ChangeQueue(storage: held))
 
         await held.hold(.searches)
         let reading = Task { try await model.typeAndRead("milk") }
@@ -71,7 +71,7 @@ struct SearchModelTests {
     @Test func emptyingTheFieldShowsTheList() async throws {
         let storage = try NoteDatabase.openInMemory()
         try await storage.save(Note.sample("milk"))
-        let model = SearchModel(changes: NoteChanges(storage: storage))
+        let model = SearchModel(changes: ChangeQueue(storage: storage))
         try await model.typeAndRead("milk")
 
         model.emptyField()
@@ -85,7 +85,7 @@ struct SearchModelTests {
         let milk = Note.sample("milk")
         try await storage.save(milk)
         let held = HeldStorage(storage)
-        let model = SearchModel(changes: NoteChanges(storage: held))
+        let model = SearchModel(changes: ChangeQueue(storage: held))
         #expect(model.shown == .off)
         try await model.typeAndRead("milk")
 
@@ -102,7 +102,7 @@ struct SearchModelTests {
     @Test func theFirstQueryShowsNothingUntilItIsRead() async throws {
         let storage = try NoteDatabase.openInMemory()
         let held = HeldStorage(storage)
-        let model = SearchModel(changes: NoteChanges(storage: held))
+        let model = SearchModel(changes: ChangeQueue(storage: held))
 
         await held.hold(.searches)
         let reading = Task { try await model.typeAndRead("milk") }

@@ -10,12 +10,12 @@ import Testing
 @MainActor
 struct DrawersModelTests {
     let storage: SQLiteNoteStorage
-    let changes: NoteChanges
+    let changes: ChangeQueue
     let model: DrawersModel
 
     init() throws {
         storage = try NoteDatabase.openInMemory()
-        changes = NoteChanges(storage: storage)
+        changes = ChangeQueue(storage: storage)
         model = DrawersModel(changes: changes)
     }
 

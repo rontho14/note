@@ -11,7 +11,7 @@ import Testing
 struct NotesModelTests {
     @Test func theModelShowsNothingUntilTheStoreAnswersThenFollowsEveryChange() async throws {
         let storage = try NoteDatabase.openInMemory()
-        let model = NotesModel(changes: NoteChanges(storage: storage))
+        let model = NotesModel(changes: ChangeQueue(storage: storage))
         #expect(model.summaries == .reading)
         let following = Task { try await model.follow() }
         defer { following.cancel() }
@@ -29,7 +29,7 @@ struct NotesModelTests {
         let saved = Note.sample("saved", modifiedAt: .minutes(1), savedAt: .minutes(1))
         try await storage.save(saved)
         let held = HeldStorage(storage)
-        let changes = NoteChanges(storage: held)
+        let changes = ChangeQueue(storage: held)
         let write = WriteModel(changes: changes)
         let notes = NotesModel(changes: changes)
         _ = try await write.open(id: saved.id)
@@ -54,7 +54,7 @@ struct NotesModelTests {
         let saved = Note.sample("saved", modifiedAt: .minutes(1), title: "Old", savedAt: .minutes(1))
         try await storage.save(saved)
         let held = HeldStorage(storage)
-        let changes = NoteChanges(storage: held)
+        let changes = ChangeQueue(storage: held)
         let write = WriteModel(changes: changes)
         let notes = NotesModel(changes: changes)
         _ = try await write.open(id: saved.id)
@@ -78,7 +78,7 @@ struct NotesModelTests {
 
     @Test func onlyTheRenameSheetsFirstAnswerCounts() async throws {
         let storage = try NoteDatabase.openInMemory()
-        let model = NotesModel(changes: NoteChanges(storage: storage))
+        let model = NotesModel(changes: ChangeQueue(storage: storage))
         let note = Note.sample("text", title: "Old", savedAt: .minutes(1))
         try await storage.save(note)
 
@@ -91,7 +91,7 @@ struct NotesModelTests {
 
     @Test func theRenameSheetStartsFromTheTitleAsStoredNotAsTheListDrawsIt() async throws {
         let storage = try NoteDatabase.openInMemory()
-        let model = NotesModel(changes: NoteChanges(storage: storage))
+        let model = NotesModel(changes: ChangeQueue(storage: storage))
         let note = Note.sample("text", title: "Two\nlines e\u{301}", savedAt: .minutes(1))
         try await storage.save(note)
 
@@ -106,7 +106,7 @@ struct NotesModelTests {
 
     @Test func undoTakesTheNoteOutOfTheTrashAndLowersThePill() async throws {
         let storage = try NoteDatabase.openInMemory()
-        let model = NotesModel(changes: NoteChanges(storage: storage))
+        let model = NotesModel(changes: ChangeQueue(storage: storage))
         let note = Note.sample("deleted", modifiedAt: .minutes(1), savedAt: .minutes(1))
         try await storage.save(note)
         try await model.moveToTrash(note.id, now: .minutes(2))

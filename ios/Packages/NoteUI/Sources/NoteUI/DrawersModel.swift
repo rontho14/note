@@ -11,12 +11,12 @@ final class DrawersModel {
         bubble.showing
     }
 
-    private let changes: NoteChanges
+    private let changes: ChangeQueue
     private var trashWithExpired = StoreRead<[TrashedNoteSummary]>.reading
     private let bubble = FadingValue<NoteSummary.Kind>(lasting: DrawersModel.restoredDuration)
     private var restoredWhileTheSheetIsUp = RestoredWhileTheSheetIsUp.nothing
 
-    init(changes: NoteChanges) {
+    init(changes: ChangeQueue) {
         self.changes = changes
     }
 

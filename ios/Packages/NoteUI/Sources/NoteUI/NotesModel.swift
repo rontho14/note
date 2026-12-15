@@ -23,12 +23,12 @@ final class NotesModel {
         return .shown(id)
     }
 
-    private let changes: NoteChanges
+    private let changes: ChangeQueue
     private var renaming = Renaming.down
     private let saved = FadingValue<NoteID>(lasting: NotesModel.tintDuration)
     private let trashed = FadingValue<NoteID>(lasting: NotesModel.undoDuration)
 
-    init(changes: NoteChanges) {
+    init(changes: ChangeQueue) {
         self.changes = changes
     }
 

@@ -1,6 +1,6 @@
 import NoteCore
 
-final class NoteChanges {
+final class ChangeQueue {
     private let storage: any NoteStorage
     private var last = Task<Void, Never> {}
 

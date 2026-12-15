@@ -42,9 +42,9 @@ final class WriteModel {
     }
     private var lastText = ""
     private var sheet = SaveSheetState.hidden
-    private let changes: NoteChanges
+    private let changes: ChangeQueue
 
-    init(changes: NoteChanges) {
+    init(changes: ChangeQueue) {
         self.changes = changes
     }
 

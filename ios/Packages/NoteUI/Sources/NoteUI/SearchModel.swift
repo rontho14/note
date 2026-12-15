@@ -7,9 +7,9 @@ final class SearchModel {
     var typed = ""
     private(set) var shown = Search.off
 
-    private let changes: NoteChanges
+    private let changes: ChangeQueue
 
-    init(changes: NoteChanges) {
+    init(changes: ChangeQueue) {
         self.changes = changes
     }
 

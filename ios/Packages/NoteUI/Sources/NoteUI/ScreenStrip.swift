@@ -26,7 +26,7 @@ public struct ScreenStrip: View {
     @State private var restingPosition: Position = .write
 
     public init(storage: any NoteStorage, onKeyboardUp: @escaping () -> Void) {
-        let changes = NoteChanges(storage: storage)
+        let changes = ChangeQueue(storage: storage)
         _writeModel = State(initialValue: WriteModel(changes: changes))
         _notesModel = State(initialValue: NotesModel(changes: changes))
         _drawersModel = State(initialValue: DrawersModel(changes: changes))
