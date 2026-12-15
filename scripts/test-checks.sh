@@ -4,6 +4,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
+cd "$scratch"
 
 mkdir "$scratch/repo"
 (cd "$repo" && git ls-files -co --exclude-standard -z) | rsync -a --from0 --files-from=- "$repo/" "$scratch/repo/"
@@ -39,6 +40,10 @@ expect_pass() {
 }
 
 run_check() {
+    if [[ "$2" != "$scratch"/* ]]; then
+        echo "test-checks: refusing to run $1 outside a scratch copy: '$2'"
+        return 2
+    fi
     "$repo/scripts/$1" "$2"
 }
 
@@ -49,7 +54,10 @@ plant() {
 
 fresh_case() {
     local case_root
-    case_root="$(mktemp -d "$scratch/case.XXXXXX")"
+    if ! case_root="$(mktemp -d "$scratch/case.XXXXXX")"; then
+        fail "no case folder could be made in $scratch"
+        return 1
+    fi
     cp -R "$scratch/repo/." "$case_root"
     echo "$case_root"
 }
@@ -71,6 +79,9 @@ without() {
 replace_in() {
     local content replacement="$4"
     content="$(<"$1/$2")"
+    if [[ "$content" != *"$3"* ]]; then
+        fail "$2 no longer holds \"$3\", so the case that replaces it plants nothing"
+    fi
     printf '%s\n' "${content//"$3"/$replacement}" >"$1/$2"
 }
 
@@ -345,6 +356,11 @@ expect_fail "$named_id" "an identifier given as a string" \
     run_check check-accessibility-ids.sh "$(planted "$ui" 'let planted = Text("").accessibilityIdentifier("notes.planted")')"
 expect_pass "a prefix for a repeated element" \
     run_check check-accessibility-ids.sh "$(replaced "$ids" '"notes.row."' '"notes.card."')"
+
+derived_data="every xcodebuild call names its -derivedDataPath"
+expect_fail "$derived_data" "check-settings.sh running xcodebuild with no -derivedDataPath" \
+    run_check check-derived-data.sh \
+    "$(replaced scripts/check-settings.sh ' -derivedDataPath "$root/build/check-settings"' '')"
 
 for script in "$repo"/scripts/check-*.sh; do
     script="$(basename "$script")"

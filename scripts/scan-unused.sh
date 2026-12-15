@@ -45,7 +45,7 @@ index="$derived/Index.noindex/DataStore"
 require_paths scan-unused "$index"
 
 results="$(periphery scan \
-    --project ios/Note.xcodeproj --schemes Note \
+    --project ios/Note.xcodeproj --schemes Note --skip-schemes-validation \
     --index-store-path "$index" \
     --exclude-tests \
     --report-exclude 'ios/Packages/NoteCore/Sources/NoteCoreTesting/**' \

@@ -57,12 +57,15 @@ for manifest in "${manifests[@]}"; do
 done
 
 make -s -C "$root" ios-project
-build_settings="$(xcodebuild -showBuildSettings -json -project ios/Note.xcodeproj -target Note)"
+build_settings="$(
+    xcodebuild -showBuildSettings -json -project ios/Note.xcodeproj -scheme Note \
+        -destination 'generic/platform=iOS Simulator' -derivedDataPath "$root/build/check-settings"
+)"
 
 for pair in "${app_settings[@]}"; do
     key="${pair%%=*}"
     expected="${pair#*=}"
-    actual="$(jq -r --arg key "$key" '.[0].buildSettings[$key] // "unset"' <<<"$build_settings")"
+    actual="$(jq -r --arg key "$key" '.[] | select(.target == "Note") | .buildSettings[$key] // "unset"' <<<"$build_settings")"
     [[ "$actual" == "$expected" ]] || report "Note app target has $key = $actual, needs $expected"
 done
 
