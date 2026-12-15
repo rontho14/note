@@ -32,3 +32,4 @@
 - 2026-12-07: Added [0006](0006-periphery-finds-code-only-tests-use.md). `make check` runs Periphery over the app's own index with tests left out, and the in-memory store moved to `NoteStoreTesting`.
 - 2026-12-13: Updated [0005](0005-app-structure-and-enforced-boundaries.md). The UI tests share each device across several simulators of it, wait by checking at once, and paste the long texts they need.
 - 2026-12-14: Updated [0006](0006-periphery-finds-code-only-tests-use.md). The scan also fails on a declaration that is public with no use outside its module, and leaves `AccessibilityID` out of the report.
+- 2026-12-14: Added [0007](0007-fast-local-gate-and-full-suite-in-ci.md). `make check` is a fast local gate, CI runs `make check-full`, and four checks are deleted. Updated [0005](0005-app-structure-and-enforced-boundaries.md) and [0006](0006-periphery-finds-code-only-tests-use.md) to match.

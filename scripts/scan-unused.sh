@@ -11,7 +11,6 @@ command -v periphery >/dev/null || { echo "scan-unused: periphery not found: bre
 
 today="$(date +%F)"
 
-# An exception is a periphery:ignore comment that carries a reason, an expiry date and the person who approved it.
 failed=0
 exceptions="$(grep -rn --include='*.swift' 'periphery:ignore' "${swift_source_folders[@]}")" || [[ $? == 1 ]]
 while IFS= read -r line; do

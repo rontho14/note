@@ -19,7 +19,6 @@ final class WriteModel {
             refreshHoldsLeaving()
         }
     }
-    // check-named-states: allowed until 2027-05-25 by rontho14: TextEditor's selection binding is optional.
     var selection: TextSelection?
     private(set) var leaving = Leaving.free
     private(set) var content = WriteContent.blank

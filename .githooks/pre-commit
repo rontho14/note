@@ -1,2 +1,5 @@
 #!/bin/sh
-exec make check-fast
+make check-fast || exit 1
+if git diff --cached --name-only | grep -q -e '^scripts/' -e '^Makefile$' -e '^\.githooks/'; then
+    exec make test-checks
+fi

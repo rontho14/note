@@ -7,13 +7,13 @@ root="$(cd "${1:-$(dirname "$0")/..}" && pwd)"
 cd "$root"
 
 package_settings=(
-    enableUpcomingFeature:ExistentialAny
-    enableUpcomingFeature:MemberImportVisibility
-    enableUpcomingFeature:InternalImportsByDefault
-    enableUpcomingFeature:NonisolatedNonsendingByDefault
-    enableUpcomingFeature:InferIsolatedConformances
-    strictMemorySafety
-    treatAllWarnings:error
+    '.enableUpcomingFeature("ExistentialAny")=enableUpcomingFeature:ExistentialAny'
+    '.enableUpcomingFeature("MemberImportVisibility")=enableUpcomingFeature:MemberImportVisibility'
+    '.enableUpcomingFeature("InternalImportsByDefault")=enableUpcomingFeature:InternalImportsByDefault'
+    '.enableUpcomingFeature("NonisolatedNonsendingByDefault")=enableUpcomingFeature:NonisolatedNonsendingByDefault'
+    '.enableUpcomingFeature("InferIsolatedConformances")=enableUpcomingFeature:InferIsolatedConformances'
+    '.strictMemorySafety()=strictMemorySafety'
+    '.treatAllWarnings(as: .error)=treatAllWarnings:error'
 )
 
 app_settings=(
@@ -41,32 +41,58 @@ report() {
 }
 
 for manifest in "${manifests[@]}"; do
-    package="$(dirname "$manifest")"
     required=("${package_settings[@]}")
-    [[ "$(basename "$package")" == NoteUI ]] && required+=(defaultIsolation:MainActor)
-
-    dump="$(swift package --package-path "$package" dump-package)"
-    report "$(jq -r --args '
-            .targets[]
-            | .name as $target
-            | [.settings[]?.kind | to_entries[0] | .key + (.value._0 // null | if . then ":\(.)" else "" end)] as $set
-            | $ARGS.positional[]
-            | select(. as $required | $set | index($required) | not)
-            | "\($target) target lacks \(.)"
-        ' "${required[@]}" <<<"$dump")"
+    if [[ "$(basename "$(dirname "$manifest")")" == NoteUI ]]; then
+        required+=('.defaultIsolation(MainActor.self)=defaultIsolation:MainActor')
+    fi
+    lacking="$(required="$(printf '%s\n' "${required[@]}")" awk '
+        /^let strictSettings/ { listing = 1 }
+        listing { strict = strict $0 "\n"; if ($0 ~ /^\]/) listing = 0; next }
+        /^[[:space:]]*targets: \[/ { targets = 1 }
+        targets { body = body $0 "\n" }
+        END {
+            count = split(ENVIRON["required"], settings, "\n")
+            rest = body
+            while (match(rest, /\.(target|testTarget|executableTarget)\(/)) {
+                start = RSTART + RLENGTH
+                depth = 1
+                for (at = start; at <= length(rest) && depth > 0; at++) {
+                    character = substr(rest, at, 1)
+                    if (character == "(") depth++
+                    else if (character == ")") depth--
+                }
+                block = substr(rest, start, at - start)
+                rest = substr(rest, at)
+                match(block, /name: "[^"]+"/)
+                name = substr(block, RSTART + 7, RLENGTH - 8)
+                given = ""
+                if (match(block, /swiftSettings: [^\n]*/)) {
+                    given = substr(block, RSTART, RLENGTH)
+                    if (given ~ /strictSettings/) given = given "\n" strict
+                }
+                for (i = 1; i <= count; i++) {
+                    if (settings[i] == "") continue
+                    split(settings[i], pair, "=")
+                    if (index(given, pair[1]) == 0) printf "%s target lacks %s\n", name, pair[2]
+                }
+            }
+        }
+    ' "$manifest")"
+    report "$lacking"
 done
-
-make -s -C "$root" ios-project
-build_settings="$(
-    xcodebuild -showBuildSettings -json -project ios/Note.xcodeproj -scheme Note \
-        -destination 'generic/platform=iOS Simulator' -derivedDataPath "$root/build/check-settings"
-)"
 
 for pair in "${app_settings[@]}"; do
     key="${pair%%=*}"
     expected="${pair#*=}"
-    actual="$(jq -r --arg key "$key" '.[] | select(.target == "Note") | .buildSettings[$key] // "unset"' <<<"$build_settings")"
-    [[ "$actual" == "$expected" ]] || report "Note app target has $key = $actual, needs $expected"
+    values="$(sed -n "s/^[[:space:]]*$key:[[:space:]]*\"\{0,1\}\([^\"]*\)\"\{0,1\}[[:space:]]*\$/\1/p" ios/project.yml)"
+    if [[ -z "$values" ]]; then
+        report "Note app target has $key = unset, needs $expected"
+    fi
+    while IFS= read -r actual; do
+        if [[ -n "$actual" && "$actual" != "$expected" ]]; then
+            report "Note app target has $key = $actual, needs $expected"
+        fi
+    done <<<"$values"
 done
 
 exit "$failed"

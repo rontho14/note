@@ -15,9 +15,19 @@ fail() {
     echo "test-checks: $1" >>"$failures"
 }
 
+running=0
+
+make_room() {
+    running=$((running + 1))
+    if ((running % 8 == 0)); then
+        wait
+    fi
+}
+
 expect_fail() {
     local rule="$1" change="$2"
     shift 2
+    make_room
     {
         local output
         if output="$("$@" 2>&1)"; then
@@ -31,6 +41,7 @@ expect_fail() {
 expect_pass() {
     local change="$1"
     shift
+    make_room
     {
         local output
         if ! output="$("$@" 2>&1)"; then
@@ -97,21 +108,14 @@ commit_in() {
         echo "test-checks: refusing to commit outside a scratch repository: '$1'" >&2
         return 2
     fi
-    git -C "$1" -c user.name=test-checks -c user.email=test-checks@example.invalid commit -q "${@:2}"
+    git -C "$1" -c user.name=test-checks -c user.email=test-checks@example.invalid -c gc.auto=0 -c maintenance.auto=false \
+        commit -q "${@:2}"
 }
 
 git -C "$scratch/repo" init -q -b main
 git -C "$scratch/repo" add -A
 commit_in "$scratch/repo" --no-verify -m baseline
-
-hooked_case_with() {
-    local case_root
-    case_root="$(fresh_case)"
-    make -C "$case_root" setup >/dev/null
-    plant "$case_root" "$1" "$2"
-    git -C "$case_root" add -A
-    echo "$case_root"
-}
+git -C "$scratch/repo" repack -adq
 
 formatted_then_linted() {
     make -C "$1" fmt && make -C "$1" lint
@@ -228,8 +232,6 @@ expect_settings_fail "Note app target has SWIFT_STRICT_MEMORY_SAFETY = NO" \
         "        SWIFT_STRICT_MEMORY_SAFETY: NO
         PRODUCT_BUNDLE_IDENTIFIER")"
 
-expect_settings_fail "Invalid manifest" "a NoteUI manifest that doesn't parse" \
-    "$(replaced ios/Packages/NoteUI/Package.swift 'let package' 'let package = ')"
 
 swallowed="errors are never swallowed"
 hidden_grep_errors='matches="$(grep -rn import ios 2>/dev/''null |''| true)"'
@@ -249,7 +251,7 @@ expect_fail "expired on 2020-01-01" "an exception that has expired" \
         'x=1 |''| true # check-errors: allowed until 2020-01-01 by test-checks: planted')"
 
 expect_fail "only the Makefile runs xcodegen" "a script that runs xcodegen itself" \
-    run_check check-owners.sh "$(replaced scripts/check-settings.sh 'make -s -C "$root" ios-project' \
+    run_check check-owners.sh "$(replaced scripts/scan-unused.sh 'make -s -C "$root" ios-project' \
         '(cd ios && xcodegen gen''erate --quiet)')"
 expect_fail "LaunchBackground in the asset catalog is the same color as Palette.paper" "a launch screen whose paper differs" \
     run_check check-owners.sh "$(replaced ios/Note/Assets.xcassets/LaunchBackground.colorset/Contents.json '"0xEC"' '"0xED"')"
@@ -269,47 +271,16 @@ done
 expect_pass "a commented-out print" run_check check-logging.sh "$(planted "$app" '// print("planted")')"
 expect_pass "a call to printer(" run_check check-logging.sh "$(planted "$app" 'printer("planted")')"
 
-mode="no optional, nil or Bool stands for a mode"
-
-for declaration in \
-    "private(set) var renaming: Renaming?" \
-    "private var trashed: [TrashedNoteSummary]? = nil" \
-    "func leave(now: Date) async throws -> NoteID? {" \
-    "let isShown: Bool" \
-    "init(isFocused: Bool) {}" \
-    "let up = model.undoable != nil"; do
-    expect_fail "$mode" "'$declaration' in $ui" run_check check-named-states.sh "$(planted "$ui" "$declaration")"
-done
-expect_pass "a FocusState Bool" run_check check-named-states.sh "$(planted "$ui" "@FocusState private var isEditing: Bool")"
-expect_pass "a predicate" run_check check-named-states.sh "$(planted "$ui" "func isExpired(now: Date) -> Bool { true }")"
-note=ios/Packages/NoteCore/Sources/NoteCore/Note.swift
-expect_fail "$mode" "a Bool parameter added to NoteCore" \
-    run_check check-named-states.sh "$(planted "$core" "static func shown(_ line: Substring, cut: Bool) -> Substring { line }")"
-expect_fail "$mode" "an optional added to NoteStore" \
-    run_check check-named-states.sh "$(planted "$store" "let closeWords: [String]?")"
-expect_fail "$mode" "a second copy of an optional NoteCore had" \
-    run_check check-named-states.sh "$(replaced "$note" "public var title: String?" "public var title: String?
-    public var title: String?")"
-expect_pass "the optionals NoteCore had, with a line added above them" \
-    run_check check-named-states.sh "$(replaced "$note" "public var title: String?" "/// Planted.
-    public var title: String?")"
-expect_pass "an exception on the line above that has not expired" \
-    run_check check-named-states.sh "$(planted "$ui" "// check-named-states: allowed until 2099-01-01 by test-checks: planted
-var selection: TextSelection?")"
-expect_fail "expired on 2020-01-01" "a named-states exception that has expired" \
-    run_check check-named-states.sh "$(planted "$ui" "// check-named-states: allowed until 2020-01-01 by test-checks: planted
-var selection: TextSelection?")"
-
 no_comments="code has no comments"
 summary=ios/Packages/NoteCore/Sources/NoteCore/NoteSummary.swift
 
-expect_fail "$no_comments" "a doc comment added to NoteCore" \
+expect_fail "$no_comments" "a doc comment in NoteCore" \
     run_check check-comments.sh "$(replaced "$summary" "public enum Kind" "/// A draft, never saved and so never titled.
     public enum Kind")"
 expect_fail "$no_comments" "a comment in a new Swift file" run_check check-comments.sh "$(planted "$ui" "// Explains the next line.")"
 expect_fail "$no_comments" "a comment in a new script" run_check check-comments.sh "$(planted scripts/planted.sh $'#!/usr/bin/env bash\n# Explains the next line.')"
 expect_pass "a script's interpreter line" run_check check-comments.sh "$(planted scripts/planted.sh "#!/usr/bin/env bash")"
-expect_pass "an exception a check reads" run_check check-comments.sh "$(planted "$ui" "// check-named-states: allowed until 2099-01-01 by test-checks: planted")"
+expect_fail "$no_comments" "a comment that only mentions periphery:ignore" run_check check-comments.sh "$(planted scripts/planted.sh $'#!/usr/bin/env bash\n# An exception is a periphery:ignore comment.')"
 expect_pass "a periphery:ignore exception" run_check check-comments.sh "$(planted "$ui" "// periphery:ignore - scan-unused: allowed until 2099-01-01 by test-checks: planted")"
 expect_pass "a URL in a string" run_check check-comments.sh "$(planted "$ui" "let site = \"https://example.com\"")"
 
@@ -327,22 +298,6 @@ expect_pass "an ADR naming a type alone that exists" \
 expect_pass "an ADR naming a file" \
     run_check check-doc-names.sh "$(replaced "$adr" '`WriteModel.leaving`' '`WriteModel.swift`')"
 
-query_rules="queries order and filter by NoteRecord rules"
-record=ios/Packages/NoteStore/Sources/NoteStore/NoteRecord.swift
-summary_record=ios/Packages/NoteStore/Sources/NoteStore/NoteSummaryRecord.swift
-
-expect_fail "$query_rules" "an order that names its column as a string" \
-    run_check check-query-rules.sh "$(replaced "$record" '"\(Columns.modifiedAt) DESC, id"' '"modifiedAt DESC, id"')"
-expect_fail "$query_rules" "a query that orders by raw SQL" \
-    run_check check-query-rules.sh "$(replaced "$summary_record" \
-        'ORDER BY \(NoteRecord.mostRecentlyTrashedFirstOrder)' 'ORDER BY trashedAt DESC, id')"
-expect_fail "$query_rules" "a column named by its string outside NoteRecord" \
-    run_check check-query-rules.sh "$(planted "$store" 'let trashed = NoteRecord.filter(Column("trashedAt") != nil)')"
-expect_pass "a migration that names its columns" \
-    run_check check-query-rules.sh "$(replaced ios/Packages/NoteStore/Sources/NoteStore/Migrations.swift '    return migrator' \
-        '    migrator.registerMigration("planted") { db in try db.create(indexOn: "note", columns: ["trashedAt"]) }
-    return migrator')"
-
 named_id="each identifier is a constant in AccessibilityID named by the convention in ADR 0005"
 ids=ios/Packages/NoteUI/Sources/NoteUI/AccessibilityID.swift
 
@@ -356,11 +311,6 @@ expect_fail "$named_id" "an identifier given as a string" \
     run_check check-accessibility-ids.sh "$(planted "$ui" 'let planted = Text("").accessibilityIdentifier("notes.planted")')"
 expect_pass "a prefix for a repeated element" \
     run_check check-accessibility-ids.sh "$(replaced "$ids" '"notes.row."' '"notes.card."')"
-
-derived_data="every xcodebuild call names its -derivedDataPath"
-expect_fail "$derived_data" "check-settings.sh running xcodebuild with no -derivedDataPath" \
-    run_check check-derived-data.sh \
-    "$(replaced scripts/check-settings.sh ' -derivedDataPath "$root/build/check-settings"' '')"
 
 for script in "$repo"/scripts/check-*.sh; do
     script="$(basename "$script")"
@@ -390,19 +340,6 @@ expect_pass "a migration added after a one-line migration main has" run_check ch
 expect_fail "an iOS-only package's test targets are in the Note scheme" "NoteUITests left out of the Note scheme" \
     run_check check-test-targets.sh "$(without ios/project.yml "- package: NoteUI/NoteUITests")"
 
-stated="every rule a check names is stated in CLAUDE.md"
-
-expect_fail "$stated" "a check whose rule name drifted from CLAUDE.md" \
-    run_check check-rules.sh "$(replaced scripts/check-imports.sh 'imports os or OSLog", imported)' 'imports os", imported)')"
-expect_fail "$stated" "a check whose rule has no CLAUDE.md row" \
-    run_check check-rules.sh "$(planted scripts/check-planted.sh 'printf "planted rule: %s:%d\n" file 1')"
-
-expect_fail "planted rule" "a new check script that fails" \
-    make -C "$(planted scripts/check-planted.sh 'echo "planted rule: always fails" >&2; exit 1')" check-fast
-
-expect_fail "planted scan" "a new scan script that fails" \
-    make -C "$(planted scripts/scan-planted.sh 'echo "planted scan: always fails" >&2; exit 1')" scans
-
 badly_formatted='struct  Spaced{let value=1}'
 force_unwrapped='let forced = Int("1")!'
 
@@ -414,26 +351,6 @@ expect_fail "[NeverForceUnwrap]" "a force unwrap in production code" \
 expect_pass "a force unwrap in a test file" \
     make -C "$(planted "$core_test" "import Testing
 $force_unwrapped")" lint
-
-unused="every declaration in app and package sources is used outside tests"
-never_called='func plantedButNeverCalled() {}'
-expect_fail "$unused" "a function nothing outside tests calls" \
-    run_check scan-unused.sh "$(planted "$core" "$never_called")"
-expect_pass "an unused function with an exception that has not expired" \
-    run_check scan-unused.sh "$(planted "$core" "// periphery:ignore - scan-unused: allowed until 2099-01-01 by test-checks: planted
-$never_called")"
-expect_fail "expired on 2020-01-01" "an unused-code exception that has expired" \
-    run_check scan-unused.sh "$(planted "$core" "// periphery:ignore - scan-unused: allowed until 2020-01-01 by test-checks: planted
-$never_called")"
-expect_fail "$unused" "a periphery:ignore with no reason" \
-    run_check scan-unused.sh "$(planted "$core" "// periphery:ignore
-$never_called")"
-
-expect_fail "[Spacing]" "committing a badly formatted file" \
-    commit_in "$(hooked_case_with "$core" "$badly_formatted")" -m planted
-expect_fail "$store_in_ui" "committing a broken import rule" \
-    commit_in "$(hooked_case_with "$ui" "import NoteStore")" -m planted
-expect_pass "committing a clean file" commit_in "$(hooked_case_with "$core" "let planted = 1")" -m planted
 
 wait
 

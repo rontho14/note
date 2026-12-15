@@ -1,0 +1,33 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      UI_TEST_WORKERS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select Xcode 27.2
+        run: sudo xcode-select --switch /Applications/Xcode_27.2.app
+      - name: Install xcodegen and Periphery
+        run: brew install xcodegen periphery
+      - name: Show tool versions
+        run: |
+          xcodebuild -version
+          xcodegen --version
+          periphery version
+      - name: make check-full
+        run: make check-full

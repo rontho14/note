@@ -21,7 +21,6 @@ public struct ScreenStrip: View {
     @State private var notesModel: NotesModel
     @State private var drawersModel: DrawersModel
     @State private var searchModel: SearchModel
-    // check-named-states: allowed until 2027-05-25 by rontho14: scrollPosition(id:) binds an optional id.
     @State private var position: Position? = .write
     @State private var restingPosition: Position = .write
 

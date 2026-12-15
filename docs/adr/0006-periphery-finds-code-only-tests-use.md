@@ -1,7 +1,7 @@
 ---
 type: decision
 title: Periphery finds code only tests use
-description: make check runs Periphery over the app's own index, with tests left out, and fails on any declaration nothing outside tests uses. Test support moves to a testing library, and anything else keeps a dated, approved exception.
+description: make check-full runs Periphery over the app's own index, with tests left out, and fails on any declaration nothing outside tests uses. Test support moves to a testing library, and anything else keeps a dated, approved exception.
 tags: [tooling, checks, dead-code]
 generated:
   by: claude-opus-5-5
@@ -34,11 +34,11 @@ CLAUDE.md asked for a recorded reason for anything only tests use, and only revi
 - `DatabaseInspection` serves `NoteInvariants`, which `scripts/run-ui-tests.sh` runs and the Note scheme doesn't build, so the scan doesn't report it either.
 - Any other exception is a `periphery:ignore` comment that carries a reason, an expiry date and the person who approved it, in the form the script's message gives. The scan fails on one without them or past its date.
 - Periphery's check that something `public` is used outside its module is on, and fails with the rule that a declaration is public only when code outside its module uses it. A type public only so its tests can reach it is internal, and those tests use `@testable import`. The scan doesn't report `AccessibilityID`: the UI tests read it from outside `NoteUI`, which is what those identifiers are for, and the scan leaves the tests out.
-- A check that needs a build is a `scripts/scan-<name>.sh`. `make check` runs every such file through the `SCANS` glob in the Makefile, and the pre-commit hook doesn't, so a commit doesn't wait on a build.
+- A check that needs a build is a `scripts/scan-<name>.sh`. `make check-full` runs every such file through the `SCANS` glob in the Makefile, and the pre-commit hook doesn't, so a commit doesn't wait on a build.
 
 ## Consequences
 
 - Periphery is a tool the Mac needs, like `xcodegen`, and the scan stops with the command that installs it when it is missing. The app doesn't link it.
-- A declaration only tests use fails `make check` before review sees it, with the file and line.
-- `make check` builds the app once more for the scan, and `test-checks.sh` builds two scratch copies to prove the scan fails on a planted function and passes with an approved exception.
+- A declaration only tests use fails `make check-full`, which CI runs on every push, with the file and line.
+- `make check-full` builds the app once more for the scan. Since [ADR 0007](0007-fast-local-gate-and-full-suite-in-ci.md), `test-checks.sh` no longer builds scratch copies to test the scan.
 - Periphery can miss what it can't see in the index, such as a member reached only through Objective-C or reflection. The app uses neither.
