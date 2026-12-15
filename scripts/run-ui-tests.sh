@@ -121,13 +121,13 @@ scheme=(-project "$project" -scheme Note -derivedDataPath "$derived_data" -quiet
 xcodebuild build-for-testing "${scheme[@]}" -destination "id=${udids[0]}"
 
 runs=()
+suites=()
 if [[ -n "$only" ]]; then
-    runs+=("-only-testing:$only")
+    runs+=("$only")
 else
-    rest=()
     while read -r suite; do
-        runs+=("-only-testing:NoteE2ETests/$suite")
-        rest+=("-skip-testing:NoteE2ETests/$suite")
+        runs+=("NoteE2ETests/$suite")
+        suites+=("NoteE2ETests/$suite")
     done < <(
         for file in ios/NoteE2ETests/*.swift; do
             sed -n -E 's/^.*class ([A-Za-z0-9_]+): XCTestCase.*$/\1/p' "$file" | while read -r suite; do
@@ -135,14 +135,27 @@ else
             done
         done | sort -rn | cut -d' ' -f2
     )
-    runs+=("${rest[*]}")
+    runs+=(rest)
 fi
 
+flags_of() {
+    local suite
+    flags=()
+    if [[ "$1" == rest ]]; then
+        for suite in "${suites[@]}"; do
+            flags+=("-skip-testing:$suite")
+        done
+    else
+        flags+=("-only-testing:$1")
+    fi
+}
+
 run_on() {
-    local run="$1" device="$2" slot="$3" started status=0
+    local run="$1" device="$2" slot="$3" started status=0 flags
+    flags_of "${runs[$run]}"
     started="$(date +%s)"
     xcodebuild test-without-building "${scheme[@]}" -destination "id=${udids[$slot]}" \
-        -resultBundlePath "$parts/$device-$run.xcresult" ${runs[$run]} >"$state/$device-$run.log" 2>&1 || status=$?
+        -resultBundlePath "$parts/$device-$run.xcresult" "${flags[@]}" >"$state/$device-$run.log" 2>&1 || status=$?
     echo "$status $(($(date +%s) - started)) $slot" >"$state/$device-$run.done"
     touch "$state/free-$slot"
 }
@@ -181,10 +194,10 @@ for device in "${!requested[@]}"; do
         read -r status seconds slot <"$state/$device-$run.done"
         ran[slot]=yes
         what="${runs[$run]}"
-        if [[ "$what" != -only-testing:* ]]; then
+        if [[ "$what" == rest ]]; then
             what="the rest of the Note scheme"
         fi
-        echo "run-ui-tests: ${what#-only-testing:} took ${seconds}s on ${names[$slot]}"
+        echo "run-ui-tests: $what took ${seconds}s on ${names[$slot]}"
         if [[ "$status" != 0 ]]; then
             cat "$state/$device-$run.log"
             failed=1
