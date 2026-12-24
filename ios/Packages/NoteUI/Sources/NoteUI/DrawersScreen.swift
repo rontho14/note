@@ -3,6 +3,7 @@ import SwiftUI
 struct DrawersScreen: View {
     let model: DrawersModel
     @State private var isShowingTrash = false
+    @Environment(StoreTrouble.self) private var trouble
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -31,11 +32,11 @@ struct DrawersScreen: View {
         .overlay(alignment: .bottomTrailing) { trash }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.drawers)
-        .task { await stoppingTheAppOnFailure { try await model.followUnsortedCount() } }
-        .task { await stoppingTheAppOnFailure { try await model.followTrash() } }
+        .task { await trouble.run(.count) { try await model.followUnsortedCount() } }
+        .task { await trouble.run(.trash) { try await model.followTrash() } }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
-                startNotesChange { try await model.purgeExpired(now: .now) }
+                trouble.start(.purge) { try await model.purgeExpired(now: .now) }
             }
         }
         .sheet(isPresented: $isShowingTrash, onDismiss: model.showRestoredBubble) {

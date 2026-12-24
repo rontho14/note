@@ -2,6 +2,23 @@ public import Foundation
 
 public enum NoteStorageError: Error, Equatable {
     case emptyNote
+    case phoneIsFull
+    case sqlite(resultCode: Int32)
+    case system(domain: String, code: Int)
+
+    public init(_ error: any Error) {
+        if let known = error as? NoteStorageError {
+            self = known
+            return
+        }
+        let error = error as NSError
+        switch (error.domain, error.code) {
+        case (NSCocoaErrorDomain, CocoaError.Code.fileWriteOutOfSpace.rawValue), (NSPOSIXErrorDomain, Int(ENOSPC)):
+            self = .phoneIsFull
+        default:
+            self = .system(domain: error.domain, code: error.code)
+        }
+    }
 }
 
 public protocol NoteStorage: Sendable {

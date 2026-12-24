@@ -8,6 +8,7 @@ import SwiftUI
 final class WriteModel {
     var text = "" {
         didSet {
+            autosave.typed(at: .now)
             pages.sourceChanged()
             let content: WriteContent = Note.isEmpty(text) ? .blank : .written
             if content == .written {
@@ -22,6 +23,7 @@ final class WriteModel {
     var selection: TextSelection?
     private(set) var leaving = Leaving.free
     private(set) var content = WriteContent.blank
+    private(set) var storing = Storing.working
     var saveSheet: TitleSheetState {
         if case .asking(let title) = sheet { .up(title: title) } else { .down }
     }
@@ -29,6 +31,7 @@ final class WriteModel {
         content == .blank ? .blank : pages.page(showing: text)
     }
 
+    private var autosave = Autosave()
     private var away = AppAway.here
     private var pages = PageCache()
     private var stored = StoredNote.notYet {
@@ -49,12 +52,29 @@ final class WriteModel {
 
     func loadRecentUnsavedNote(now: Date) async throws {
         try await showIfFound(
-            { try await $0.mostRecentUnsavedNote(modifiedAfter: Reopening.cutoff(now: now)) },
+            { storage in
+                guard self.content == .blank else {
+                    return nil
+                }
+                return try await storage.mostRecentUnsavedNote(modifiedAfter: Reopening.cutoff(now: now))
+            },
             caretAt: \.cursorIndex, saying: { _ in }, orNone: ())
     }
 
-    func storeText(now: Date) async throws {
-        try await changes.run { try await self.writeText(now: now, to: $0) }
+    func storeWhenDue() async {
+        guard case .at(let due) = autosave.due else {
+            return
+        }
+        do {
+            try await Task.sleep(until: due, clock: .continuous)
+        } catch {
+            return
+        }
+        await storeText(now: .now)
+    }
+
+    func storeText(now: Date) async {
+        await changes.run { await self.writeText(now: now, to: $0) }
     }
 
     func open(id: NoteID) async throws -> Opened {
@@ -69,17 +89,21 @@ final class WriteModel {
             orNone: .nothing)
     }
 
-    func storeOnLeavingTheApp(now: Date) async throws {
-        try await changes.run { storage in
+    func storeOnLeavingTheApp(now: Date) async {
+        await changes.run { storage in
             self.away = .leftAt(now)
-            try await self.writeText(now: now, to: storage)
+            await self.writeText(now: now, to: storage)
         }
     }
 
-    func returnToForeground(now: Date) async throws {
-        try await changes.run { _ in
+    func returnToForeground(now: Date) async {
+        await changes.run { storage in
             defer { self.away = .here }
-            guard self.sheet == .hidden, case .stored = self.stored, case .leftAt(let left) = self.away,
+            if case .failing = self.storing {
+                await self.writeText(now: now, to: storage)
+            }
+            guard self.storing == .working, self.sheet == .hidden, case .stored = self.stored,
+                case .leftAt(let left) = self.away,
                 !Reopening.keeps(leftAt: left, now: now)
             else {
                 return
@@ -113,10 +137,10 @@ final class WriteModel {
         await TimedOperation.pageBuild.measure { Page(text: text, title: title) }
     }
 
-    func askToSave(now: Date) async throws {
-        try await changes.run {
-            try await self.writeText(now: now, to: $0)
-            if case .stored(let stored) = self.stored {
+    func askToSave(now: Date) async {
+        await changes.run {
+            await self.writeText(now: now, to: $0)
+            if self.storing == .working, case .stored(let stored) = self.stored {
                 self.sheet = .asking(title: stored.titleInTheField)
             }
         }
@@ -132,15 +156,19 @@ final class WriteModel {
         sheet = .hidden
     }
 
-    func leave(now: Date) async throws -> LeftOn {
-        try await changes.run { storage in
+    func leave(now: Date) async -> LeftOn {
+        await changes.run { storage in
             guard
                 case .apply(let change) = LeavingWrite(
                     self.screen, over: self.stored, answer: self.sheet.outcome, now: now)
             else {
                 return .nothingToShow
             }
-            try await self.apply(change, to: storage)
+            await self.apply(change, to: storage)
+            guard self.storing == .working else {
+                self.sheet = self.sheet.askingAgain
+                return .textNotStored
+            }
             let left: LeftOn =
                 if case .stored(let note) = self.stored, !note.isDraft { .savedNote(note.id) } else { .nothingToShow }
             self.showBlank()
@@ -156,7 +184,7 @@ final class WriteModel {
         orNone none: Shown
     ) async throws -> Shown {
         try await changes.run { storage in
-            guard let note = try await fetch(storage) else {
+            guard self.storing == .working, let note = try await fetch(storage) else {
                 return none
             }
             self.show(note, caretAt: caret(note))
@@ -176,12 +204,22 @@ final class WriteModel {
         selection = nil
     }
 
-    private func writeText(now: Date, to storage: any NoteStorage) async throws {
-        try await apply(
+    private func writeText(now: Date, to storage: any NoteStorage) async {
+        await apply(
             TextChange(storing: screen, over: stored, now: now, newID: NoteID(rawValue: UUID())), to: storage)
     }
 
-    private func apply(_ change: TextChange, to storage: any NoteStorage) async throws {
+    private func apply(_ change: TextChange, to storage: any NoteStorage) async {
+        autosave.startedStoring()
+        do {
+            try await carryOut(change, on: storage)
+            storing = .working
+        } catch {
+            storing = .failing(NoteStorageError(error))
+        }
+    }
+
+    private func carryOut(_ change: TextChange, on storage: any NoteStorage) async throws {
         switch change {
         case .nothing:
             return
@@ -233,6 +271,10 @@ private enum SaveSheetState: Equatable {
     var outcome: SaveSheetOutcome {
         if case .answered(let answer) = self { .answered(answer) } else { .unanswered }
     }
+
+    var askingAgain: SaveSheetState {
+        if case .answered(.save(let title)) = self { .asking(title: title) } else { .hidden }
+    }
 }
 
 enum ViewPage {
@@ -264,6 +306,12 @@ private enum AppAway {
 enum LeftOn: Equatable {
     case savedNote(NoteID)
     case nothingToShow
+    case textNotStored
+}
+
+enum Storing: Equatable {
+    case working
+    case failing(NoteStorageError)
 }
 
 enum Leaving: Equatable {

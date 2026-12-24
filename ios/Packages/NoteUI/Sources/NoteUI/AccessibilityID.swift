@@ -33,6 +33,13 @@ public enum AccessibilityID {
     public static let save = SheetID("save")
     public static let saveDelete = "save.delete"
     public static let rename = SheetID("rename")
+    public static let notice = "notice"
+    public static let noticeText = "notice.text"
+    public static let noticeRetry = "notice.retry"
+    public static let unopened = "unopened"
+    public static let unopenedText = "unopened.text"
+    public static let unopenedRetry = "unopened.retry"
+    public static let unopenedShare = "unopened.share"
 
     static func notesRow(_ id: NoteID) -> String {
         notesRowPrefix + id.rawValue.uuidString

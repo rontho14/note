@@ -22,7 +22,7 @@ struct WriteModelTests {
         let text = "Emoji 👩🏽‍💻 and combining e\u{301}\r\nCRLF"
         type(text, caretAfter: "Emoji 👩🏽‍💻")
 
-        try await model.storeText(now: .minutes(10))
+        await model.storeText(now: .minutes(10))
 
         let saved = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
         #expect(Array(saved.text.utf8) == Array(text.utf8))
@@ -32,15 +32,15 @@ struct WriteModelTests {
 
     @Test func erasingASavedDraftDeletesItAndTypingAgainStartsANewNote() async throws {
         type("first")
-        try await model.storeText(now: .minutes(10))
+        await model.storeText(now: .minutes(10))
         let first = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
 
         type("  ")
-        try await model.storeText(now: .minutes(11))
+        await model.storeText(now: .minutes(11))
         #expect(try await storage.note(id: first.id) == nil)
 
         type("second")
-        try await model.storeText(now: .minutes(12))
+        await model.storeText(now: .minutes(12))
         let second = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
         #expect(second.id != first.id)
         #expect(second.createdAt == .minutes(12))
@@ -53,9 +53,9 @@ struct WriteModelTests {
 
         type("abcdef")
         type("")
-        try await model.storeText(now: .minutes(10))
+        await model.storeText(now: .minutes(10))
         type("next")
-        try await model.storeText(now: .minutes(11))
+        await model.storeText(now: .minutes(11))
 
         let trashed = try #require(try await storage.note(id: saved.id))
         #expect(trashed.text == "abcdef")
@@ -68,9 +68,9 @@ struct WriteModelTests {
 
         async let debounced: Void = model.storeText(now: .minutes(10))
         async let backgrounded: Void = model.storeText(now: .minutes(10))
-        _ = try await (debounced, backgrounded)
+        _ = await (debounced, backgrounded)
         type("")
-        try await model.storeText(now: .minutes(11))
+        await model.storeText(now: .minutes(11))
 
         #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)) == nil)
     }
@@ -91,7 +91,7 @@ struct WriteModelTests {
         try await model.loadRecentUnsavedNote(now: .minutes(10))
 
         type("kept going")
-        try await model.storeText(now: .minutes(11))
+        await model.storeText(now: .minutes(11))
 
         let saved = try #require(try await storage.note(id: draft.id))
         #expect(saved.text == "kept going")
@@ -100,13 +100,13 @@ struct WriteModelTests {
 
     @Test func returningOutsideTheWindowStartsABlankNoteAndKeepsTheDraftStored() async throws {
         type("put away")
-        try await model.storeOnLeavingTheApp(now: .minutes(10))
+        await model.storeOnLeavingTheApp(now: .minutes(10))
         let putAway = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
 
-        try await model.returnToForeground(now: .minutes(16))
+        await model.returnToForeground(now: .minutes(16))
         #expect(model.text.isEmpty)
         type("fresh")
-        try await model.storeText(now: .minutes(16))
+        await model.storeText(now: .minutes(16))
 
         #expect(try await storage.note(id: putAway.id)?.text == "put away")
         let fresh = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(10)))
@@ -117,18 +117,18 @@ struct WriteModelTests {
         let held = HeldStorage(storage)
         let model = WriteModel(changes: ChangeQueue(storage: held))
         model.text = "kept"
-        try await model.storeText(now: .minutes(10))
+        await model.storeText(now: .minutes(10))
         let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
 
         model.text = "kept more"
         await held.hold(.saves)
-        let backgroundSave = Task { try await model.storeOnLeavingTheApp(now: .minutes(10)) }
+        let backgroundSave = Task { await model.storeOnLeavingTheApp(now: .minutes(10)) }
         await held.waitForAHeldCall()
-        let foregroundReturn = Task { try await model.returnToForeground(now: .minutes(16)) }
+        let foregroundReturn = Task { await model.returnToForeground(now: .minutes(16)) }
         await held.release()
-        try await backgroundSave.value
-        try await foregroundReturn.value
-        try await model.storeText(now: .minutes(16))
+        await backgroundSave.value
+        await foregroundReturn.value
+        await model.storeText(now: .minutes(16))
 
         #expect(model.text.isEmpty)
         #expect(try await storage.note(id: draft.id)?.text == "kept more")
@@ -169,7 +169,7 @@ struct WriteModelTests {
 
         _ = try await model.open(id: listed.id)
         type("listed, edited")
-        try await model.storeText(now: .minutes(11))
+        await model.storeText(now: .minutes(11))
 
         #expect(try await storage.note(id: listed.id)?.text == "listed, edited")
         #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0))?.id == listed.id)
@@ -187,7 +187,7 @@ struct WriteModelTests {
         #expect(model.leaving == .free)
         type("typed")
         #expect(model.leaving == .held)
-        try await model.storeText(now: .minutes(1))
+        await model.storeText(now: .minutes(1))
         #expect(model.leaving == .held)
         type(" ")
         #expect(model.leaving == .free)
@@ -201,7 +201,7 @@ struct WriteModelTests {
     @Test func askingToSaveStoresTheTextTypedSinceThePauseBeforeRaisingTheSheet() async throws {
         type("typed just now")
 
-        try await model.askToSave(now: .minutes(10))
+        await model.askToSave(now: .minutes(10))
 
         #expect(model.saveSheet == .up(title: ""))
         #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0))?.text == "typed just now")
@@ -209,14 +209,14 @@ struct WriteModelTests {
 
     @Test func theSheetOffersARenamedDraftsTitleAsStoredAndNothingForAnUntitledOne() async throws {
         type("untitled")
-        try await model.askToSave(now: .minutes(10))
+        await model.askToSave(now: .minutes(10))
         #expect(model.saveSheet == .up(title: ""))
         model.dismissSaveSheet()
 
         let renamed = Note.sample("renamed", modifiedAt: .minutes(1), title: "Two\nlines e\u{301}")
         try await storage.save(renamed)
         _ = try await model.open(id: renamed.id)
-        try await model.askToSave(now: .minutes(11))
+        await model.askToSave(now: .minutes(11))
         guard case .up(let title) = model.saveSheet else {
             Issue.record("the save sheet rose")
             return
@@ -226,13 +226,13 @@ struct WriteModelTests {
 
     @Test func theSheetsSaveIsCarriedOutOnLeavingAndOnlyTheFirstAnswerCounts() async throws {
         type("to save")
-        try await model.askToSave(now: .minutes(10))
+        await model.askToSave(now: .minutes(10))
         let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
 
         model.answerSaveSheet(.save(title: "A title"))
         model.answerSaveSheet(.delete)
         #expect(model.saveSheet == .down)
-        let left = try await model.leave(now: .minutes(11))
+        let left = await model.leave(now: .minutes(11))
 
         let saved = try #require(try await storage.note(id: draft.id))
         #expect(saved.title == "A title")
@@ -245,11 +245,11 @@ struct WriteModelTests {
 
     @Test func theSheetsDeleteTrashesTheNoteOnLeavingAndBlanksWrite() async throws {
         type("to delete")
-        try await model.askToSave(now: .minutes(10))
+        await model.askToSave(now: .minutes(10))
         let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
 
         model.answerSaveSheet(.delete)
-        let left = try await model.leave(now: .minutes(11))
+        let left = await model.leave(now: .minutes(11))
 
         #expect(try await storage.note(id: draft.id)?.trashState == .trashed(at: .minutes(11)))
         #expect(model.text.isEmpty)
@@ -258,11 +258,11 @@ struct WriteModelTests {
 
     @Test func dismissingTheSheetLeavesTheNoteADraftOnWrite() async throws {
         type("kept")
-        try await model.askToSave(now: .minutes(10))
+        await model.askToSave(now: .minutes(10))
 
         model.dismissSaveSheet()
         model.answerSaveSheet(.delete)
-        _ = try await model.leave(now: .minutes(11))
+        _ = await model.leave(now: .minutes(11))
 
         #expect(model.text == "kept")
         #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0))?.isDraft == true)
@@ -274,7 +274,7 @@ struct WriteModelTests {
         _ = try await model.open(id: saved.id)
 
         type("saved, edited")
-        let left = try await model.leave(now: .minutes(10))
+        let left = await model.leave(now: .minutes(10))
 
         let stored = try #require(try await storage.note(id: saved.id))
         #expect(stored.text == "saved, edited")
@@ -289,7 +289,7 @@ struct WriteModelTests {
         try await storage.save(saved)
         _ = try await model.open(id: saved.id)
 
-        let left = try await model.leave(now: .minutes(10))
+        let left = await model.leave(now: .minutes(10))
 
         #expect(try await storage.note(id: saved.id)?.saveState == .saved(at: .minutes(2)))
         #expect(model.text.isEmpty)
@@ -299,7 +299,7 @@ struct WriteModelTests {
     @Test func leavingWhileWriteHoldsUnsavedTextDoesNothing() async throws {
         type("held")
 
-        _ = try await model.leave(now: .minutes(10))
+        _ = await model.leave(now: .minutes(10))
 
         #expect(model.text == "held")
         #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)) == nil)
@@ -307,20 +307,20 @@ struct WriteModelTests {
 
     @Test func leavingErasedTextStoresTheErasure() async throws {
         type("erased")
-        try await model.storeText(now: .minutes(1))
+        await model.storeText(now: .minutes(1))
         type("")
 
-        _ = try await model.leave(now: .minutes(10))
+        _ = await model.leave(now: .minutes(10))
 
         #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)) == nil)
     }
 
     @Test func returningOutsideTheWindowWhileTheSheetIsUpLeavesWriteAsItIs() async throws {
         type("asked")
-        try await model.askToSave(now: .minutes(10))
-        try await model.storeOnLeavingTheApp(now: .minutes(10))
+        await model.askToSave(now: .minutes(10))
+        await model.storeOnLeavingTheApp(now: .minutes(10))
 
-        try await model.returnToForeground(now: .minutes(16))
+        await model.returnToForeground(now: .minutes(16))
 
         #expect(model.text == "asked")
         #expect(model.saveSheet == .up(title: ""))
@@ -404,17 +404,17 @@ struct WriteModelTests {
         try await storage.save(old)
         _ = try await model.open(id: old.id)
 
-        try await model.storeOnLeavingTheApp(now: .minutes(10_000))
+        await model.storeOnLeavingTheApp(now: .minutes(10_000))
 
-        try await model.returnToForeground(now: .minutes(10_001))
+        await model.returnToForeground(now: .minutes(10_001))
         #expect(model.text == "call the plumber")
     }
 
     @Test func aReturnWithoutLeavingKeepsTheNote() async throws {
         type("never left")
-        try await model.storeText(now: .minutes(1))
+        await model.storeText(now: .minutes(1))
 
-        try await model.returnToForeground(now: .minutes(100))
+        await model.returnToForeground(now: .minutes(100))
         #expect(model.text == "never left")
     }
 
@@ -427,6 +427,86 @@ struct WriteModelTests {
 
         model.returnFromView(showing: 1..<3)
         #expect(caret() == "First line of the note.\n".utf8.count, "a caret on a line view showed stays")
+    }
+
+    @Test func typedTextIsStoredOnceItIsDue() async throws {
+        type("typed")
+
+        await model.storeWhenDue()
+
+        #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0))?.text == "typed")
+    }
+
+    @Test func aStoreThatFailsSaysSoAndKeepsTheTextUntilOneWorks() async throws {
+        let failing = HeldStorage(storage)
+        let model = WriteModel(changes: ChangeQueue(storage: failing))
+        await failing.fail(.saves, with: .phoneIsFull)
+        model.text = "kept on screen"
+
+        await model.storeText(now: .minutes(1))
+        #expect(model.storing == .failing(.phoneIsFull))
+        #expect(model.text == "kept on screen")
+
+        await failing.recover()
+        await model.storeText(now: .minutes(2))
+        #expect(model.storing == .working)
+        #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0))?.text == "kept on screen")
+    }
+
+    @Test func nothingReplacesTextThatCouldNotBeStored() async throws {
+        let other = Note.sample("other", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
+        let edited = Note.sample("saved", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
+        try await storage.save(contentsOf: [other, edited])
+        let failing = HeldStorage(storage)
+        let model = WriteModel(changes: ChangeQueue(storage: failing))
+        _ = try await model.open(id: edited.id)
+        model.text = "saved, edited"
+        await failing.fail(.saves, with: .phoneIsFull)
+
+        #expect(await model.leave(now: .minutes(10)) == .textNotStored)
+        #expect(try await model.open(id: other.id) == .nothing)
+        await model.storeOnLeavingTheApp(now: .minutes(11))
+        await model.returnToForeground(now: .minutes(60))
+
+        #expect(model.text == "saved, edited")
+        await failing.recover()
+        await model.returnToForeground(now: .minutes(61))
+        #expect(try await storage.note(id: edited.id)?.text == "saved, edited")
+    }
+
+    @Test func aSaveThatFailsBringsTheSheetBackWithTheTypedTitle() async throws {
+        let failing = HeldStorage(storage)
+        let model = WriteModel(changes: ChangeQueue(storage: failing))
+        model.text = "to save"
+        await model.askToSave(now: .minutes(1))
+        model.answerSaveSheet(.save(title: "A title"))
+        await failing.fail(.saves, with: .phoneIsFull)
+
+        #expect(await model.leave(now: .minutes(2)) == .textNotStored)
+
+        #expect(model.text == "to save")
+        #expect(model.saveSheet == .up(title: "A title"))
+    }
+
+    @Test func theSaveSheetDoesNotRiseOverTextThatCouldNotBeStored() async {
+        let failing = HeldStorage(storage)
+        let model = WriteModel(changes: ChangeQueue(storage: failing))
+        await failing.fail(.saves, with: .phoneIsFull)
+        model.text = "never stored"
+
+        await model.askToSave(now: .minutes(1))
+
+        #expect(model.saveSheet == .down)
+        #expect(model.storing == .failing(.phoneIsFull))
+    }
+
+    @Test func readingTheRecentNoteAgainNeverReplacesTypedText() async throws {
+        try await storage.save(Note.sample("recent", modifiedAt: .minutes(9)))
+        type("typed since")
+
+        try await model.loadRecentUnsavedNote(now: .minutes(10))
+
+        #expect(model.text == "typed since")
     }
 
     private func type(_ text: String, caretAfter prefix: String? = nil) {

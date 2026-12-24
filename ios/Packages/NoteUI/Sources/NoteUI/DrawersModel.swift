@@ -38,7 +38,12 @@ final class DrawersModel {
 
     func restore(_ note: TrashedNoteSummary) async throws {
         restoredWhileTheSheetIsUp = .restored(note.summary.kind)
-        try await changes.run { try await $0.restoreFromTrash(id: note.id) }
+        do {
+            try await changes.run { try await $0.restoreFromTrash(id: note.id) }
+        } catch {
+            restoredWhileTheSheetIsUp = .nothing
+            throw error
+        }
     }
 
     func showRestoredBubble() {

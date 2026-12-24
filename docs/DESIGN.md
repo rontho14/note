@@ -155,6 +155,12 @@ The bar has no clear button and no cancel button. Deleting the text brings the l
 
 Tapping a result opens the note in Write with the caret at the match, a saved note too. Nothing is tinted there.
 
+### When something fails
+
+A dark notice sits under the screen, or above the keyboard when it is up, and pushes the text up instead of covering it. It is at least 52 points tall, with corners of 26, 26 points from the sides and 8 points above and below. It says what failed and why in the message type, such as `Not saved. This iPhone is full.`, with an underlined `Try again`. It stays until the work that failed succeeds, and VoiceOver reads it as it appears.
+
+When the notes can't be opened at all, a page of paper takes the place of every screen. It starts where write's text does, in view's type: what happened, `Nothing was deleted.` in the second color, then `Try again` and `Save a copy of the notes file`, both underlined in `accentText`. Neither this page nor the notice was on the canvas.
+
 ### Drawers
 
 Each row has a 36 point numeral column, the drawer name, and the count on the right, with 8 points of padding above and below. `Unsorted` comes first, is italic, and has no numeral. The other drawers are numbered i., ii., iii. and so on, in the user's order. A plus button sits under the list and adds a drawer.

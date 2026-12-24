@@ -63,13 +63,15 @@ final class NotesModel {
         }
         renaming = .down
         let title = Note.title(typed: typed)
-        try await changes.run { try await $0.rename(id: id, title: title) }
+        do {
+            try await changes.run { try await $0.rename(id: id, title: title) }
+        } catch {
+            renaming = .up(id: id, title: typed)
+            throw error
+        }
     }
 
-    func undo() async throws {
-        guard case .shown(let id) = trashed.showing else {
-            return
-        }
+    func undo(_ id: NoteID) async throws {
         trashed.clear()
         try await changes.run { try await $0.restoreFromTrash(id: id) }
     }

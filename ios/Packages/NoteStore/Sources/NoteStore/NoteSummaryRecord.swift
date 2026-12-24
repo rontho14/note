@@ -43,6 +43,7 @@ struct TrashedNoteSummaryRecord: FetchableRecord {
 
     init(row: Row) throws {
         summary = TrashedNoteSummary(
-            summary: try NoteSummaryRecord(row: row).summary, trashedAt: row[NoteRecord.Columns.trashedAt])
+            summary: try NoteSummaryRecord(row: row).summary,
+            trashedAt: try row.decode(forColumn: NoteRecord.Columns.trashedAt))
     }
 }
