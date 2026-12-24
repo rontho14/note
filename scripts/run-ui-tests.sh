@@ -6,6 +6,7 @@ derived_data="$2"
 devices="$3"
 only="${4:-}"
 workers="${5:-1}"
+part="${6:-1/1}"
 
 prefix="Note "
 
@@ -16,6 +17,12 @@ if [[ ! "$workers" =~ ^[1-9][0-9]*$ ]]; then
     echo "run-ui-tests: the worker count is $workers. Give a whole number of simulators per device, 1 or more." >&2
     exit 2
 fi
+if [[ ! "$part" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || ((BASH_REMATCH[1] > BASH_REMATCH[2])); then
+    echo "run-ui-tests: the part is $part. Give <part>/<parts>, such as 2/3." >&2
+    exit 2
+fi
+part_number="${BASH_REMATCH[1]}"
+part_count="${BASH_REMATCH[2]}"
 if [[ -n "$only" ]]; then
     workers=1
 fi
@@ -91,6 +98,12 @@ for device in "${!requested[@]}"; do
     done
 done
 
+scheme=(-project "$project" -scheme Note -derivedDataPath "$derived_data" -quiet)
+build_started=$SECONDS
+xcodebuild build-for-testing "${scheme[@]}" -destination "id=${udids[0]}"
+echo "run-ui-tests: the build took $((SECONDS - build_started))s"
+
+boot_started=$SECONDS
 booted_here=()
 for udid in "${udids[@]}"; do
     if [[ "$(simulator_state "$udid")" != Booted ]]; then
@@ -105,9 +118,12 @@ shut_down_what_was_off() {
     done
 }
 trap shut_down_what_was_off EXIT
+swift build --package-path ios/Packages/NoteStore --product NoteInvariants --quiet
+invariants="$(swift build --package-path ios/Packages/NoteStore --show-bin-path)/NoteInvariants"
 for udid in ${booted_here[@]+"${booted_here[@]}"}; do
     xcrun simctl bootstatus "$udid" >/dev/null
 done
+echo "run-ui-tests: building NoteInvariants while ${#booted_here[@]} simulators booted took $((SECONDS - boot_started))s"
 
 results="build/ui-tests"
 rm -rf "$results"
@@ -117,17 +133,14 @@ parts="$results/parts"
 state="$results/state"
 mkdir -p "$parts" "$state"
 
-scheme=(-project "$project" -scheme Note -derivedDataPath "$derived_data" -quiet)
-xcodebuild build-for-testing "${scheme[@]}" -destination "id=${udids[0]}"
-
-runs=()
-suites=()
+all_runs=()
+all_suites=()
 if [[ -n "$only" ]]; then
-    runs+=("$only")
+    all_runs+=("$only")
 else
     while read -r suite; do
-        runs+=("NoteE2ETests/$suite")
-        suites+=("NoteE2ETests/$suite")
+        all_runs+=("NoteE2ETests/$suite")
+        all_suites+=("NoteE2ETests/$suite")
     done < <(
         for file in ios/NoteE2ETests/*.swift; do
             sed -n -E 's/^.*class ([A-Za-z0-9_]+): XCTestCase.*$/\1/p' "$file" | while read -r suite; do
@@ -135,14 +148,25 @@ else
             done
         done | sort -rn | cut -d' ' -f2
     )
-    runs+=(rest)
+    all_runs+=(rest)
+fi
+
+runs=()
+for run in "${!all_runs[@]}"; do
+    if ((run % part_count == part_number - 1)); then
+        runs+=("${all_runs[$run]}")
+    fi
+done
+if ((${#runs[@]} == 0)); then
+    echo "run-ui-tests: part $part holds no tests, because there are only ${#all_runs[@]} runs to share" >&2
+    exit 2
 fi
 
 flags_of() {
     local suite
     flags=()
     if [[ "$1" == rest ]]; then
-        for suite in "${suites[@]}"; do
+        for suite in "${all_suites[@]}"; do
             flags+=("-skip-testing:$suite")
         done
     else
@@ -214,6 +238,9 @@ fi
 rm -rf "$parts" "$state"
 if ((failed)); then
     echo "run-ui-tests: tests failed. Their results are in $bundle" >&2
+    xcrun xcresulttool get test-results summary --path "$bundle" | jq -r '
+        .testFailures[] | "run-ui-tests: \(.testIdentifierString) failed: \(.failureText)"
+    ' >&2
     exit 1
 fi
 
@@ -251,8 +278,6 @@ rm -rf "$exported"
 echo "run-ui-tests: screenshots in $results"
 
 bundle_id="$(plutil -extract CFBundleIdentifier raw "$derived_data/Build/Products/DebugE2E-iphonesimulator/Note.app/Info.plist")"
-swift build --package-path ios/Packages/NoteStore --product NoteInvariants --quiet
-invariants="$(swift build --package-path ios/Packages/NoteStore --show-bin-path)/NoteInvariants"
 for slot in "${!ran[@]}"; do
     container="$(xcrun simctl get_app_container "${udids[$slot]}" "$bundle_id" data)"
     status=0

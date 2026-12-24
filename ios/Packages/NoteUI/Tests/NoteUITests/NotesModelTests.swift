@@ -36,11 +36,11 @@ struct NotesModelTests {
         write.text = "saved, edited"
 
         await held.hold(.saves)
-        let leaving = Task { try await write.leave(now: .minutes(10)) }
+        let leaving = Task { await write.leave(now: .minutes(10)) }
         await held.waitForAHeldCall()
         let deleting = Task { try await notes.moveToTrash(saved.id, now: .minutes(11)) }
         await held.release()
-        _ = try await leaving.value
+        _ = await leaving.value
         try await deleting.value
 
         let stored = try #require(try await storage.note(id: saved.id))
@@ -63,11 +63,11 @@ struct NotesModelTests {
         try await notes.startRenaming(saved.id)
 
         await held.hold(.saves)
-        let leaving = Task { try await write.leave(now: .minutes(10)) }
+        let leaving = Task { await write.leave(now: .minutes(10)) }
         await held.waitForAHeldCall()
         let renaming = Task { try await notes.finishRenaming(typed: "New") }
         await held.release()
-        _ = try await leaving.value
+        _ = await leaving.value
         try await renaming.value
 
         let stored = try #require(try await storage.note(id: saved.id))
@@ -111,11 +111,26 @@ struct NotesModelTests {
         try await storage.save(note)
         try await model.moveToTrash(note.id, now: .minutes(2))
 
-        try await model.undo()
+        try await model.undo(note.id)
 
         #expect(model.undoable == .hidden)
         let restored = try #require(try await storage.note(id: note.id))
         #expect(restored.trashState == .outside)
         #expect(restored.modifiedAt == .minutes(1))
+    }
+
+    @Test func aRenameThatFailsBringsTheSheetBackWithTheTypedTitle() async throws {
+        let storage = try NoteDatabase.openInMemory()
+        let failing = HeldStorage(storage)
+        let model = NotesModel(changes: ChangeQueue(storage: failing))
+        let note = Note.sample("text", title: "Old", saveState: .saved(at: .minutes(1)))
+        try await storage.save(note)
+        try await model.startRenaming(note.id)
+        await failing.fail(.listChanges, with: .phoneIsFull)
+
+        await #expect(throws: NoteStorageError.phoneIsFull) { try await model.finishRenaming(typed: "New") }
+
+        #expect(model.renameSheet == .up(title: "New"))
+        #expect(try await storage.note(id: note.id)?.title == "Old")
     }
 }

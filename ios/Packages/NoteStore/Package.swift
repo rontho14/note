@@ -30,7 +30,7 @@ let package = Package(
         ),
         .target(
             name: "NoteStoreTesting",
-            dependencies: ["NoteStore", .product(name: "GRDB", package: "GRDB.swift")],
+            dependencies: ["NoteStore", "NoteCore", .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: strictSettings
         ),
         .executableTarget(

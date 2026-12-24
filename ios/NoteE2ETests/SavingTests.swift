@@ -1,6 +1,7 @@
-import NoteCore
 import NoteUI
 import XCTest
+
+@testable import NoteCore
 
 nonisolated final class SavingTests: XCTestCase {
     private let storeWait = Autosave.delay / .seconds(1) + 1

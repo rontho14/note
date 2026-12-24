@@ -13,12 +13,13 @@ What we protect is note text, titles, drawer names and search queries. Dates, co
 | Place | What it holds | What protects it |
 |---|---|---|
 | The database and its write-ahead log, at `NoteDatabase.defaultLocation` | Everything, and the search index with its list of every word | The app's sandbox and iOS file protection |
-| The copy `PreMigrationCopy` makes before a migration | Everything, as it was at that update | The same |
+| The copy `PreMigrationCopies` makes before a migration | Everything, as it was at that update, until a note in it is deleted for good | The same |
 | Device backups | The database and the copy | iCloud: Apple holds the key, unless Advanced Data Protection is on. A computer: a password, if the person chose encrypted backups |
 | The picture iOS takes for the app switcher | Whatever was on screen | iOS |
 | The clipboard | What the person copied | Nothing. Other apps can ask to read it, and Universal Clipboard can carry it to the person's other devices |
 | Apple's Writing Tools, when the person uses them on a note | The text they selected | Apple Intelligence works on the phone or on Apple's servers, under Apple's privacy terms |
 | Another app the person opened from a note | The link, number, date or address they tapped | That app |
+| The database files, when the app can't open them and the person shares a copy | Everything | Nothing from us. They are where the person sent them |
 | Exported files, once export exists | The notes the person picked | Nothing from us. They are plain files wherever the person put them |
 
 Logs and crash reports aren't in the table because no note may ever reach them.
@@ -42,7 +43,7 @@ Three things are out of scope. An iPhone that is already compromised can read an
 1. **No code that makes a network request.** That includes the indirect ways: a web view, a remote image, a link preview, a geocoder, a file read from a web address. A link is handed to iOS, and only on a tap. Changing this takes a new ADR that replaces [ADR 0001](adr/0001-local-only-app-with-no-backend.md).
 2. **Content goes out only on an action whose purpose is to send it.** Tapping an address sends that address to Maps, and exporting writes the notes that were picked. Nothing is sent early, in the background, or along with something else. Spotlight, widgets and Siri would each put content outside the app, so each needs its own decision.
 3. **Text from outside is data.** Pasted text, imported files and theme files may be huge, broken or hostile. Bind every value in SQL, and quote every word given to the search index. An import checks a file before it stores anything, stores all of it or none of it, and uses no path or name from inside the file to decide where to write. A theme file can set colors, fonts and a background, and can't name a web address.
-4. **No content in a log or a crash message.** `NoteTelemetry` takes no free-form text. An error that stops the app is reported as a code, never as the error's own description, because a library decides what goes into that.
+4. **No content in a log or a crash message.** `NoteTelemetry` takes no free-form text. An error is shown or logged as a code, never as its own description, because a library decides what goes into that.
 5. **Deleted means gone.** Until the 30 days are up, a deleted note can come back. An erased draft was never saved and skips the trash. Once the app has purged a note, which it does when it is next opened, no file it keeps may hold the text: not the search index, not free space in the database, not the write-ahead log, not an old copy. Backups made earlier are out of our reach.
 6. **Files with content stay in the database's folder.** Not in `tmp`, not in `Library/Caches`, not in user defaults. A file that has to be made for an export goes as soon as the export ends.
 7. **Ask iOS for nothing.** The app needs no permission today. Not contacts, location, photos or notifications. A feature that needs one says why in an ADR and still works when the person refuses.
@@ -54,14 +55,11 @@ Three things are out of scope. An iPhone that is already compromised can read an
 
 I found these by reading the code on 2026-12-24. Each one breaks a rule above. Delete the line when it is fixed.
 
-- **A note can end up in a crash message (rule 4).** `stoppingTheAppOnFailure` prints the error's description. When GRDB can't decode a stored row, that description holds the whole row, text included. It takes a damaged date or id, so it is rare, but the fix is small: report a code, as opening the database already does.
-- **A purged note leaves traces (rule 5).** SQLite normally leaves deleted text in the file until something overwrites it, and the search index keeps old entries until it merges them. The app sets neither SQLite's `secure_delete` nor the index's `secure-delete`. Setting both isn't enough, because the write-ahead log keeps old text until it is truncated. I haven't checked what Apple's build of SQLite does by default.
-- **The copy from before a migration outlives the trash (rule 5).** It stays until the next migration replaces it, so it can hold a note purged months ago.
 - **Only review enforces rule 1.** [ADR 0005](adr/0005-app-structure-and-enforced-boundaries.md#checks) lists a check for networking code as a candidate. The app's main promise deserves one.
 - **A link can start another app.** `DetectedItem` keeps whatever address iOS detects, so a tap may open something other than a web page. View should open only the kinds of link it means to, from a list.
 - **Search may write notes to temporary files (rule 6).** SQLite sorts every match with its text, and a sort too big for memory can spill to disk. I haven't checked whether it does on an iPhone. The fix for [slow search](PERFORMANCE.md#not-true-yet) removes the question.
 - **Nobody has decided about Writing Tools.** The write screen offers whatever iOS puts there. It acts only when the person asks, but it can send text to Apple, and the vision says no AI.
-- **CI installs whatever is newest.** The workflow uses its checkout action by a tag that can move, takes XcodeGen and Periphery at their latest versions, and doesn't limit its own token. The Mac that builds the app gets both tools from Homebrew the same way. Pin them before the app is sold.
+- **CI installs whatever is newest.** The workflow uses its actions by tags that can move, takes XcodeGen and Periphery at their latest versions, and doesn't limit its own token. The Mac that builds the app gets both tools from Homebrew the same way. Pin them before the app is sold.
 
 ## Sources
 

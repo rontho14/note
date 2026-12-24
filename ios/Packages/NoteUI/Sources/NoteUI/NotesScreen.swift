@@ -9,6 +9,7 @@ struct NotesScreen: View {
     let onOpenResult: (SearchResult) -> Void
 
     @FocusState private var searching: Bool
+    @Environment(StoreTrouble.self) private var trouble
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,16 +23,16 @@ struct NotesScreen: View {
         }
         .ignoresSafeArea(.container, edges: .top)
         .overlay(alignment: .bottom) {
-            if case .shown = model.undoable {
+            if case .shown(let trashed) = model.undoable {
                 UndoPill(
-                    onUndo: { startNotesChange { try await model.undo() } },
+                    onUndo: { trouble.startTap(.changing) { try await model.undo(trashed) } },
                     onReadStart: model.holdUndo, onReadEnd: model.releaseUndo)
             }
         }
         .animation(.easeOut, value: model.undoable)
         .onChange(of: search.typed) {
             model.dismissUndo()
-            startNotesChange { try await search.readResults() }
+            trouble.startUpkeep(.search) { try await search.readResults() }
         }
         .onChange(of: place) { _, place in
             if place == .away {
@@ -42,7 +43,7 @@ struct NotesScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.notes)
-        .task { await stoppingTheAppOnFailure { try await model.follow() } }
+        .task { await trouble.runUpkeep(.list) { try await model.follow() } }
     }
 
     @ViewBuilder private func listArea(now: Date) -> some View {
@@ -75,11 +76,11 @@ struct NotesScreen: View {
                         }
                         .contextMenu {
                             Button("Rename", systemImage: "pencil") {
-                                startNotesChange { try await model.startRenaming(summary.id) }
+                                trouble.startTap(.opening) { try await model.startRenaming(summary.id) }
                             }
                             .accessibilityIdentifier(AccessibilityID.notesRename)
                             Button("Delete", systemImage: "trash") {
-                                startNotesChange { try await model.moveToTrash(summary.id, now: .now) }
+                                trouble.startTap(.changing) { try await model.moveToTrash(summary.id, now: .now) }
                             }
                             .accessibilityIdentifier(AccessibilityID.notesDelete)
                         }

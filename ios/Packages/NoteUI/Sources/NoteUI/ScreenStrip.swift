@@ -21,6 +21,7 @@ public struct ScreenStrip: View {
     @State private var notesModel: NotesModel
     @State private var drawersModel: DrawersModel
     @State private var searchModel: SearchModel
+    @State private var trouble = StoreTrouble()
     @State private var position: Position? = .write
     @State private var restingPosition: Position = .write
 
@@ -68,6 +69,23 @@ public struct ScreenStrip: View {
         .background(Palette.paper)
         .overlay { saveSheet }
         .overlay { renameSheet }
+        .storeNotice(notice, onRespond: respond)
+        .environment(trouble)
+    }
+
+    private var notice: Showing<StoreNotice> {
+        switch writeModel.storing {
+        case .failing(let error): .shown(StoreNotice(failed: .saving, error: error))
+        case .working: trouble.notice
+        }
+    }
+
+    private func respond(to notice: StoreNotice) {
+        if notice.failed == .saving {
+            Task { await writeModel.storeText(now: .now) }
+        } else {
+            trouble.respond(to: notice)
+        }
     }
 
     @ViewBuilder private func screen(_ position: Position) -> some View {
@@ -81,7 +99,7 @@ public struct ScreenStrip: View {
         case .write:
             WriteScreen(
                 model: writeModel, place: place(of: .write), onKeyboardUp: onKeyboardUp,
-                onLeftOnSaved: notesModel.showSaved)
+                onLeft: finishLeavingWrite)
         case .view:
             ViewScreen(model: writeModel, place: place(of: .view))
         }
@@ -100,7 +118,7 @@ public struct ScreenStrip: View {
         if case .up(let stored) = notesModel.renameSheet {
             TitleSheet(
                 title: stored, purpose: .rename,
-                onSave: { title in startNotesChange { try await notesModel.finishRenaming(typed: title) } },
+                onSave: { title in trouble.startTap(.changing) { try await notesModel.finishRenaming(typed: title) } },
                 onDismiss: notesModel.stopRenaming)
         }
     }
@@ -110,10 +128,18 @@ public struct ScreenStrip: View {
         move(to: .notes)
     }
 
+    private func finishLeavingWrite(_ left: LeftOn) {
+        switch left {
+        case .savedNote(let id): notesModel.showSaved(id)
+        case .nothingToShow: break
+        case .textNotStored: move(to: .write)
+        }
+    }
+
     private func swipeTowardNotes() {
         switch writeModel.leaving {
         case .held:
-            startNotesChange { try await writeModel.askToSave(now: .now) }
+            Task { await writeModel.askToSave(now: .now) }
         case .free:
             move(to: .notes)
         }
@@ -156,7 +182,7 @@ public struct ScreenStrip: View {
     }
 
     private func openResult(_ result: SearchResult) {
-        startNotesChange {
+        trouble.startTap(.opening) {
             switch try await writeModel.open(id: result.id, caretAt: result.line.caret) {
             case .savedNote, .draft:
                 move(to: .write)
@@ -167,7 +193,7 @@ public struct ScreenStrip: View {
     }
 
     private func open(_ id: NoteID) {
-        startNotesChange {
+        trouble.startTap(.opening) {
             switch try await writeModel.open(id: id) {
             case .savedNote:
                 await writeModel.buildPage()

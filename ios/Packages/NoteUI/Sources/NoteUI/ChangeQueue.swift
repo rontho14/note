@@ -8,15 +8,21 @@ final class ChangeQueue {
         self.storage = storage
     }
 
-    func run<Result: Sendable>(_ change: @escaping (any NoteStorage) async throws -> Result) async throws -> Result {
+    func run<Value: Sendable, Failure: Error>(
+        _ change: @escaping (any NoteStorage) async throws(Failure) -> Value
+    ) async throws(Failure) -> Value {
         let previous = last
         let storage = storage
-        let next = Task {
+        let next = Task { () async -> Result<Value, Failure> in
             await previous.value
-            return try await change(storage)
+            do throws(Failure) {
+                return .success(try await change(storage))
+            } catch {
+                return .failure(error)
+            }
         }
-        last = Task { _ = await next.result }
-        return try await next.value
+        last = Task { _ = await next.value }
+        return try await next.value.get()
     }
 
     func noteSummaries() -> any AsyncSequence<[NoteSummary], any Error> {

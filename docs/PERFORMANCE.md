@@ -45,10 +45,10 @@ Launch has to stay flat as notes pile up. So the keyboard waits for one thing, t
 
 ## When something fails
 
-Phones run out of space and batteries die mid-sentence. This is the target. Today a failed load, save or open stops the app, as [ADR 0005](adr/0005-app-structure-and-enforced-boundaries.md#settled-details) settles, and that stands until the app has a way to show a failure. In order of importance:
+Phones run out of space and batteries die mid-sentence. This is the target. [ADR 0005](adr/0005-app-structure-and-enforced-boundaries.md#settled-details) says how the app shows a failure. In order of importance:
 
 1. **A stored note is never damaged.** Every change is one transaction, so it happens completely or not at all. A migration that fails leaves the notes as they were.
-2. **A crash costs seconds of typing, never a note.** `Autosave.delay` sets how many seconds. Leaving the app or the screen stores at once, though iOS can still kill the app before that finishes.
+2. **A crash costs seconds of typing, never a note.** `Autosave.longestDelay` sets how many seconds. Leaving the app or the screen stores at once, though iOS can still kill the app before that finishes.
 3. **When the app can't store, it says so.** The text stays on screen, where the person can copy it out. The app never pretends that a save worked.
 4. **When the database won't open, the app leaves it alone.** It never deletes it, replaces it or starts an empty one over it. The person can still get the file out.
 5. **What can be rebuilt never blocks what can't.** The search index changes in the same transaction as the note, so a broken index stops saves too. The notes hold everything needed to rebuild it, so the app rebuilds it and tries the save again.
@@ -73,9 +73,9 @@ Speed:
 
 Failure:
 
-- **Autosave waits for a pause.** Someone who types without stopping for `Autosave.delay` has nothing stored until they do, so a crash can cost more than seconds.
-- **Any failed load or save stops the app.** With the phone full, the person loses what they typed since the last save and is never told why. A broken search index stops the app the same way.
-- **A database that won't open locks the person out.** The app crashes on every launch, and there is no way to get the file out. A full phone does the same when an update is waiting, because the copy before the migration has no room.
+- **A broken search index stops saves.** The person sees that a save failed and keeps the text on screen, but the app doesn't rebuild the index and try again.
+- **One damaged note hides the whole list.** The list reads all its rows or none, so a row that can't be read leaves the screen empty under a notice.
+- **A full phone keeps the person on write.** Text that can't be stored stays on screen, and until it is stored no other note opens.
 - **A dead battery can undo the latest saves.** GRDB's database pool uses SQLite's `synchronous = NORMAL`, which survives an app crash but can roll back the changes since its last sync when the phone itself goes down. The database stays intact.
 
 ## Measuring

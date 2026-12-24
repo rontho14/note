@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct FadingValueTests {
-    private let duration = Duration.milliseconds(200)
+    private let duration = Duration.seconds(1)
 
     @Test func aValueShowsForItsDurationThenClears() async throws {
         let fading = FadingValue<Int>(lasting: duration)

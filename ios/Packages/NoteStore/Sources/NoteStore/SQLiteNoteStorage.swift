@@ -4,16 +4,18 @@ public import NoteCore
 
 public struct SQLiteNoteStorage: NoteStorage {
     private let writer: any DatabaseWriter
+    private let copies: PreMigrationCopies
 
-    init(writer: any DatabaseWriter) {
+    init(writer: any DatabaseWriter, copies: PreMigrationCopies) {
         self.writer = writer
+        self.copies = copies
     }
 
     public func save(contentsOf notes: [Note]) async throws {
         guard !notes.contains(where: \.isEmpty) else {
             throw NoteStorageError.emptyNote
         }
-        try await writer.write { db in
+        try await write { db in
             for note in notes {
                 try db.execute(
                     literal: """
@@ -31,13 +33,13 @@ public struct SQLiteNoteStorage: NoteStorage {
     }
 
     public func note(id: NoteID) async throws -> Note? {
-        try await writer.read { db in
+        try await read { db in
             try NoteRecord.fetchOne(db, key: id.rawValue)?.note
         }
     }
 
     public func mostRecentUnsavedNote(modifiedAfter cutoff: Date) async throws -> Note? {
-        try await writer.read { db in
+        try await read { db in
             try NoteRecord
                 .filter(NoteRecord.Columns.modifiedAt > cutoff)
                 .filter(NoteRecord.isOutsideTheTrash && NoteRecord.hasUnsavedEdits)
@@ -48,7 +50,7 @@ public struct SQLiteNoteStorage: NoteStorage {
     }
 
     public func search(_ typed: String) async throws -> SearchOutcome {
-        try await writer.read { db in
+        try await read { db in
             let words = try db.makeTokenizer(NoteRecord.searchTokenizer).tokenize(query: typed)
                 .filter { !$0.flags.contains(.colocated) }.map(\.token)
             guard !words.isEmpty else {
@@ -104,9 +106,7 @@ public struct SQLiteNoteStorage: NoteStorage {
     }
 
     public func deletePermanently(id: NoteID) async throws {
-        try await writer.write { db in
-            _ = try NoteRecord.deleteOne(db, key: id.rawValue)
-        }
+        try await deletePermanently(NoteRecord.filter(key: id.rawValue))
     }
 
     public func moveToTrash(id: NoteID, now: Date) async throws {
@@ -118,9 +118,7 @@ public struct SQLiteNoteStorage: NoteStorage {
     }
 
     public func noteSummaries() -> any AsyncSequence<[NoteSummary], any Error> {
-        ValueObservation
-            .tracking { db in try NoteSummaryRecord.newestFirst.fetchAll(db).map(\.summary) }
-            .values(in: writer)
+        following { db in try NoteSummaryRecord.newestFirst.fetchAll(db).map(\.summary) }
     }
 
     public func rename(id: NoteID, title: String?) async throws {
@@ -128,30 +126,56 @@ public struct SQLiteNoteStorage: NoteStorage {
     }
 
     public func trashSummaries() -> any AsyncSequence<[TrashedNoteSummary], any Error> {
-        ValueObservation
-            .tracking { db in try TrashedNoteSummaryRecord.mostRecentlyTrashedFirst.fetchAll(db).map(\.summary) }
-            .values(in: writer)
+        following { db in try TrashedNoteSummaryRecord.mostRecentlyTrashedFirst.fetchAll(db).map(\.summary) }
     }
 
     public func purgeTrash(trashedBefore cutoff: Date) async throws {
-        try await writer.write { db in
-            _ = try NoteRecord.filter(NoteRecord.Columns.trashedAt < cutoff).deleteAll(db)
-        }
+        try await deletePermanently(NoteRecord.filter(NoteRecord.Columns.trashedAt < cutoff))
+        try await emptyWriteAheadLog()
     }
 
     public func savedNoteCounts() -> any AsyncSequence<Int, any Error> {
-        ValueObservation
-            .tracking { db in
-                try NoteRecord.filter(!NoteRecord.isDraft && NoteRecord.isOutsideTheTrash).fetchCount(db)
-            }
-            .values(in: writer)
+        following { db in try NoteRecord.filter(!NoteRecord.isDraft && NoteRecord.isOutsideTheTrash).fetchCount(db) }
     }
 
     private func update(
         _ id: NoteID, _ column: Column, to value: (some DatabaseValueConvertible & Sendable)?
     ) async throws {
-        try await writer.write { db in
+        try await write { db in
             _ = try NoteRecord.filter(key: id.rawValue).updateAll(db, column.set(to: value))
         }
+    }
+
+    private func deletePermanently(_ doomed: QueryInterfaceRequest<NoteRecord>) async throws {
+        try await write { db in
+            guard let oldest = try doomed.select(min(NoteRecord.Columns.createdAt), as: Date.self).fetchOne(db) else {
+                return
+            }
+            try copies.removeAny(madeAfter: oldest)
+            try doomed.deleteAll(db)
+            try db.execute(literal: NoteRecord.mergeSearchIndex)
+        }
+    }
+
+    private func emptyWriteAheadLog() async throws {
+        try await NoteDatabase.reportingFailuresAsync {
+            _ = try await writer.barrierWriteWithoutTransaction { try $0.checkpoint(.truncate) }
+        }
+    }
+
+    private func read<Value: Sendable>(_ value: @escaping @Sendable (Database) throws -> Value) async throws -> Value {
+        try await NoteDatabase.reportingFailuresAsync { try await writer.read(value) }
+    }
+
+    private func write(_ change: @escaping @Sendable (Database) throws -> Void) async throws {
+        try await NoteDatabase.reportingFailuresAsync { try await writer.write(change) }
+    }
+
+    private func following<Value: Sendable>(
+        _ value: @escaping @Sendable (Database) throws -> Value
+    ) -> any AsyncSequence<Value, any Error> {
+        ValueObservation
+            .tracking { db in try NoteDatabase.reportingFailures { try value(db) } }
+            .values(in: writer)
     }
 }

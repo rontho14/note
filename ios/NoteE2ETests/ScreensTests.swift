@@ -1,6 +1,7 @@
-import NoteCore
 import NoteUI
 import XCTest
+
+@testable import NoteCore
 
 nonisolated final class ScreensTests: XCTestCase {
     @MainActor func testOneSwipeMovesOneScreenAndTheStripStopsAtItsEnds() {

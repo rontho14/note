@@ -1,4 +1,3 @@
-import NoteStore
 import NoteTelemetry
 import NoteUI
 import SwiftUI
@@ -6,24 +5,16 @@ import SwiftUI
 @main
 struct NoteApp: App {
     private let launch = LaunchMeasurement.begin()
-    private let storage: SQLiteNoteStorage
-
-    init() {
-        do throws(NoteDatabaseError) {
-            let location = try NoteDatabase.defaultLocation(fileManager: .default)
-            #if E2E
-                storage = try E2EHooks.openStorage(at: location)
-            #else
-                storage = try NoteDatabase.openOnDisk(at: location)
-            #endif
-        } catch {
-            fatalError(error.description)
-        }
-    }
+    @State private var opening = StoreOpening.attempt()
 
     var body: some Scene {
         WindowGroup {
-            ScreenStrip(storage: storage, onKeyboardUp: { launch.recordLaunched() })
+            switch opening {
+            case .opened(let storage):
+                ScreenStrip(storage: storage, onKeyboardUp: { launch.recordLaunched() })
+            case .failed(let error, let files):
+                UnopenedScreen(error: error, files: files, onTryAgain: { opening = .attempt() })
+            }
         }
     }
 }

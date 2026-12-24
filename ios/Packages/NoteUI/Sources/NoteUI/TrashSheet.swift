@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TrashSheet: View {
     let model: DrawersModel
+    @Environment(StoreTrouble.self) private var trouble
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -23,6 +24,7 @@ struct TrashSheet: View {
         .padding(.horizontal, ListLayout.side)
         .padding(.top, Layout.top)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .storeNotice(trouble.notice, onRespond: trouble.respond)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.trash)
         .presentationDetents([.medium, .large])
@@ -55,7 +57,7 @@ struct TrashSheet: View {
                     .foregroundStyle(Palette.second)
                     .frame(height: NoteLinesLayout.main)
                 Button {
-                    startNotesChange { try await model.restore(note) }
+                    trouble.startTap(.changing) { try await model.restore(note) }
                 } label: {
                     Text("Restore")
                         .font(Typeface.preview)
