@@ -6,6 +6,7 @@ derived_data="$2"
 devices="$3"
 only="${4:-}"
 workers="${5:-1}"
+part="${6:-1/1}"
 
 prefix="Note "
 
@@ -16,6 +17,12 @@ if [[ ! "$workers" =~ ^[1-9][0-9]*$ ]]; then
     echo "run-ui-tests: the worker count is $workers. Give a whole number of simulators per device, 1 or more." >&2
     exit 2
 fi
+if [[ ! "$part" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || ((BASH_REMATCH[1] > BASH_REMATCH[2])); then
+    echo "run-ui-tests: the part is $part. Give <part>/<parts>, such as 2/3." >&2
+    exit 2
+fi
+part_number="${BASH_REMATCH[1]}"
+part_count="${BASH_REMATCH[2]}"
 if [[ -n "$only" ]]; then
     workers=1
 fi
@@ -138,6 +145,18 @@ else
     runs+=(rest)
 fi
 
+runs_in_part=()
+for run in "${!runs[@]}"; do
+    if ((run % part_count == part_number - 1)); then
+        runs_in_part+=("${runs[$run]}")
+    fi
+done
+if ((${#runs_in_part[@]} == 0)); then
+    echo "run-ui-tests: part $part holds no tests, because there are only ${#runs[@]} runs to share" >&2
+    exit 2
+fi
+runs=("${runs_in_part[@]}")
+
 flags_of() {
     local suite
     flags=()
@@ -213,6 +232,9 @@ else
 fi
 rm -rf "$parts" "$state"
 if ((failed)); then
+    xcrun xcresulttool get test-results summary --path "$bundle" | jq -r '
+        .testFailures[] | "run-ui-tests: \(.testIdentifierString) failed: \(.failureText)"
+    ' >&2
     echo "run-ui-tests: tests failed. Their results are in $bundle" >&2
     exit 1
 fi
