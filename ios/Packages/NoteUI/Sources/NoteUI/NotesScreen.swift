@@ -25,14 +25,14 @@ struct NotesScreen: View {
         .overlay(alignment: .bottom) {
             if case .shown(let trashed) = model.undoable {
                 UndoPill(
-                    onUndo: { trouble.start(.change) { try await model.undo(trashed) } },
+                    onUndo: { trouble.startTap(.changing) { try await model.undo(trashed) } },
                     onReadStart: model.holdUndo, onReadEnd: model.releaseUndo)
             }
         }
         .animation(.easeOut, value: model.undoable)
         .onChange(of: search.typed) {
             model.dismissUndo()
-            trouble.start(.search) { try await search.readResults() }
+            trouble.startUpkeep(.search) { try await search.readResults() }
         }
         .onChange(of: place) { _, place in
             if place == .away {
@@ -43,7 +43,7 @@ struct NotesScreen: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.notes)
-        .task { await trouble.run(.list) { try await model.follow() } }
+        .task { await trouble.runUpkeep(.list) { try await model.follow() } }
     }
 
     @ViewBuilder private func listArea(now: Date) -> some View {
@@ -76,11 +76,11 @@ struct NotesScreen: View {
                         }
                         .contextMenu {
                             Button("Rename", systemImage: "pencil") {
-                                trouble.start(.open) { try await model.startRenaming(summary.id) }
+                                trouble.startTap(.opening) { try await model.startRenaming(summary.id) }
                             }
                             .accessibilityIdentifier(AccessibilityID.notesRename)
                             Button("Delete", systemImage: "trash") {
-                                trouble.start(.change) { try await model.moveToTrash(summary.id, now: .now) }
+                                trouble.startTap(.changing) { try await model.moveToTrash(summary.id, now: .now) }
                             }
                             .accessibilityIdentifier(AccessibilityID.notesDelete)
                         }

@@ -35,7 +35,7 @@ public enum AccessibilityID {
     public static let rename = SheetID("rename")
     public static let notice = "notice"
     public static let noticeText = "notice.text"
-    public static let noticeRetry = "notice.retry"
+    public static let noticeAction = "notice.action"
     public static let unopened = "unopened"
     public static let unopenedText = "unopened.text"
     public static let unopenedRetry = "unopened.retry"

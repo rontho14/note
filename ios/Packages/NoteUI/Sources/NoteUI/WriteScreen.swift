@@ -34,7 +34,7 @@ struct WriteScreen: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(AccessibilityID.write)
             .task {
-                await trouble.run(.reopen) { try await model.loadRecentUnsavedNote(now: .now) }
+                await trouble.runUpkeep(.reopen) { try await model.loadRecentUnsavedNote(now: .now) }
                 isEditing = place == .resting
             }
             .task(id: model.text) { await model.storeWhenDue() }

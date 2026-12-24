@@ -53,10 +53,8 @@ final class WriteModel {
     func loadRecentUnsavedNote(now: Date) async throws {
         try await showIfFound(
             { storage in
-                guard self.content == .blank else {
-                    return nil
-                }
-                return try await storage.mostRecentUnsavedNote(modifiedAfter: Reopening.cutoff(now: now))
+                let recent = try await storage.mostRecentUnsavedNote(modifiedAfter: Reopening.cutoff(now: now))
+                return self.content == .blank ? recent : nil
             },
             caretAt: \.cursorIndex, saying: { _ in }, orNone: ())
     }
@@ -102,7 +100,7 @@ final class WriteModel {
             if case .failing = self.storing {
                 await self.writeText(now: now, to: storage)
             }
-            guard self.storing == .working, self.sheet == .hidden, case .stored = self.stored,
+            guard self.nothingWaitsToBeStored, self.sheet == .hidden, case .stored = self.stored,
                 case .leftAt(let left) = self.away,
                 !Reopening.keeps(leftAt: left, now: now)
             else {
@@ -166,7 +164,7 @@ final class WriteModel {
             }
             await self.apply(change, to: storage)
             guard self.storing == .working else {
-                self.sheet = self.sheet.askingAgain
+                self.askAgainIfAnswered()
                 return .textNotStored
             }
             let left: LeftOn =
@@ -184,7 +182,7 @@ final class WriteModel {
         orNone none: Shown
     ) async throws -> Shown {
         try await changes.run { storage in
-            guard self.storing == .working, let note = try await fetch(storage) else {
+            guard let note = try await fetch(storage), self.nothingWaitsToBeStored else {
                 return none
             }
             self.show(note, caretAt: caret(note))
@@ -195,13 +193,29 @@ final class WriteModel {
     private func show(_ note: Note, caretAt caret: String.Index) {
         stored = .stored(note)
         text = note.text
+        autosave.startedStoring()
         selection = TextSelection(insertionPoint: caret)
     }
 
     private func showBlank() {
         stored = .notYet
         text = ""
+        autosave.startedStoring()
         selection = nil
+    }
+
+    private var nothingWaitsToBeStored: Bool {
+        storing == .working && (content == .blank || autosave.due == .nothing)
+    }
+
+    private func askAgainIfAnswered() {
+        guard case .answered(let answer) = sheet, case .stored(let stored) = stored else {
+            return
+        }
+        switch answer {
+        case .save(let title): sheet = .asking(title: title)
+        case .delete: sheet = .asking(title: stored.titleInTheField)
+        }
     }
 
     private func writeText(now: Date, to storage: any NoteStorage) async {
@@ -270,10 +284,6 @@ private enum SaveSheetState: Equatable {
 
     var outcome: SaveSheetOutcome {
         if case .answered(let answer) = self { .answered(answer) } else { .unanswered }
-    }
-
-    var askingAgain: SaveSheetState {
-        if case .answered(.save(let title)) = self { .asking(title: title) } else { .hidden }
     }
 }
 

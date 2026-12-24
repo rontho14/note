@@ -3,37 +3,61 @@ import Observation
 
 @Observable
 final class StoreTrouble {
-    private var failures: [StoreWork: Failure] = [:]
+    private var failedTap = Showing<StoreNotice>.hidden
+    private var failedUpkeep: [StoreUpkeep: Failure] = [:]
 
     var notice: Showing<StoreNotice> {
-        for work in StoreWork.allCases {
-            if let failure = failures[work] {
-                return .shown(StoreNotice(failed: work.kind, error: failure.error))
+        if case .shown = failedTap {
+            return failedTap
+        }
+        for upkeep in StoreUpkeep.allCases {
+            if let failure = failedUpkeep[upkeep] {
+                return .shown(StoreNotice(failed: upkeep.failed, error: failure.error))
             }
         }
         return .hidden
     }
 
-    func start(_ work: StoreWork, _ body: @escaping () async throws -> Void) {
-        Task { await run(work, body) }
+    func startTap(_ failed: StoreNotice.Failed, _ body: @escaping () async throws -> Void) {
+        Task { await runTap(failed, body) }
     }
 
-    func run(_ work: StoreWork, _ body: @escaping () async throws -> Void) async {
+    func runTap(_ failed: StoreNotice.Failed, _ body: () async throws -> Void) async {
+        failedTap = .hidden
         do {
             try await body()
-            if failures.keys.contains(work) {
-                failures.removeValue(forKey: work)
-            }
         } catch {
-            failures[work] = Failure(error: NoteStorageError(error), body: body)
+            failedTap = .shown(StoreNotice(failed: failed, error: NoteStorageError(error)))
         }
     }
 
-    func tryAgain() {
-        let failed = failures
-        failures = [:]
-        for (work, failure) in failed {
-            start(work, failure.body)
+    func startUpkeep(_ upkeep: StoreUpkeep, _ body: @escaping () async throws -> Void) {
+        Task { await runUpkeep(upkeep, body) }
+    }
+
+    func runUpkeep(_ upkeep: StoreUpkeep, _ body: @escaping () async throws -> Void) async {
+        do {
+            try await body()
+            if failedUpkeep.keys.contains(upkeep) {
+                failedUpkeep.removeValue(forKey: upkeep)
+            }
+        } catch {
+            failedUpkeep[upkeep] = Failure(error: NoteStorageError(error), body: body)
+        }
+    }
+
+    func respond(to notice: StoreNotice) {
+        switch notice.remedy {
+        case .dismiss: failedTap = .hidden
+        case .tryAgain: tryUpkeepAgain()
+        }
+    }
+
+    private func tryUpkeepAgain() {
+        let failed = failedUpkeep
+        failedUpkeep = [:]
+        for (upkeep, failure) in failed {
+            startUpkeep(upkeep, failure.body)
         }
     }
 
@@ -43,30 +67,41 @@ final class StoreTrouble {
     }
 }
 
-enum StoreWork: CaseIterable {
-    case change, open, reopen, list, count, trash, search, purge
+enum StoreUpkeep: CaseIterable {
+    case reopen, list, count, trash, search, purge
 
-    fileprivate var kind: StoreNotice.Kind {
+    fileprivate var failed: StoreNotice.Failed {
         switch self {
-        case .change: .changing
-        case .open, .reopen, .list, .count, .trash, .search: .reading
+        case .reopen, .list, .count, .trash, .search: .reading
         case .purge: .purging
         }
     }
 }
 
 struct StoreNotice: Equatable {
-    enum Kind {
-        case saving, changing, reading, purging
+    enum Failed {
+        case saving, changing, opening, reading, purging
     }
 
-    let failed: Kind
+    enum Remedy {
+        case tryAgain, dismiss
+    }
+
+    let failed: Failed
     let error: NoteStorageError
+
+    var remedy: Remedy {
+        switch failed {
+        case .saving, .reading, .purging: .tryAgain
+        case .changing, .opening: .dismiss
+        }
+    }
 
     var text: String {
         switch failed {
         case .saving: "Not saved. \(error.reason)"
         case .changing: "Nothing changed. \(error.reason)"
+        case .opening: "Can't open the note. \(error.reason)"
         case .reading: "Can't read the notes. \(error.reason)"
         case .purging: "Can't empty the old trash. \(error.reason)"
         }

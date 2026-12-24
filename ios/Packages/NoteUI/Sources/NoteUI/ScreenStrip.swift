@@ -69,7 +69,7 @@ public struct ScreenStrip: View {
         .background(Palette.paper)
         .overlay { saveSheet }
         .overlay { renameSheet }
-        .storeNotice(notice, onTryAgain: tryAgain)
+        .storeNotice(notice, onRespond: respond)
         .environment(trouble)
     }
 
@@ -80,11 +80,12 @@ public struct ScreenStrip: View {
         }
     }
 
-    private func tryAgain() {
-        if case .failing = writeModel.storing {
+    private func respond(to notice: StoreNotice) {
+        if notice.failed == .saving {
             Task { await writeModel.storeText(now: .now) }
+        } else {
+            trouble.respond(to: notice)
         }
-        trouble.tryAgain()
     }
 
     @ViewBuilder private func screen(_ position: Position) -> some View {
@@ -117,7 +118,7 @@ public struct ScreenStrip: View {
         if case .up(let stored) = notesModel.renameSheet {
             TitleSheet(
                 title: stored, purpose: .rename,
-                onSave: { title in trouble.start(.change) { try await notesModel.finishRenaming(typed: title) } },
+                onSave: { title in trouble.startTap(.changing) { try await notesModel.finishRenaming(typed: title) } },
                 onDismiss: notesModel.stopRenaming)
         }
     }
@@ -181,7 +182,7 @@ public struct ScreenStrip: View {
     }
 
     private func openResult(_ result: SearchResult) {
-        trouble.start(.open) {
+        trouble.startTap(.opening) {
             switch try await writeModel.open(id: result.id, caretAt: result.line.caret) {
             case .savedNote, .draft:
                 move(to: .write)
@@ -192,7 +193,7 @@ public struct ScreenStrip: View {
     }
 
     private func open(_ id: NoteID) {
-        trouble.start(.open) {
+        trouble.startTap(.opening) {
             switch try await writeModel.open(id: id) {
             case .savedNote:
                 await writeModel.buildPage()

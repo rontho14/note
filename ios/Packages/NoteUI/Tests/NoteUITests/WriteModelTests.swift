@@ -500,6 +500,49 @@ struct WriteModelTests {
         #expect(model.storing == .failing(.phoneIsFull))
     }
 
+    @Test func aDeleteThatFailsBringsTheSheetBack() async throws {
+        let failing = HeldStorage(storage)
+        let model = WriteModel(changes: ChangeQueue(storage: failing))
+        model.text = "to delete"
+        await model.askToSave(now: .minutes(1))
+        model.answerSaveSheet(.delete)
+        await failing.fail(.saves, with: .phoneIsFull)
+
+        #expect(await model.leave(now: .minutes(2)) == .textNotStored)
+
+        #expect(model.saveSheet == .up(title: ""))
+    }
+
+    @Test func openingANoteNeverReplacesTextNotStoredYet() async throws {
+        let other = Note.sample("other", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
+        try await storage.save(other)
+        type("typed a moment ago")
+
+        #expect(try await model.open(id: other.id) == .nothing)
+
+        #expect(model.text == "typed a moment ago")
+    }
+
+    @Test func textTypedWhileAReturnStoresAgainStaysOnScreen() async throws {
+        let held = HeldStorage(storage)
+        let model = WriteModel(changes: ChangeQueue(storage: held))
+        model.text = "stored"
+        await model.storeText(now: .minutes(1))
+        model.text = "stored, edited"
+        await held.fail(.saves, with: .phoneIsFull)
+        await model.storeOnLeavingTheApp(now: .minutes(2))
+        await held.recover()
+        await held.hold(.saves)
+
+        let returning = Task { await model.returnToForeground(now: .minutes(60)) }
+        await held.waitForAHeldCall()
+        model.text = "stored, edited, typed on return"
+        await held.release()
+        await returning.value
+
+        #expect(model.text == "stored, edited, typed on return")
+    }
+
     @Test func readingTheRecentNoteAgainNeverReplacesTypedText() async throws {
         try await storage.save(Note.sample("recent", modifiedAt: .minutes(9)))
         type("typed since")

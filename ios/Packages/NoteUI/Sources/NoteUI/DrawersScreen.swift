@@ -32,11 +32,11 @@ struct DrawersScreen: View {
         .overlay(alignment: .bottomTrailing) { trash }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.drawers)
-        .task { await trouble.run(.count) { try await model.followUnsortedCount() } }
-        .task { await trouble.run(.trash) { try await model.followTrash() } }
+        .task { await trouble.runUpkeep(.count) { try await model.followUnsortedCount() } }
+        .task { await trouble.runUpkeep(.trash) { try await model.followTrash() } }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
-                trouble.start(.purge) { try await model.purgeExpired(now: .now) }
+                trouble.startUpkeep(.purge) { try await model.purgeExpired(now: .now) }
             }
         }
         .sheet(isPresented: $isShowingTrash, onDismiss: model.showRestoredBubble) {

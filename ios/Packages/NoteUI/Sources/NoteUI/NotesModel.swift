@@ -66,7 +66,9 @@ final class NotesModel {
         do {
             try await changes.run { try await $0.rename(id: id, title: title) }
         } catch {
-            renaming = .up(id: id, title: typed)
+            if case .down = renaming {
+                renaming = .up(id: id, title: typed)
+            }
             throw error
         }
     }

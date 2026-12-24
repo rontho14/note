@@ -24,7 +24,7 @@ struct TrashSheet: View {
         .padding(.horizontal, ListLayout.side)
         .padding(.top, Layout.top)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .storeNotice(trouble.notice, onTryAgain: trouble.tryAgain)
+        .storeNotice(trouble.notice, onRespond: trouble.respond)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.trash)
         .presentationDetents([.medium, .large])
@@ -57,7 +57,7 @@ struct TrashSheet: View {
                     .foregroundStyle(Palette.second)
                     .frame(height: NoteLinesLayout.main)
                 Button {
-                    trouble.start(.change) { try await model.restore(note) }
+                    trouble.startTap(.changing) { try await model.restore(note) }
                 } label: {
                     Text("Restore")
                         .font(Typeface.preview)

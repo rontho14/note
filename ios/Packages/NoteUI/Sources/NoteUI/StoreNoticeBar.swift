@@ -1,32 +1,32 @@
 import SwiftUI
 
 extension View {
-    func storeNotice(_ notice: Showing<StoreNotice>, onTryAgain: @escaping () -> Void) -> some View {
+    func storeNotice(_ notice: Showing<StoreNotice>, onRespond: @escaping (StoreNotice) -> Void) -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
             if case .shown(let notice) = notice {
-                StoreNoticeBar(text: notice.text, onTryAgain: onTryAgain)
+                StoreNoticeBar(notice: notice, onRespond: { onRespond(notice) })
             }
         }
     }
 }
 
 private struct StoreNoticeBar: View {
-    let text: String
-    let onTryAgain: () -> Void
+    let notice: StoreNotice
+    let onRespond: () -> Void
 
     var body: some View {
         HStack(spacing: Layout.gap) {
-            Text(text)
+            Text(notice.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier(AccessibilityID.noticeText)
-            Button(action: onTryAgain) {
-                Text("Try again")
+            Button(action: onRespond) {
+                Text(response)
                     .underline()
                     .frame(minHeight: Layout.height)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier(AccessibilityID.noticeRetry)
+            .accessibilityIdentifier(AccessibilityID.noticeAction)
         }
         .font(Typeface.message)
         .foregroundStyle(Palette.surface)
@@ -36,8 +36,15 @@ private struct StoreNoticeBar: View {
         .padding(.vertical, Layout.around)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.notice)
-        .onChange(of: text, initial: true) { _, text in
-            AccessibilityNotification.Announcement(text).post()
+        .onChange(of: notice, initial: true) { _, notice in
+            AccessibilityNotification.Announcement(notice.text).post()
+        }
+    }
+
+    private var response: String {
+        switch notice.remedy {
+        case .tryAgain: "Try again"
+        case .dismiss: "OK"
         }
     }
 }
