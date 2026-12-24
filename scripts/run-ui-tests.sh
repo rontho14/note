@@ -98,6 +98,7 @@ for device in "${!requested[@]}"; do
     done
 done
 
+boot_started=$SECONDS
 booted_here=()
 for udid in "${udids[@]}"; do
     if [[ "$(simulator_state "$udid")" != Booted ]]; then
@@ -115,6 +116,7 @@ trap shut_down_what_was_off EXIT
 for udid in ${booted_here[@]+"${booted_here[@]}"}; do
     xcrun simctl bootstatus "$udid" >/dev/null
 done
+echo "run-ui-tests: booting ${#booted_here[@]} simulators took $((SECONDS - boot_started))s"
 
 results="build/ui-tests"
 rm -rf "$results"
@@ -125,7 +127,9 @@ state="$results/state"
 mkdir -p "$parts" "$state"
 
 scheme=(-project "$project" -scheme Note -derivedDataPath "$derived_data" -quiet)
+build_started=$SECONDS
 xcodebuild build-for-testing "${scheme[@]}" -destination "id=${udids[0]}"
+echo "run-ui-tests: the build took $((SECONDS - build_started))s"
 
 runs=()
 suites=()
