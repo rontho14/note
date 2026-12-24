@@ -86,10 +86,16 @@ nonisolated final class ViewTests: XCTestCase {
         attachScreenshot(of: app, named: "\(AccessibilityID.view).links")
         link.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        XCTAssertTrue(
-            waitUntil(timeout: 60) { safari.state == .runningForeground },
-            "the system opened the link in Safari, whose first launch on a new simulator is slow: Safari's state is \(safari.state.rawValue) and the app's is \(app.state.rawValue)"
-        )
+        let openedByOneTap = waitUntil(timeout: 30) { safari.state == .runningForeground }
+        if !openedByOneTap {
+            let frame = link.frame
+            let tree = app.debugDescription
+            link.tap()
+            let openedByASecondTap = waitUntil(timeout: 30) { safari.state == .runningForeground }
+            XCTFail(
+                "the system didn't open the link in Safari. A second tap opened it: \(openedByASecondTap). The link's frame: \(frame). The app: \(tree)"
+            )
+        }
     }
 
     @MainActor func testASavedNoteTappedInTheListOpensOnViewAtItsTopAndADraftOnWrite() {

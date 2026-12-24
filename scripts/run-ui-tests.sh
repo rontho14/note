@@ -101,7 +101,9 @@ done
 scheme=(-project "$project" -scheme Note -derivedDataPath "$derived_data" -quiet)
 build_started=$SECONDS
 xcodebuild build-for-testing "${scheme[@]}" -destination "id=${udids[0]}"
-echo "run-ui-tests: the build took $((SECONDS - build_started))s"
+swift build --package-path ios/Packages/NoteStore --product NoteInvariants --quiet
+invariants="$(swift build --package-path ios/Packages/NoteStore --show-bin-path)/NoteInvariants"
+echo "run-ui-tests: the builds took $((SECONDS - build_started))s"
 
 boot_started=$SECONDS
 booted_here=()
@@ -118,12 +120,10 @@ shut_down_what_was_off() {
     done
 }
 trap shut_down_what_was_off EXIT
-swift build --package-path ios/Packages/NoteStore --product NoteInvariants --quiet
-invariants="$(swift build --package-path ios/Packages/NoteStore --show-bin-path)/NoteInvariants"
 for udid in ${booted_here[@]+"${booted_here[@]}"}; do
     xcrun simctl bootstatus "$udid" >/dev/null
 done
-echo "run-ui-tests: building NoteInvariants while ${#booted_here[@]} simulators booted took $((SECONDS - boot_started))s"
+echo "run-ui-tests: booting ${#booted_here[@]} simulators took $((SECONDS - boot_started))s"
 
 results="build/ui-tests"
 rm -rf "$results"
@@ -241,6 +241,10 @@ if ((failed)); then
     xcrun xcresulttool get test-results summary --path "$bundle" | jq -r '
         .testFailures[] | "run-ui-tests: \(.testIdentifierString) failed: \(.failureText)"
     ' >&2
+    for slot in "${!ran[@]}"; do
+        xcrun simctl spawn "${udids[$slot]}" log show --last 20m --style compact \
+            --predicate 'eventMessage CONTAINS "example.com" OR eventMessage CONTAINS[c] "mobilesafari"' | tail -n 150 >&2
+    done
     exit 1
 fi
 
