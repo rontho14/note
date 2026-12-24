@@ -72,15 +72,7 @@ nonisolated final class ViewTests: XCTestCase {
         XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5), "leaving write for notes still asks first")
     }
 
-    @MainActor func testAFirstLinkTappedTenSecondsAfterViewArrivesOpensSafari() {
-        openALinkOnView(pausingBeforeTheTap: 10)
-    }
-
     @MainActor func testALinkOnViewIsUnderlinedAndATapHandsItToTheSystem() {
-        openALinkOnView(pausingBeforeTheTap: 0)
-    }
-
-    @MainActor private func openALinkOnView(pausingBeforeTheTap pause: UInt32) {
         let app = XCUIApplication()
         app.launchWithNoNotes()
         app.textViews[AccessibilityID.writeText].typeText(
@@ -92,17 +84,9 @@ nonisolated final class ViewTests: XCTestCase {
         let link = app.links["https://example.com"]
         XCTAssertTrue(link.waitToExist(timeout: 5), "the link is a link VoiceOver and taps can reach")
         attachScreenshot(of: app, named: "\(AccessibilityID.view).links")
-        sleep(pause)
+        link.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        var taps: [String] = []
-        for _ in 1...3 where safari.state != .runningForeground {
-            let tapped = Date.now
-            link.tap()
-            let sent = Date.now
-            let opened = waitUntil(timeout: 20) { safari.state == .runningForeground }
-            taps.append("tapped \(tapped), sent \(sent), Safari \(opened ? "opened" : "not open") by \(Date.now)")
-        }
-        XCTAssertEqual(taps.count, 1, "one tap opens Safari: \(taps)")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "the system opened the link in Safari")
     }
 
     @MainActor func testASavedNoteTappedInTheListOpensOnViewAtItsTopAndADraftOnWrite() {

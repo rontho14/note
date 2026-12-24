@@ -241,11 +241,6 @@ if ((failed)); then
     xcrun xcresulttool get test-results summary --path "$bundle" | jq -r '
         .testFailures[] | "run-ui-tests: \(.testIdentifierString) failed: \(.failureText)"
     ' >&2
-    for slot in "${!ran[@]}"; do
-        xcrun simctl spawn "${udids[$slot]}" log show --last 30m --style compact \
-            --predicate 'eventMessage CONTAINS "example.com" OR (process == "Note" AND (eventMessage CONTAINS[c] "openurl" OR eventMessage CONTAINS[c] "gesture" OR eventMessage CONTAINS[c] "hang"))' \
-            | cut -c 1-400 | sed -n '1,250p' >&2
-    done
     exit 1
 fi
 
