@@ -59,7 +59,7 @@ I found these by reading the code on 2026-12-24. Each one breaks a rule above. D
 - **A link can start another app.** `DetectedItem` keeps whatever address iOS detects, so a tap may open something other than a web page. View should open only the kinds of link it means to, from a list.
 - **Search may write notes to temporary files (rule 6).** SQLite sorts every match with its text, and a sort too big for memory can spill to disk. I haven't checked whether it does on an iPhone. The fix for [slow search](PERFORMANCE.md#not-true-yet) removes the question.
 - **Nobody has decided about Writing Tools.** The write screen offers whatever iOS puts there. It acts only when the person asks, but it can send text to Apple, and the vision says no AI.
-- **CI installs whatever is newest.** The workflow uses its checkout action by a tag that can move, takes XcodeGen and Periphery at their latest versions, and doesn't limit its own token. The Mac that builds the app gets both tools from Homebrew the same way. Pin them before the app is sold.
+- **CI installs whatever is newest.** The workflow uses its actions by tags that can move, takes XcodeGen and Periphery at their latest versions, and doesn't limit its own token. The Mac that builds the app gets both tools from Homebrew the same way. Pin them before the app is sold.
 
 ## Sources
 

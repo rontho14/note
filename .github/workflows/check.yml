@@ -10,24 +10,59 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
 jobs:
-  check:
+  off-simulator:
     runs-on: xcode-27
-    timeout-minutes: 120
-    env:
-      UI_TEST_WORKERS: 2
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Select Xcode 27.2
-        run: sudo xcode-select --switch /Applications/Xcode_27.2.app
+      - name: Make the main branch check-migrations compares against
+        if: github.ref != 'refs/heads/main'
+        run: git branch main origin/main
       - name: Install xcodegen and Periphery
         run: brew install xcodegen periphery
-      - name: Show tool versions
+      - name: Show the tool versions
         run: |
           xcodebuild -version
           xcodegen --version
           periphery version
-      - name: make check-full
-        run: make check-full
+      - name: make check-off-simulator
+        run: make check-off-simulator
+
+  ui-tests:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    env:
+      UI_TEST_WORKERS: 1
+      UI_TEST_PART: ${{ matrix.part }}/${{ strategy.job-total }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install xcodegen
+        run: brew install xcodegen
+      - name: Show the machine and tool versions
+        run: |
+          sysctl hw.ncpu hw.memsize
+          xcodebuild -version
+          xcodegen --version
+      - name: make ios-test
+        run: make ios-test
+      - name: Keep the test results of a run that failed or hung
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ui-tests-${{ matrix.part }}
+          path: build/ui-tests
+          if-no-files-found: ignore
