@@ -72,7 +72,15 @@ nonisolated final class ViewTests: XCTestCase {
         XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5), "leaving write for notes still asks first")
     }
 
+    @MainActor func testAFirstLinkTappedTenSecondsAfterViewArrivesOpensSafari() {
+        openALinkOnView(pausingBeforeTheTap: 10)
+    }
+
     @MainActor func testALinkOnViewIsUnderlinedAndATapHandsItToTheSystem() {
+        openALinkOnView(pausingBeforeTheTap: 0)
+    }
+
+    @MainActor private func openALinkOnView(pausingBeforeTheTap pause: UInt32) {
         let app = XCUIApplication()
         app.launchWithNoNotes()
         app.textViews[AccessibilityID.writeText].typeText(
@@ -84,18 +92,17 @@ nonisolated final class ViewTests: XCTestCase {
         let link = app.links["https://example.com"]
         XCTAssertTrue(link.waitToExist(timeout: 5), "the link is a link VoiceOver and taps can reach")
         attachScreenshot(of: app, named: "\(AccessibilityID.view).links")
-        link.tap()
+        sleep(pause)
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        let openedByOneTap = waitUntil(timeout: 30) { safari.state == .runningForeground }
-        if !openedByOneTap {
-            let frame = link.frame
-            let tree = app.debugDescription
+        var taps: [String] = []
+        for _ in 1...3 where safari.state != .runningForeground {
+            let tapped = Date.now
             link.tap()
-            let openedByASecondTap = waitUntil(timeout: 30) { safari.state == .runningForeground }
-            XCTFail(
-                "the system didn't open the link in Safari. A second tap opened it: \(openedByASecondTap). The link's frame: \(frame). The app: \(tree)"
-            )
+            let sent = Date.now
+            let opened = waitUntil(timeout: 20) { safari.state == .runningForeground }
+            taps.append("tapped \(tapped), sent \(sent), Safari \(opened ? "opened" : "not open") by \(Date.now)")
         }
+        XCTAssertEqual(taps.count, 1, "one tap opens Safari: \(taps)")
     }
 
     @MainActor func testASavedNoteTappedInTheListOpensOnViewAtItsTopAndADraftOnWrite() {

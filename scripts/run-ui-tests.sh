@@ -242,8 +242,9 @@ if ((failed)); then
         .testFailures[] | "run-ui-tests: \(.testIdentifierString) failed: \(.failureText)"
     ' >&2
     for slot in "${!ran[@]}"; do
-        xcrun simctl spawn "${udids[$slot]}" log show --last 20m --style compact \
-            --predicate 'eventMessage CONTAINS "example.com" OR eventMessage CONTAINS[c] "mobilesafari"' | tail -n 150 >&2
+        xcrun simctl spawn "${udids[$slot]}" log show --last 30m --style compact \
+            --predicate 'eventMessage CONTAINS "example.com" OR (process == "Note" AND (eventMessage CONTAINS[c] "openurl" OR eventMessage CONTAINS[c] "gesture" OR eventMessage CONTAINS[c] "hang"))' \
+            | cut -c 1-400 | sed -n '1,250p' >&2
     done
     exit 1
 fi
