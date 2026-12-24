@@ -6,7 +6,8 @@ source "$(dirname "$0")/lib.sh"
 root="$(cd "${1:-$(dirname "$0")/..}" && pwd)"
 cd "$root"
 
-docs=(docs/VISION.md docs/DESIGN.md docs/adr/[0-9]*.md)
+code_docs=(docs/SECURITY.md docs/PERFORMANCE.md docs/adr/[0-9]*.md)
+docs=(docs/VISION.md docs/DESIGN.md "${code_docs[@]}")
 require_paths check-doc-names "${docs[@]}"
 set_swift_source_folders check-doc-names
 set_swift_test_folders check-doc-names
@@ -56,6 +57,6 @@ while IFS=: read -r doc line name; do
             "$doc" "$line" "$name" >&2
         failed=1
     fi
-done < <(grep -onE '`[A-Z][A-Za-z0-9]*`' docs/adr/[0-9]*.md | tr -d '`')
+done < <(grep -onE '`[A-Z][A-Za-z0-9]*`' "${code_docs[@]}" | tr -d '`')
 
 exit "$failed"

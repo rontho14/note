@@ -8,6 +8,8 @@ The documents in `docs/` are the source of truth.
 
 - [docs/VISION.md](docs/VISION.md) says what the app does.
 - [docs/DESIGN.md](docs/DESIGN.md) says how it looks.
+- [docs/SECURITY.md](docs/SECURITY.md) says what the app protects, from whom, and the rules that follow.
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) says how fast it has to be, at what size, and how it fails safely.
 - [docs/adr](docs/adr/index.md) holds the decisions and the reasons for them.
 
 ## Status
@@ -45,7 +47,7 @@ A rule that gets broken twice gets a check. When a correction repeats a rule bel
 | Never add a dependency without an ADR. | Review only |
 | Queries order and filter by NoteRecord rules. `NoteRecord.Columns` names each column a query orders, filters or changes by, once. | Review only |
 | Never edit a migration that has shipped. | `scripts/check-migrations.sh`, and `MigrationTests` upgrades a database from an earlier version |
-| A change to behavior a doc describes updates that doc in the same commit. A doc names only code that exists. A doc names where a value lives, such as a Makefile variable, a script or a type, and never copies the value: no counts, device names or lists. | `scripts/check-doc-names.sh` for every `Type.member` in VISION.md, DESIGN.md and the ADRs and every name an ADR gives alone in backticks, and review for the rest: a judgment call |
+| A change to behavior a doc describes updates that doc in the same commit. A doc names only code that exists. A doc names where a value lives, such as a Makefile variable, a script or a type, and never copies the value: no counts, device names or lists. | `scripts/check-doc-names.sh` for every `Type.member` in VISION.md, DESIGN.md, SECURITY.md, PERFORMANCE.md and the ADRs and every name SECURITY.md, PERFORMANCE.md or an ADR gives alone in backticks, and review for the rest: a judgment call |
 | New `scripts/test-checks.sh` cases go through `expect_fail`, `expect_pass` and the existing fixture helpers. | Review only |
 | Each state a value can be in is a named case. No optional, nil or Bool stands for a mode. No placeholder value, such as an empty value, a zero or a default, stands for none. | Review only: a judgment call. SwiftUI bindings that are optional by API, such as a selection, are fine. |
 | A name says its main side effect. | Review only: a judgment call |

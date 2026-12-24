@@ -9,7 +9,7 @@ The app is built for one person first. It is meant to be sold later as a buy-onc
 - **Almost no words on screen.** The write screen shows only the note. Moving between screens is done by swiping. Buttons are allowed where they are clearer than a gesture.
 - **Never change what the user typed.** The app stores the text exactly as written. Formatting is only a way of displaying it.
 - **Every delete can be undone.** Deleted notes go to a trash that empties after 30 days.
-- **Excellence does not need to be justified.** Data integrity, migrations and performance get production-grade care even though the first user is the author.
+- **Excellence does not need to be justified.** Data integrity, migrations and performance get production-grade care even though the first user is the author. [PERFORMANCE.md](PERFORMANCE.md) and [SECURITY.md](SECURITY.md) say what that means.
 - **Built so agents can do the work.** Strict build checks and thorough tests let AI agents write, test and speed up the code with little supervision. See [Engineering](#engineering).
 
 ## Screens
@@ -121,8 +121,8 @@ Export writes notes as Markdown files into a folder the user picks in Files. The
 - The app is split into small Swift packages with strict compiler settings and lint rules, so the build rejects bad code.
 - `make check` lints, runs the checks and the unit tests in a few minutes. A pre-commit hook runs its fast part. GitHub Actions runs `make check-full`, which adds every UI test, on every push.
 - UI tests drive the app in the Simulator.
-- The shape formatting and search get large test suites built from real notes.
-- Speed is tested. Launch to keyboard-up and search time have budgets that fail the build when exceeded.
+- The shape formatting and search get large test suites. Real notes measure them too, but never enter the public repository (see [SECURITY.md](SECURITY.md)).
+- Speed has goals, in [PERFORMANCE.md](PERFORMANCE.md). They become budgets that fail the build once the first version is complete. Until then nothing fails on speed.
 - The author reviews look and feel on a real phone. Agents cannot judge that.
 
 ## Build order
