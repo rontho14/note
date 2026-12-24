@@ -6,7 +6,7 @@ source "$(dirname "$0")/lib.sh"
 root="$(cd "${1:-$(dirname "$0")/..}" && pwd)"
 cd "$root"
 
-docs=(docs/VISION.md docs/DESIGN.md docs/adr/[0-9]*.md)
+docs=(docs/VISION.md docs/DESIGN.md docs/SECURITY.md docs/PERFORMANCE.md docs/adr/[0-9]*.md)
 require_paths check-doc-names "${docs[@]}"
 set_swift_source_folders check-doc-names
 set_swift_test_folders check-doc-names

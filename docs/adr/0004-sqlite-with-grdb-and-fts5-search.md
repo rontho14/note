@@ -67,6 +67,6 @@ Settled on 2026-12-12, when the index was built.
 - Notes and their search index change together in one transaction, so the index cannot fall out of step.
 - GRDB is the app's one significant third-party dependency. Only the storage module may import it.
 - Schema changes are explicit migrations, and each one gets a test.
-- Search speed is a tested budget that fails the build when exceeded.
+- Search speed has a goal in [PERFORMANCE.md](../PERFORMANCE.md), which becomes a budget that fails the build once the first version is complete.
 - The edit-distance thresholds decide how forgiving search feels. They need a test set of real typos.
 - The database is not encrypted by the app. It relies on iOS file protection, which encrypts app data while the phone is locked.
