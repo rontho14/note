@@ -46,6 +46,16 @@ extension XCUIApplication {
         launchOnce(with: ["-reset-storage", "-seed-trash", notes], file: file, line: line)
     }
 
+    @MainActor func launchWithNoNotesFailingSaves(_ count: Int, file: StaticString = #filePath, line: UInt = #line) {
+        launchOnce(with: ["-reset-storage", "-fail-saves", String(count)], file: file, line: line)
+    }
+
+    @MainActor func launchWithADamagedDatabase() {
+        launchArguments = ["-reset-storage", "-damage-storage"]
+        launch()
+        launchArguments = []
+    }
+
     @MainActor private func launchOnce(with arguments: [String], file: StaticString, line: UInt) {
         launchArguments = arguments
         launch()

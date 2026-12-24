@@ -38,7 +38,7 @@ struct DatabaseOpeningTests {
         let bytesBefore = try Data(contentsOf: location)
         var attempts = 0
 
-        #expect(throws: NoteDatabaseError.sqlite(resultCode: ResultCode.SQLITE_CANTOPEN.rawValue)) {
+        #expect(throws: NoteStorageError.sqlite(resultCode: ResultCode.SQLITE_CANTOPEN.rawValue)) {
             try NoteDatabase.openOnDisk(migrator: migrator) {
                 attempts += 1
                 throw DatabaseError(resultCode: .SQLITE_CANTOPEN)
@@ -65,7 +65,7 @@ struct DatabaseOpeningTests {
         #expect(try copies() == ["notes.before-extra.sqlite"])
         let copy = try DatabaseQueue(path: folder.appending(path: "notes.before-extra.sqlite").path)
         let copiedMigrations = try await copy.read(migrator.appliedIdentifiers)
-        let copiedNote = try await SQLiteNoteStorage(writer: copy).note(id: note.id)
+        let copiedNote = try await SQLiteNoteStorage(writer: copy, copies: .neverMade).note(id: note.id)
         #expect(copiedMigrations == Set(migrator.migrations))
         #expect(copiedNote?.text == "kept")
     }
@@ -75,6 +75,23 @@ struct DatabaseOpeningTests {
         _ = try NoteDatabase.openOnDisk(at: location)
 
         #expect(try copies().isEmpty)
+    }
+
+    @Test func aDamagedFileIsLeftAsItIsAndNamedWithEveryOtherFileHoldingNotes() throws {
+        let damaged = Data("not a database, but maybe the only copy of some notes".utf8)
+        try damaged.write(to: location)
+        let copy = folder.appending(path: "notes.before-v2.sqlite")
+        try Data("copy".utf8).write(to: copy)
+
+        #expect(throws: NoteStorageError.sqlite(resultCode: ResultCode.SQLITE_NOTADB.rawValue)) {
+            try NoteDatabase.openOnDisk(at: location)
+        }
+
+        #expect(try Data(contentsOf: location) == damaged)
+        #expect(
+            NoteDatabase.filesHoldingNotes(at: location).map(\.lastPathComponent) == [
+                "notes.sqlite", "notes.before-v2.sqlite",
+            ])
     }
 
     private func savedNote() async throws -> Note {

@@ -7,6 +7,7 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
     static let newestFirstOrder: SQL = "\(Columns.modifiedAt) DESC, id"
     static let mostRecentlyTrashedFirstOrder: SQL = "\(Columns.trashedAt) DESC, id"
     enum Columns {
+        static let createdAt = Column("createdAt")
         static let modifiedAt = Column("modifiedAt")
         static let title = Column("title")
         static let savedAt = Column("savedAt")
@@ -21,6 +22,8 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
 
     static let searchIndex = Table("noteSearch")
     static let searchTokenizer: FTS5TokenizerDescriptor = .unicode61(diacritics: .remove)
+
+    static let mergeSearchIndex: SQL = "INSERT INTO noteSearch (noteSearch) VALUES ('optimize')"
 
     private static let searchWords = Table("noteSearchWords")
 

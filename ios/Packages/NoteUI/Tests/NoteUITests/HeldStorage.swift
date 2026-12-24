@@ -5,10 +5,12 @@ actor HeldStorage: NoteStorage {
     enum Call {
         case saves
         case searches
+        case listChanges
     }
 
     private let wrapped: any NoteStorage
     private var holding: Set<Call> = []
+    private var failing: [Call: NoteStorageError] = [:]
     private var held: [CheckedContinuation<Void, Never>] = []
     private let (arrivals, arrived) = AsyncStream.makeStream(of: Void.self)
     private(set) var searched: [String] = []
@@ -34,8 +36,17 @@ actor HeldStorage: NoteStorage {
         held.removeAll()
     }
 
+    func fail(_ calls: Call, with error: NoteStorageError) {
+        failing[calls] = error
+    }
+
+    func recover() {
+        failing.removeAll()
+    }
+
     func save(contentsOf notes: [Note]) async throws {
         await waitIfHolding(.saves)
+        try failIfAsked(.saves)
         try await wrapped.save(contentsOf: notes)
     }
 
@@ -54,6 +65,12 @@ actor HeldStorage: NoteStorage {
         }
     }
 
+    private func failIfAsked(_ call: Call) throws {
+        if let error = failing[call] {
+            throw error
+        }
+    }
+
     func note(id: NoteID) async throws -> Note? {
         try await wrapped.note(id: id)
     }
@@ -63,14 +80,17 @@ actor HeldStorage: NoteStorage {
     }
 
     func moveToTrash(id: NoteID, now: Date) async throws {
+        try failIfAsked(.listChanges)
         try await wrapped.moveToTrash(id: id, now: now)
     }
 
     func restoreFromTrash(id: NoteID) async throws {
+        try failIfAsked(.listChanges)
         try await wrapped.restoreFromTrash(id: id)
     }
 
     func rename(id: NoteID, title: String?) async throws {
+        try failIfAsked(.listChanges)
         try await wrapped.rename(id: id, title: title)
     }
 

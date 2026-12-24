@@ -4,12 +4,34 @@
     import NoteStore
 
     enum E2EHooks {
-        static func openStorage(at location: URL) throws(NoteDatabaseError) -> SQLiteNoteStorage {
+        static func openStorage(at location: URL) throws(NoteStorageError) -> any NoteStorage {
             emptyDatabaseFolderIfAsked(holding: location)
+            damageDatabaseIfAsked(at: location)
             let storage = try NoteDatabase.openOnDisk(at: location)
             seedNotesIfAsked(into: storage)
             seedTrashIfAsked(into: storage)
-            return storage
+            return failingSavesIfAsked(of: storage)
+        }
+
+        private static func damageDatabaseIfAsked(at location: URL) {
+            guard ProcessInfo.processInfo.arguments.contains("-damage-storage") else {
+                return
+            }
+            do {
+                try Data(repeating: 0x2A, count: 4_096).write(to: location)
+            } catch {
+                fatalError("-damage-storage couldn't write \(location.path): \(error)")
+            }
+        }
+
+        private static func failingSavesIfAsked(of storage: SQLiteNoteStorage) -> any NoteStorage {
+            guard let argument = argument(after: "-fail-saves") else {
+                return storage
+            }
+            guard let count = Int(argument), count > 0 else {
+                fatalError("-fail-saves needs a positive count")
+            }
+            return FullPhoneStorage(storage, failingSaves: count)
         }
 
         private static func emptyDatabaseFolderIfAsked(holding location: URL) {
@@ -95,6 +117,68 @@
             case 1: "Seeded \(index) " + String(repeating: "on one long line that runs past the screen ", count: 4)
             default: (1...12).map { "Seeded \(index), line \($0)" }.joined(separator: "\n")
             }
+        }
+    }
+
+    private actor FullPhoneStorage: NoteStorage {
+        private let wrapped: SQLiteNoteStorage
+        private var savesToFail: Int
+
+        init(_ wrapped: SQLiteNoteStorage, failingSaves: Int) {
+            self.wrapped = wrapped
+            savesToFail = failingSaves
+        }
+
+        func save(contentsOf notes: [Note]) async throws {
+            guard savesToFail == 0 else {
+                savesToFail -= 1
+                throw NoteStorageError.phoneIsFull
+            }
+            try await wrapped.save(contentsOf: notes)
+        }
+
+        func note(id: NoteID) async throws -> Note? {
+            try await wrapped.note(id: id)
+        }
+
+        func deletePermanently(id: NoteID) async throws {
+            try await wrapped.deletePermanently(id: id)
+        }
+
+        func moveToTrash(id: NoteID, now: Date) async throws {
+            try await wrapped.moveToTrash(id: id, now: now)
+        }
+
+        func restoreFromTrash(id: NoteID) async throws {
+            try await wrapped.restoreFromTrash(id: id)
+        }
+
+        func rename(id: NoteID, title: String?) async throws {
+            try await wrapped.rename(id: id, title: title)
+        }
+
+        func mostRecentUnsavedNote(modifiedAfter cutoff: Date) async throws -> Note? {
+            try await wrapped.mostRecentUnsavedNote(modifiedAfter: cutoff)
+        }
+
+        nonisolated func noteSummaries() -> any AsyncSequence<[NoteSummary], any Error> {
+            wrapped.noteSummaries()
+        }
+
+        nonisolated func savedNoteCounts() -> any AsyncSequence<Int, any Error> {
+            wrapped.savedNoteCounts()
+        }
+
+        nonisolated func trashSummaries() -> any AsyncSequence<[TrashedNoteSummary], any Error> {
+            wrapped.trashSummaries()
+        }
+
+        func purgeTrash(trashedBefore cutoff: Date) async throws {
+            try await wrapped.purgeTrash(trashedBefore: cutoff)
+        }
+
+        func search(_ typed: String) async throws -> SearchOutcome {
+            try await wrapped.search(typed)
         }
     }
 #endif
