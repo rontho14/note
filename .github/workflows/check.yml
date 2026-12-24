@@ -30,6 +30,11 @@ jobs:
         run: git branch main origin/main
       - name: Install xcodegen and Periphery
         run: brew install xcodegen periphery
+      - name: Show the tool versions
+        run: |
+          xcodebuild -version
+          xcodegen --version
+          periphery version
       - name: make check-off-simulator
         run: make check-off-simulator
 
@@ -39,10 +44,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1/2, 2/2]
+        part: [1, 2]
     env:
       UI_TEST_WORKERS: 1
-      UI_TEST_PART: ${{ matrix.part }}
+      UI_TEST_PART: ${{ matrix.part }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v6
       - name: Install xcodegen
@@ -54,10 +59,10 @@ jobs:
           xcodegen --version
       - name: make ios-test
         run: make ios-test
-      - name: Keep the test results of a failed run
-        if: failure()
+      - name: Keep the test results of a run that failed or hung
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v6
         with:
-          name: ui-tests-${{ strategy.job-index }}
+          name: ui-tests-${{ matrix.part }}
           path: build/ui-tests
           if-no-files-found: ignore

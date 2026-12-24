@@ -133,14 +133,14 @@ parts="$results/parts"
 state="$results/state"
 mkdir -p "$parts" "$state"
 
-runs=()
-suites=()
+all_runs=()
+all_suites=()
 if [[ -n "$only" ]]; then
-    runs+=("$only")
+    all_runs+=("$only")
 else
     while read -r suite; do
-        runs+=("NoteE2ETests/$suite")
-        suites+=("NoteE2ETests/$suite")
+        all_runs+=("NoteE2ETests/$suite")
+        all_suites+=("NoteE2ETests/$suite")
     done < <(
         for file in ios/NoteE2ETests/*.swift; do
             sed -n -E 's/^.*class ([A-Za-z0-9_]+): XCTestCase.*$/\1/p' "$file" | while read -r suite; do
@@ -148,26 +148,25 @@ else
             done
         done | sort -rn | cut -d' ' -f2
     )
-    runs+=(rest)
+    all_runs+=(rest)
 fi
 
-runs_in_part=()
-for run in "${!runs[@]}"; do
+runs=()
+for run in "${!all_runs[@]}"; do
     if ((run % part_count == part_number - 1)); then
-        runs_in_part+=("${runs[$run]}")
+        runs+=("${all_runs[$run]}")
     fi
 done
-if ((${#runs_in_part[@]} == 0)); then
-    echo "run-ui-tests: part $part holds no tests, because there are only ${#runs[@]} runs to share" >&2
+if ((${#runs[@]} == 0)); then
+    echo "run-ui-tests: part $part holds no tests, because there are only ${#all_runs[@]} runs to share" >&2
     exit 2
 fi
-runs=("${runs_in_part[@]}")
 
 flags_of() {
     local suite
     flags=()
     if [[ "$1" == rest ]]; then
-        for suite in "${suites[@]}"; do
+        for suite in "${all_suites[@]}"; do
             flags+=("-skip-testing:$suite")
         done
     else
@@ -238,10 +237,10 @@ else
 fi
 rm -rf "$parts" "$state"
 if ((failed)); then
+    echo "run-ui-tests: tests failed. Their results are in $bundle" >&2
     xcrun xcresulttool get test-results summary --path "$bundle" | jq -r '
         .testFailures[] | "run-ui-tests: \(.testIdentifierString) failed: \(.failureText)"
     ' >&2
-    echo "run-ui-tests: tests failed. Their results are in $bundle" >&2
     exit 1
 fi
 
