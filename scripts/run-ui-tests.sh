@@ -98,6 +98,11 @@ for device in "${!requested[@]}"; do
     done
 done
 
+scheme=(-project "$project" -scheme Note -derivedDataPath "$derived_data" -quiet)
+build_started=$SECONDS
+xcodebuild build-for-testing "${scheme[@]}" -destination "id=${udids[0]}"
+echo "run-ui-tests: the build took $((SECONDS - build_started))s"
+
 boot_started=$SECONDS
 booted_here=()
 for udid in "${udids[@]}"; do
@@ -113,10 +118,12 @@ shut_down_what_was_off() {
     done
 }
 trap shut_down_what_was_off EXIT
+swift build --package-path ios/Packages/NoteStore --product NoteInvariants --quiet
+invariants="$(swift build --package-path ios/Packages/NoteStore --show-bin-path)/NoteInvariants"
 for udid in ${booted_here[@]+"${booted_here[@]}"}; do
     xcrun simctl bootstatus "$udid" >/dev/null
 done
-echo "run-ui-tests: booting ${#booted_here[@]} simulators took $((SECONDS - boot_started))s"
+echo "run-ui-tests: building NoteInvariants while ${#booted_here[@]} simulators booted took $((SECONDS - boot_started))s"
 
 results="build/ui-tests"
 rm -rf "$results"
@@ -125,11 +132,6 @@ bundle="$results/tests.xcresult"
 parts="$results/parts"
 state="$results/state"
 mkdir -p "$parts" "$state"
-
-scheme=(-project "$project" -scheme Note -derivedDataPath "$derived_data" -quiet)
-build_started=$SECONDS
-xcodebuild build-for-testing "${scheme[@]}" -destination "id=${udids[0]}"
-echo "run-ui-tests: the build took $((SECONDS - build_started))s"
 
 runs=()
 suites=()
@@ -277,8 +279,6 @@ rm -rf "$exported"
 echo "run-ui-tests: screenshots in $results"
 
 bundle_id="$(plutil -extract CFBundleIdentifier raw "$derived_data/Build/Products/DebugE2E-iphonesimulator/Note.app/Info.plist")"
-swift build --package-path ios/Packages/NoteStore --product NoteInvariants --quiet
-invariants="$(swift build --package-path ios/Packages/NoteStore --show-bin-path)/NoteInvariants"
 for slot in "${!ran[@]}"; do
     container="$(xcrun simctl get_app_container "${udids[$slot]}" "$bundle_id" data)"
     status=0

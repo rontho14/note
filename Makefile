@@ -62,9 +62,9 @@ scans: $(SCANS)
 
 check: check-fast test-packages unit-tests
 
-check-off-simulator: check-fast test-checks test-packages
+check-off-simulator: check-fast test-checks test-packages scans
 
-check-full: check-off-simulator scans ios-test
+check-full: check-off-simulator ios-test
 
 clean:
 	rm -rf build $(IOS_DIR)/Note.xcodeproj
