@@ -146,7 +146,7 @@ These came up in review again and again. Each was decided on purpose, so a revie
 - `NoteTelemetry`'s `Event`, `Field` and `TimedOperation` stay typed. None takes a free-form `String`, which is what lets a line be logged as public, and each new case or operation is a one-line diff that review can question. Replacing them with string literals, or adding cases before code logs them, reopens this.
 - Logs and signposts use the subsystem `com.rontho14.note`, a fixed name that log filters and scripts match. It reads like the bundle ID but is not derived from it, so renaming the bundle ID leaves it as it is.
 - `LaunchMeasurement` runs on the main actor, where the app begins and records it, so it needs no lock.
-- The launch ends at the first `UIResponder.keyboardDidShowNotification` on the write screen, because the vision's budget is launch to keyboard. iOS posts it more than once, and `LaunchMeasurement` records only the first. `WriteScreen` observes the notification and calls the `onKeyboardUp` closure it is given, and the app passes `launch.recordLaunched()`. The screen knows when its own keyboard is up, and the app target stays a few lines of wiring with no observers of its own.
+- The launch ends at the first `UIResponder.keyboardDidShowNotification` on the write screen, because the goal in [PERFORMANCE.md](../PERFORMANCE.md#goals) is launch to keyboard. iOS posts it more than once, and `LaunchMeasurement` records only the first. `WriteScreen` observes the notification and calls the `onKeyboardUp` closure it is given, and the app passes `launch.recordLaunched()`. The screen knows when its own keyboard is up, and the app target stays a few lines of wiring with no observers of its own.
 - `WriteScreen` places the text with outer padding that subtracts `TextEditor`'s own insets, `editorSideInset` and `editorTopInset` in its `Layout`, measured from the `write` screenshot, so the text sits where DESIGN.md says.
 - `LaunchMeasurement.recordLaunched()` returns the launch duration, or nil on every call after the first. The app ignores it. Tests read it to prove the launch is logged once, without reading the unified log.
 - `scripts/test-checks.sh` lists each required setting by hand instead of reading the list in `check-settings.sh`. A test that takes its expected values from the code it tests can't notice that code dropping one.
@@ -155,7 +155,7 @@ These came up in review again and again. Each was decided on purpose, so a revie
 
 - `NoteCore` and `NoteStore` contain no iOS-only code, so they build and test on the Mac with `swift test`, with no simulator. Formatter and search tests run there against large sets of notes. `NoteUI` is iOS-only, so `scripts/test-packages.sh` runs only the packages that build for macOS, and `NoteUITests` run in the Simulator as a test target of the Note scheme, with the UI tests. `scripts/check-test-targets.sh` fails when an iOS-only package has a test target the scheme doesn't list, so no test runs nowhere.
 - `NoteStore` opens SQLite in WAL mode through a `DatabasePool`, so reads do not wait for writes. Views cannot reach GRDB and the store's interface is `async`, so no query runs on the main thread.
-- Launch to keyboard and search time have budgets checked by tests, as the vision requires.
+- Launch to keyboard and search time have goals in [PERFORMANCE.md](../PERFORMANCE.md). No test checks them yet.
 
 ### Security
 
