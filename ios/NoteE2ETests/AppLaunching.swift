@@ -177,6 +177,14 @@ extension XCTestCase {
         app.windows.firstMatch.frame.contains(element.frame)
     }
 
+    @MainActor func assertTouchTarget(
+        _ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let size = element.frame.size
+        XCTAssertGreaterThanOrEqual(size.width, 44, "\(element) is wide enough to tap", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(size.height, 44, "\(element) is tall enough to tap", file: file, line: line)
+    }
+
     @MainActor func attachScreenshot(of app: XCUIApplication, named name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name

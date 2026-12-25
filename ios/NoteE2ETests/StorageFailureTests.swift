@@ -15,6 +15,7 @@ nonisolated final class StorageFailureTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.exists, "typing can go on")
         attachScreenshot(of: app, named: "\(AccessibilityID.write).notsaved")
 
+        assertTouchTarget(app.buttons[AccessibilityID.noticeAction])
         app.buttons[AccessibilityID.noticeAction].tap()
         XCTAssertTrue(notice.waitToGo(timeout: 5), "the save that worked takes the notice away")
 

@@ -9,7 +9,7 @@ struct TrashSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Trash")
-                    .font(Typeface.title)
+                    .font(Typeface.sheetHeading)
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: Layout.gap)
                 AsideText("kept for \(TrashExpiry.keptForDays) days")
@@ -62,10 +62,12 @@ struct TrashSheet: View {
                     Text("Restore")
                         .font(Typeface.preview)
                         .foregroundStyle(Palette.accentText)
+                        .touchTarget(alignment: .trailing)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Restore \(note.summary.titleOrPreview)")
                 .accessibilityIdentifier(AccessibilityID.trashRestore(note.id))
+                .frame(height: NoteLinesLayout.main)
             }
         }
         .padding(.vertical, ListLayout.rowPadding)
