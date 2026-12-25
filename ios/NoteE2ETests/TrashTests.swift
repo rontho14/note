@@ -13,6 +13,7 @@ nonisolated final class TrashTests: XCTestCase {
         XCTAssertEqual(waitForRows(2, in: app), [labels[0], labels[2]])
         XCTAssertTrue(app.undoButton.waitToExist(timeout: 5))
         XCTAssertTrue(app.staticTexts["In the trash"].exists)
+        assertTouchTarget(app.undoButton)
         attachScreenshot(of: app, named: AccessibilityID.notesUndo)
 
         app.undoButton.tap()
@@ -102,6 +103,7 @@ nonisolated final class TrashTests: XCTestCase {
             NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.trashRestorePrefix)
         ).firstMatch
         XCTAssertTrue(restore.waitToExist(timeout: 5))
+        assertTouchTarget(restore)
         restore.tap()
         let sheet = app.descendants(matching: .any)[AccessibilityID.trash]
         sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))

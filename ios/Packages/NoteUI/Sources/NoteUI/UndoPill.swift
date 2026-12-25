@@ -11,7 +11,9 @@ struct UndoPill: View {
             Text("In the trash")
             Spacer(minLength: Layout.gap)
             Button(action: onUndo) {
-                Text("Undo").underline()
+                Text("Undo")
+                    .underline()
+                    .touchTarget(alignment: .trailing)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(AccessibilityID.notesUndo)
