@@ -53,12 +53,10 @@ public struct UnopenedScreen: View {
         Text(words)
             .underline()
             .foregroundStyle(Palette.accentText)
-            .frame(minHeight: Layout.touch)
-            .contentShape(Rectangle())
+            .touchTarget(alignment: .leading)
     }
 }
 
 private enum Layout {
     static let gap: CGFloat = 12
-    static let touch: CGFloat = 44
 }

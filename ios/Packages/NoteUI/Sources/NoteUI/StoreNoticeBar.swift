@@ -22,8 +22,7 @@ private struct StoreNoticeBar: View {
             Button(action: onRespond) {
                 Text(response)
                     .underline()
-                    .frame(minHeight: Layout.height)
-                    .contentShape(Rectangle())
+                    .touchTarget(alignment: .trailing)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(AccessibilityID.noticeAction)
@@ -31,6 +30,7 @@ private struct StoreNoticeBar: View {
         .font(Typeface.message)
         .foregroundStyle(Palette.surface)
         .padding(.horizontal, Layout.side)
+        .frame(minHeight: Layout.height)
         .background(RoundedRectangle(cornerRadius: Layout.height / 2).fill(Palette.ink))
         .padding(.horizontal, ListLayout.side)
         .padding(.vertical, Layout.around)
