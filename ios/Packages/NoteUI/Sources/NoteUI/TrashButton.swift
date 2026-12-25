@@ -8,7 +8,7 @@ struct TrashButton: View {
         Button(action: onTap) {
             VStack(spacing: Layout.countGap) {
                 TrashIcon()
-                    .stroke(Palette.second, style: TrashIcon.style)
+                    .stroke(Palette.second, style: .icon)
                     .frame(width: Layout.icon, height: Layout.icon)
                 if count > 0 {
                     Text(count, format: .number)

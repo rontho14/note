@@ -34,5 +34,16 @@ package let migrator: DatabaseMigrator = {
     migrator.registerMigration("v5") { db in
         try db.execute(sql: "CREATE VIRTUAL TABLE noteSearchWords USING fts5vocab(noteSearch, row)")
     }
+    migrator.registerMigration("v6") { db in
+        try db.create(table: "drawer", options: .strict) { table in
+            table.primaryKey("id", .blob)
+            table.column("name", .text).notNull()
+            table.column("position", .integer).notNull()
+        }
+        try db.alter(table: "note") { table in
+            table.add(column: "drawerID", .blob).references("drawer", onDelete: .setNull)
+        }
+        try db.create(indexOn: "note", columns: ["drawerID", "savedAt", "trashedAt"])
+    }
     return migrator
 }()

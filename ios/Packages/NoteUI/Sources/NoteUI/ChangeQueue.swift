@@ -29,8 +29,8 @@ final class ChangeQueue {
         storage.noteSummaries()
     }
 
-    func savedNoteCounts() -> any AsyncSequence<Int, any Error> {
-        storage.savedNoteCounts()
+    func drawerLists() -> any AsyncSequence<DrawerList, any Error> {
+        storage.drawerLists()
     }
 
     func trashSummaries() -> any AsyncSequence<[TrashedNoteSummary], any Error> {

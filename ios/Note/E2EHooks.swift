@@ -165,10 +165,6 @@
             wrapped.noteSummaries()
         }
 
-        nonisolated func savedNoteCounts() -> any AsyncSequence<Int, any Error> {
-            wrapped.savedNoteCounts()
-        }
-
         nonisolated func trashSummaries() -> any AsyncSequence<[TrashedNoteSummary], any Error> {
             wrapped.trashSummaries()
         }
@@ -179,6 +175,18 @@
 
         func search(_ typed: String) async throws -> SearchOutcome {
             try await wrapped.search(typed)
+        }
+
+        nonisolated func drawerLists() -> any AsyncSequence<DrawerList, any Error> {
+            wrapped.drawerLists()
+        }
+
+        func nameDrawer(id: DrawerID, name: String) async throws {
+            try await wrapped.nameDrawer(id: id, name: name)
+        }
+
+        func deleteDrawer(id: DrawerID) async throws {
+            try await wrapped.deleteDrawer(id: id)
         }
     }
 #endif

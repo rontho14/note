@@ -1,8 +1,6 @@
 import SwiftUI
 
 nonisolated struct TrashIcon: Shape {
-    static let style = StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)
-
     func path(in rect: CGRect) -> Path {
         let unit = min(rect.width, rect.height) / 24
         func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {

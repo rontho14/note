@@ -8,12 +8,12 @@ import Testing
 struct DatabaseInspectionTests {
     let folder: TemporaryFolder
     let location: URL
+    let kept = Note.sample("kept")
 
     init() async throws {
         folder = try TemporaryFolder()
         location = folder.url.appending(path: "notes.sqlite")
-        try await NoteDatabase.openOnDisk(at: location).save(
-            Note.sample("kept"))
+        try await NoteDatabase.openOnDisk(at: location).save(kept)
     }
 
     @Test func emptyNotesWrittenPastTheStoreAreFound() async throws {
@@ -54,6 +54,17 @@ struct DatabaseInspectionTests {
             try await NoteDatabase.invariantViolations(inDatabaseAt: location) == [
                 .notIndexed(NoteID(rawValue: unindexed)), .indexedWithNoNote(rowID: 9999),
             ])
+    }
+
+    @Test func aNoteInADrawerThatDoesNotExistIsFound() async throws {
+        var unchecked = Configuration()
+        unchecked.foreignKeysEnabled = false
+        let missing = UUID()
+        try await DatabaseQueue(path: location.path, configuration: unchecked).write { db in
+            try db.execute(literal: "UPDATE note SET drawerID = \(missing)")
+        }
+
+        #expect(try await NoteDatabase.invariantViolations(inDatabaseAt: location) == [.inNoDrawer(kept.id)])
     }
 
     @Test func aMigrationThisBuildDoesNotKnowIsNamed() async throws {

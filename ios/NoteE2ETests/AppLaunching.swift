@@ -22,6 +22,11 @@ extension XCUIElement {
         waitUntil(timeout: timeout) { !exists }
     }
 
+    @MainActor func clearAndType(_ text: String) {
+        let current = value as? String ?? ""
+        typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
+    }
+
     @MainActor func paste(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         UIPasteboard.general.string = text
         press(forDuration: 1)
@@ -143,6 +148,13 @@ extension XCTestCase {
         if !waitUntil(timeout: 5, { isInsideTheWindow(element, of: app) }) {
             XCTFail("\(screen) is not on screen", file: file, line: line)
         }
+    }
+
+    @MainActor func showDrawers(_ app: XCUIApplication) {
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        assertShown(AccessibilityID.notes, in: app)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        assertShown(AccessibilityID.drawers, in: app)
     }
 
     @MainActor func editSavedNote(at row: Int, in app: XCUIApplication) {

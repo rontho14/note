@@ -8,6 +8,9 @@ enum Typeface {
     static let viewHeading = TextStyle(font("BodoniModa-Roman", weight: 500, size: 30), lineHeight: 34)
     static let viewLabel = TextStyle(font("SourceSerif4-Italic", size: 16.5), lineHeight: 26)
     static let unsorted = Font(font("BodoniModa-Italic", size: 28))
+    static let drawer = Font(font("BodoniModa-Roman", weight: 500, size: 28))
+    static let numeral = Font(font("SourceSerif4-Italic", size: 14))
+    static let sheetHeading = Font(font("BodoniModa-Italic", weight: 500, size: 26))
     static let preview = Font(font("SourceSerif4-Italic", size: 17))
     static let date = Font(font("SourceSerif4-Roman", size: 13))
     static let label = Font(font("SourceSerif4-Roman", weight: 600, size: 10.5))
@@ -16,6 +19,7 @@ enum Typeface {
     static let titleField = Font(font("BodoniModa-Roman", weight: 500, size: 26))
     static let titlePlaceholder = Font(font("SourceSerif4-Italic", size: 26))
     static let saveButton = Font(font("SourceSerif4-Roman", weight: 500, size: 17.5))
+    static let cancelButton = Font(font("SourceSerif4-Roman", size: 17.5))
 
     static let message = Font(font("SourceSerif4-Italic", size: 15.5))
 

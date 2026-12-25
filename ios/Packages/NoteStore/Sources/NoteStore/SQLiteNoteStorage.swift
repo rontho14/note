@@ -134,8 +134,30 @@ public struct SQLiteNoteStorage: NoteStorage {
         try await emptyWriteAheadLog()
     }
 
-    public func savedNoteCounts() -> any AsyncSequence<Int, any Error> {
-        following { db in try NoteRecord.filter(!NoteRecord.isDraft && NoteRecord.isOutsideTheTrash).fetchCount(db) }
+    public func drawerLists() -> any AsyncSequence<DrawerList, any Error> {
+        following { db in
+            DrawerList(
+                unsortedCount: try NoteRecord.filter(NoteRecord.isUnsorted && NoteRecord.isSavedOutsideTheTrash)
+                    .fetchCount(db),
+                drawers: try DrawerSummaryRecord.inOrder.fetchAll(db).map(\.summary))
+        }
+    }
+
+    public func nameDrawer(id: DrawerID, name: String) async throws {
+        try await write { db in
+            try db.execute(
+                literal: """
+                    INSERT INTO drawer (id, name, position)
+                    SELECT \(id.rawValue), \(name), ifnull(max(position), 0) + 1 FROM drawer WHERE true
+                    ON CONFLICT (id) DO UPDATE SET name = excluded.name
+                    """)
+        }
+    }
+
+    public func deleteDrawer(id: DrawerID) async throws {
+        try await write { db in
+            try db.execute(literal: "DELETE FROM drawer WHERE id = \(id.rawValue)")
+        }
     }
 
     private func update(

@@ -97,13 +97,6 @@ nonisolated final class TrashTests: XCTestCase {
         XCTAssertEqual(app.trashButton.value as? String ?? "", "")
     }
 
-    @MainActor private func showDrawers(_ app: XCUIApplication) {
-        app.swipeAlongTheStrip(.towardTheLeftEnd)
-        assertShown(AccessibilityID.notes, in: app)
-        app.swipeAlongTheStrip(.towardTheLeftEnd)
-        assertShown(AccessibilityID.drawers, in: app)
-    }
-
     @MainActor private func restoreFirstRowAndCloseTheSheet(_ app: XCUIApplication) {
         let restore = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.trashRestorePrefix)

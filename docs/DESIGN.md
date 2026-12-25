@@ -10,7 +10,7 @@ The direction is called Empire. It was chosen on 2026-11-11 out of four explored
 - **There is no sans-serif.** Every word is Source Serif 4 or Bodoni Moda.
 - **Bodoni Moda is for names.** It sets view headings, drawer names, the title field and sheet headings. Everything else is Source Serif 4.
 - **Ink is olive-black.** No neutral grey appears anywhere.
-- **A theme has one accent.** It marks the caret, the active footer tab, drawer numerals, the draft ring, the selected chip, add buttons, the Restore word, checkboxes, switches, slider fills, checkmarks and the save button. Nothing else is colored.
+- **A theme has one accent.** It marks the caret, the active footer tab, drawer numerals, the draft ring, the selected chip, add buttons, the Restore word, checkboxes, switches, slider fills, checkmarks, the line under a drawer being named, the save button and the button that confirms deleting a drawer. Nothing else is colored.
 - **Quiet things use the second color.** That covers dates, previews, labels, counts and inactive icons.
 - **Screens have no titles.** The highlighted footer icon says where you are.
 - **Every touch target is at least 44 points.**
@@ -169,9 +169,9 @@ Tapping a drawer opens it in place. Its notes hang under its name, indented by t
 
 Holding a drawer lifts it as a card and shows a menu with Rename and Delete. Moving the finger instead drags it, and the numerals renumber as it passes other drawers. `Unsorted` cannot move.
 
-The plus button adds a new row at the end of the list, with the next numeral and the caret in the name, and the keyboard comes up.
+The plus button adds a new row at the end of the list, with the next numeral and the caret in the name, and the keyboard comes up. Renaming turns the drawer's own row into the same field, with the caret after its name. The row being named has a 1.5 point accent line under it instead of the hairline, and the plus and the trash button wait until it is named. Return, a scroll, or leaving the screen or the app stores the name as typed. A name of only whitespace adds no drawer, and leaves a renamed one as it was.
 
-Deleting a drawer asks first, in a sheet with Cancel and Delete. The drawn version says its notes move to `Unsorted`, which is an assumption.
+Deleting a drawer asks first, in a sheet headed `Delete Kitchen?` with Cancel and Delete. It says `Its 9 notes move to Unsorted. Nothing is lost.`, or `It holds no notes.`
 
 On first launch the list holds only `Unsorted`.
 
@@ -240,7 +240,6 @@ Sliders have a 3 point track in the hairline color, filled with the accent up to
 - Whether an open drawer shows every note or only the latest few.
 - Whether Note Byzantium keeps two golds or drops to one deeper gold.
 - How each size scales when the user picks a text size.
-- Whether a deleted drawer's notes move to `Unsorted`.
 - Whether the trash can be emptied before the 30 days are up.
 - Whether the notes list gets date headers or a quick way back to the top.
 

@@ -68,11 +68,11 @@ final class StoreTrouble {
 }
 
 enum StoreUpkeep: CaseIterable {
-    case reopen, list, count, trash, search, purge
+    case reopen, list, drawers, trash, search, purge
 
     fileprivate var failed: StoreNotice.Failed {
         switch self {
-        case .reopen, .list, .count, .trash, .search: .reading
+        case .reopen, .list, .drawers, .trash, .search: .reading
         case .purge: .purging
         }
     }

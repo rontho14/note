@@ -110,7 +110,18 @@ actor HeldStorage: NoteStorage {
         try await wrapped.purgeTrash(trashedBefore: cutoff)
     }
 
-    nonisolated func savedNoteCounts() -> any AsyncSequence<Int, any Error> {
-        wrapped.savedNoteCounts()
+    nonisolated func drawerLists() -> any AsyncSequence<DrawerList, any Error> {
+        wrapped.drawerLists()
+    }
+
+    func nameDrawer(id: DrawerID, name: String) async throws {
+        await waitIfHolding(.listChanges)
+        try failIfAsked(.listChanges)
+        try await wrapped.nameDrawer(id: id, name: name)
+    }
+
+    func deleteDrawer(id: DrawerID) async throws {
+        try failIfAsked(.listChanges)
+        try await wrapped.deleteDrawer(id: id)
     }
 }

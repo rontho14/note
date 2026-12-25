@@ -89,12 +89,7 @@ struct TitleSheet: View {
         Button {
             onSave(title)
         } label: {
-            Text("Save")
-                .font(Typeface.saveButton)
-                .foregroundStyle(Palette.surface)
-                .frame(maxWidth: .infinity, minHeight: Layout.button)
-                .background(Capsule().fill(Palette.accent))
-                .contentShape(Capsule())
+            PillLabel(words: "Save", look: .filled)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(purpose.identifiers.confirm)
@@ -116,7 +111,7 @@ private struct DeleteButton: View {
     var body: some View {
         Button(action: action) {
             TrashIcon()
-                .stroke(Palette.second, style: TrashIcon.style)
+                .stroke(Palette.second, style: .icon)
                 .frame(width: Layout.icon, height: Layout.icon)
                 .frame(width: Layout.button, height: Layout.button)
                 .overlay { Circle().stroke(Palette.second, lineWidth: 1) }
@@ -135,7 +130,7 @@ private enum Layout {
     static let fieldHeight: CGFloat = 54
     static let rowTop: CGFloat = 6
     static let buttonGap: CGFloat = 10
-    static let button: CGFloat = 52
+    static let button = PillLabel.height
     static let icon: CGFloat = 24
     static let height = side + fieldHeight + rowTop + button + bottom
 }

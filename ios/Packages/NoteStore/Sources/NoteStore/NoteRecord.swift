@@ -12,6 +12,7 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
         static let title = Column("title")
         static let savedAt = Column("savedAt")
         static let trashedAt = Column("trashedAt")
+        static let drawerID = Column("drawerID")
         static let searchWord = Column("term")
     }
 
@@ -19,6 +20,8 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
     static let hasUnsavedEdits: SQLExpression = isDraft || Columns.modifiedAt > Columns.savedAt
     static let isOutsideTheTrash: SQLExpression = Columns.trashedAt == nil
     static let isInTheTrash: SQLExpression = Columns.trashedAt != nil
+    static let isSavedOutsideTheTrash: SQLExpression = !isDraft && isOutsideTheTrash
+    static let isUnsorted: SQLExpression = Columns.drawerID == nil
 
     static let searchIndex = Table("noteSearch")
     static let searchTokenizer: FTS5TokenizerDescriptor = .unicode61(diacritics: .remove)
