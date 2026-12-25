@@ -8,5 +8,7 @@ extension View {
 }
 
 private enum TouchTarget {
-    static let side: CGFloat = 44
+    static let smallestOnScreen: CGFloat = 44
+    static let lostWhenASheetShrinks: CGFloat = 4
+    static let side = smallestOnScreen + lostWhenASheetShrinks
 }
