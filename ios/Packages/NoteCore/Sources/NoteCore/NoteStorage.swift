@@ -30,10 +30,12 @@ public protocol NoteStorage: Sendable {
     func rename(id: NoteID, title: String?) async throws
     func mostRecentUnsavedNote(modifiedAfter cutoff: Date) async throws -> Note?
     func noteSummaries() -> any AsyncSequence<[NoteSummary], any Error>
-    func savedNoteCounts() -> any AsyncSequence<Int, any Error>
     func trashSummaries() -> any AsyncSequence<[TrashedNoteSummary], any Error>
     func purgeTrash(trashedBefore cutoff: Date) async throws
     func search(_ typed: String) async throws -> SearchOutcome
+    func drawerLists() -> any AsyncSequence<DrawerList, any Error>
+    func nameDrawer(id: DrawerID, name: String) async throws
+    func deleteDrawer(id: DrawerID) async throws
 }
 
 extension NoteStorage {

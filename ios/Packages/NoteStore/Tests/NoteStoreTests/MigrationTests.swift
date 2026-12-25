@@ -49,7 +49,7 @@ struct MigrationTests {
             schema
                 == Schema(
                     tables: [
-                        "note", "noteSearch", "noteSearchWords", "noteSearch_config", "noteSearch_data",
+                        "drawer", "note", "noteSearch", "noteSearchWords", "noteSearch_config", "noteSearch_data",
                         "noteSearch_docsize", "noteSearch_idx",
                     ],
                     isStrict: true,
@@ -62,8 +62,9 @@ struct MigrationTests {
                         ["title", "TEXT", "0", "", "0"],
                         ["savedAt", "TEXT", "0", "", "0"],
                         ["trashedAt", "TEXT", "0", "", "0"],
+                        ["drawerID", "BLOB", "0", "", "0"],
                     ],
-                    indexedColumns: ["modifiedAt"]
+                    indexedColumns: ["drawerID", "savedAt", "trashedAt", "modifiedAt"]
                 )
         )
     }

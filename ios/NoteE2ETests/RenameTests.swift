@@ -77,10 +77,3 @@ extension XCUIApplication {
         descendants(matching: .any)[AccessibilityID.rename.sheet]
     }
 }
-
-extension XCUIElement {
-    @MainActor fileprivate func clearAndType(_ text: String) {
-        let current = value as? String ?? ""
-        typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
-    }
-}

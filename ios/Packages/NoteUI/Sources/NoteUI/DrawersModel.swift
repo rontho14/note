@@ -6,12 +6,21 @@ import Observation
 final class DrawersModel {
     static let restoredDuration: Duration = .seconds(3)
 
-    private(set) var unsortedCount = StoreRead<Int>.reading
+    private(set) var naming = DrawerNaming.nothing
+    var typedName = ""
+    var drawers: StoreRead<DrawerList> {
+        switch naming {
+        case .nothing: stored
+        case .typing(let id): stored.map { $0.naming(id, typedName) }
+        case .storing(let id, let name): stored.map { $0.naming(id, name) }
+        }
+    }
     var restoredBubble: Showing<NoteSummary.Kind> {
         bubble.showing
     }
 
     private let changes: ChangeQueue
+    private var stored = StoreRead<DrawerList>.reading
     private var trashWithExpired = StoreRead<[TrashedNoteSummary]>.reading
     private let bubble = FadingValue<NoteSummary.Kind>(lasting: DrawersModel.restoredDuration)
     private var restoredWhileTheSheetIsUp = RestoredWhileTheSheetIsUp.nothing
@@ -20,10 +29,60 @@ final class DrawersModel {
         self.changes = changes
     }
 
-    func followUnsortedCount() async throws {
-        for try await count in changes.savedNoteCounts() {
-            unsortedCount = .read(count)
+    func followDrawers() async throws {
+        for try await list in changes.drawerLists() {
+            stored = .read(list)
+            if case .storing(let id, let name) = naming,
+                list.drawers.contains(where: { $0.id == id && $0.name == name })
+            {
+                naming = .nothing
+            }
         }
+    }
+
+    func startAdding() async throws {
+        try await startNaming(DrawerID(rawValue: UUID()), from: "")
+    }
+
+    func startRenaming(_ drawer: DrawerSummary) async throws {
+        try await startNaming(drawer.id, from: drawer.name)
+    }
+
+    func finishNaming(_ id: DrawerID) async throws {
+        if naming == .typing(id) {
+            try await finishNaming()
+        }
+    }
+
+    func delete(_ id: DrawerID) async throws {
+        try await changes.run { try await $0.deleteDrawer(id: id) }
+    }
+
+    func finishNaming() async throws {
+        guard case .typing(let id) = naming else {
+            return
+        }
+        let name = typedName
+        guard !Note.isEmpty(name) else {
+            naming = .nothing
+            return
+        }
+        naming = .storing(id, name: name)
+        do {
+            try await changes.run { try await $0.nameDrawer(id: id, name: name) }
+        } catch {
+            naming = .typing(id)
+            throw error
+        }
+    }
+
+    private func startNaming(_ id: DrawerID, from name: String) async throws {
+        if case .storing = naming {
+            return
+        }
+        try await finishNaming()
+        typedName = name
+        naming = .typing(id)
     }
 
     func followTrash() async throws {
@@ -56,6 +115,12 @@ final class DrawersModel {
     func purgeExpired(now: Date) async throws {
         try await changes.run { try await $0.purgeTrash(trashedBefore: TrashExpiry.cutoff(now: now)) }
     }
+}
+
+enum DrawerNaming: Equatable {
+    case nothing
+    case typing(DrawerID)
+    case storing(DrawerID, name: String)
 }
 
 private enum RestoredWhileTheSheetIsUp {

@@ -19,14 +19,99 @@ struct DrawersModelTests {
         model = DrawersModel(changes: changes)
     }
 
-    @Test func theUnsortedCountIsNothingUntilTheStoreAnswersThenFollowsIt() async throws {
-        #expect(model.unsortedCount == .reading)
-        let following = Task { try await model.followUnsortedCount() }
+    @Test func theDrawersAreNothingUntilTheStoreAnswersThenFollowIt() async throws {
+        #expect(model.drawers == .reading)
+        let following = Task { try await model.followDrawers() }
         defer { following.cancel() }
 
-        try await waitUntil { model.unsortedCount == .read(0) }
+        try await waitUntil { model.drawers == .read(DrawerList(unsortedCount: 0, drawers: [])) }
         try await storage.save(Note.sample("saved", saveState: .saved(at: .minutes(1))))
-        try await waitUntil { model.unsortedCount == .read(1) }
+        try await waitUntil { model.drawers == .read(DrawerList(unsortedCount: 1, drawers: [])) }
+    }
+
+    @Test func aNewDrawerIsStoredUnderTheIDItsRowWasNamedWithAndOnlyOnce() async throws {
+        let following = Task { try await model.followDrawers() }
+        defer { following.cancel() }
+        try await model.startAdding()
+        let id = try model.idBeingNamed()
+        model.typedName = "Work"
+
+        try await model.finishNaming(id)
+        try await model.finishNaming(id)
+
+        try await waitUntil { model.naming == .nothing }
+        #expect(try await storedDrawers() == [DrawerSummary(id: id, name: "Work", savedNoteCount: 0)])
+    }
+
+    @Test(arguments: ["", " \t"])
+    func aBlankNameAddsNoDrawerAndLeavesARenamedOneAsItWas(blank: String) async throws {
+        try await model.startAdding()
+        model.typedName = blank
+        try await model.finishNaming(try model.idBeingNamed())
+        #expect(try await storedDrawers() == [])
+
+        let work = try await addWork()
+        try await model.startRenaming(work)
+        #expect(model.typedName == "Work")
+        model.typedName = blank
+        try await model.finishNaming(work.id)
+
+        #expect(model.naming == .nothing)
+        #expect(try await storedDrawers() == [work])
+    }
+
+    @Test func startingOnAnotherNameKeepsTheOneTypedAndALateEndOfTheFirstLeavesTheSecondOpen() async throws {
+        let work = try await addWork()
+        try await model.startAdding()
+        let added = try model.idBeingNamed()
+        model.typedName = "Travel"
+
+        try await model.startRenaming(work)
+        try await model.finishNaming(added)
+
+        #expect(model.naming == .typing(work.id))
+        #expect(model.typedName == "Work")
+        #expect(try await storedDrawers().map(\.name) == ["Work", "Travel"])
+    }
+
+    @Test func aTypedNameShowsInItsRowWhileItIsStoredAndNoOtherRowTakesOver() async throws {
+        let held = HeldStorage(storage)
+        let model = DrawersModel(changes: ChangeQueue(storage: held))
+        let work = try await addWork()
+        let following = Task { try await model.followDrawers() }
+        defer { following.cancel() }
+        try await waitUntil { model.drawers.map(\.drawers) == .read([work]) }
+        try await model.startRenaming(work)
+        model.typedName = "Office"
+        await held.hold(.listChanges)
+
+        let storing = Task { try await model.finishNaming(work.id) }
+        await held.waitForAHeldCall()
+        #expect(model.drawers.map { $0.drawers.map(\.name) } == .read(["Office"]))
+        try await model.startAdding()
+        #expect(model.naming == .storing(work.id, name: "Office"))
+
+        await held.release()
+        try await storing.value
+        try await waitUntil { model.naming == .nothing }
+        #expect(model.drawers.map { $0.drawers.map(\.name) } == .read(["Office"]))
+    }
+
+    @Test func aNameThatCannotBeStoredStaysInItsField() async throws {
+        let failing = HeldStorage(storage)
+        let model = DrawersModel(changes: ChangeQueue(storage: failing))
+        try await model.startAdding()
+        let id = try model.idBeingNamed()
+        model.typedName = "Work"
+        await failing.fail(.listChanges, with: .phoneIsFull)
+
+        await #expect(throws: NoteStorageError.phoneIsFull) { try await model.finishNaming(id) }
+
+        #expect(model.naming == .typing(id))
+        #expect(model.typedName == "Work")
+        await failing.recover()
+        try await model.finishNaming(id)
+        #expect(try await storedDrawers().map(\.name) == ["Work"])
     }
 
     @Test func theTrashHidesANoteTheMomentItsThirtyDaysAreUp() async throws {
@@ -106,6 +191,30 @@ struct DrawersModelTests {
         #expect(try await storage.note(id: kept.id) != nil)
     }
 }
+
+extension DrawersModelTests {
+    private func addWork() async throws -> DrawerSummary {
+        let work = DrawerSummary(id: DrawerID(rawValue: UUID()), name: "Work", savedNoteCount: 0)
+        try await storage.nameDrawer(id: work.id, name: work.name)
+        return work
+    }
+
+    private func storedDrawers() async throws -> [DrawerSummary] {
+        var lists = storage.drawerLists().makeAsyncIterator()
+        return try #require(try await lists.next(isolation: #isolation)).drawers
+    }
+}
+
+extension DrawersModel {
+    fileprivate func idBeingNamed() throws -> DrawerID {
+        guard case .typing(let id) = naming else {
+            throw NotTyping()
+        }
+        return id
+    }
+}
+
+private struct NotTyping: Error {}
 
 private let day: TimeInterval = 24 * 60 * 60
 private let thirtyDays = 30 * day

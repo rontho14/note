@@ -60,12 +60,13 @@ A flick from right to left on the write screen shows the note formatted.
 - The notes screen lists every note, the most recently edited first. An untitled note shows its first few words, styled as a preview.
 - A search bar sits at the top of the notes screen and stays in place while the list scrolls under it. The list has to stay smooth with thousands of notes.
 - **Drawers** are the grouping, named after Napoleon's habit of keeping matters in mental drawers. Each note sits in exactly one drawer, chosen from a list the user defines. `Unsorted` holds notes with no drawer.
+- Drawers are added, renamed and deleted on the drawers screen. Deleting one asks first, and its notes move to `Unsorted`.
 - Tapping a drawer opens it in place. Its notes drop down under its name, and tapping it again closes it.
 - The user sets the order of the drawers. Holding a drawer lifts it, and dragging moves it. `Unsorted` always comes first.
 - Filing is done by hand, in the save modal or later. A note started inside a drawer is filed there.
 - Holding a note, in the notes list or in a drawer, opens a dropdown with delete, move to drawer and rename. Moving the finger while holding turns the hold into a drag. Rows have no swipe actions, so nothing collides with swiping between screens.
 - Deleting a note from the list offers Undo for a few seconds.
-- The trash is a button at the bottom right of the drawers screen. Tapping it opens a sheet that lists the deleted notes, each with the days it has left and a restore button. Dragging a note onto the button deletes it. A restored note goes back to its old drawer.
+- The trash is a button at the bottom right of the drawers screen. Tapping it opens a sheet that lists the deleted notes, each with the days it has left and a restore button. Dragging a note onto the button deletes it. A restored note goes back to its old drawer, or to `Unsorted` if that drawer was deleted.
 
 ## Search
 
