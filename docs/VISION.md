@@ -120,7 +120,7 @@ Export writes notes as Markdown files into a folder the user picks in Files. The
 ## Engineering
 
 - The app is split into small Swift packages with strict compiler settings and lint rules, so the build rejects bad code.
-- `make check` lints, runs the checks and the unit tests in a few minutes. A pre-commit hook runs its fast part. GitHub Actions runs `make check-full`, which adds every UI test, on every push.
+- `make check` lints, runs the checks and the unit tests in a few minutes. A pre-commit hook runs its fast part. GitHub Actions runs `make check-full`, which adds every UI test, on every push to `main` and on pull requests.
 - UI tests drive the app in the Simulator.
 - The shape formatting and search get large test suites. Real notes measure them too, but never enter the public repository (see [SECURITY.md](SECURITY.md)).
 - Speed has goals, in [PERFORMANCE.md](PERFORMANCE.md). They become budgets that fail the build once the first version is complete. Until then nothing fails on speed.
