@@ -37,7 +37,7 @@ CI runs the full suite on every push to `main` and on pull requests, split into 
 make check-full
 ```
 
-`make ios-test` runs only the UI tests, built in the `DebugE2E` configuration so that the launch arguments in `ios/Note/E2EHooks.swift`, each documented there, can put the app in a known state. It shares the suites across `UI_TEST_WORKERS` simulators of the device, set in the [Makefile](Makefile), and writes their screenshots to `build/ui-tests/<device> <iOS version>/`. Afterwards it reads the app's database on each simulator that ran tests and fails if it holds an empty note. `ONLY=NoteE2ETests/LaunchTests/testLaunchOpensABlankNoteThatKeepsWhatIsTyped` runs a single one, on one simulator. `UI_TEST_PART=2/3` runs the second of three parts of the suites, which is how CI shares them across runners.
+`make ios-test` runs only the UI tests, built in the `DebugE2E` configuration so that the launch arguments in `ios/Note/E2EHooks.swift` can put the app in a known state. It shares the suites across `UI_TEST_WORKERS` simulators of the device, set in the [Makefile](Makefile), and writes their screenshots to `build/ui-tests/<device> <iOS version>/`. Afterwards `NoteInvariants` reads the app's database on each simulator that ran tests, and the run fails if the database breaks one of its rules. `ONLY=NoteE2ETests/LaunchTests/testLaunchOpensABlankNoteThatKeepsWhatIsTyped` runs a single one, on one simulator. `UI_TEST_PART=2/3` runs the second of three parts of the suites, which is how CI shares them across runners.
 
 To see the app on several iPhones, and on iOS 26, the oldest version it supports:
 
