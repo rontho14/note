@@ -86,10 +86,7 @@ nonisolated final class ViewTests: XCTestCase {
         attachScreenshot(of: app, named: "\(AccessibilityID.view).links")
         link.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        XCTAssertTrue(
-            waitUntil(timeout: 60) { safari.state == .runningForeground },
-            "the system opened the link in Safari, whose first launch on a new simulator is slow: Safari's state is \(safari.state.rawValue) and the app's is \(app.state.rawValue)"
-        )
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "the system opened the link in Safari")
     }
 
     @MainActor func testASavedNoteTappedInTheListOpensOnViewAtItsTopAndADraftOnWrite() {
