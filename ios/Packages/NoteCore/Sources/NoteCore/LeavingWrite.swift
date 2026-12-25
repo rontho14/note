@@ -6,8 +6,8 @@ public enum LeavingWrite: Sendable {
 
     public init(_ screen: TextOnScreen, over stored: StoredNote, answer: SaveSheetOutcome, now: Date) {
         switch (answer, screen, stored) {
-        case (.answered(.save(let title)), _, .stored(let stored)):
-            self = .apply(.save(stored.saved(title: title, now: now)))
+        case (.answered(.save(let fields)), _, .stored(let stored)):
+            self = .apply(.file(stored.saved(title: fields.title, now: now), in: fields.drawer))
         case (.answered(.delete), _, .stored(let stored)):
             self = .apply(.trash(stored.trashed(now: now)))
         case (_, .erased(let lastText), _):

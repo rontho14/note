@@ -3,7 +3,7 @@ public enum SearchOutcome: Sendable, Equatable {
     case noMatch
     case found(SearchResults)
 
-    public init(read: [Note], terms: [SearchTerm]) {
+    public init(read: [FiledNote], terms: [SearchTerm]) {
         self = read.isEmpty ? .noMatch : .found(SearchResults(read: read, terms: terms))
     }
 }
@@ -26,8 +26,8 @@ public struct SearchResults: Sendable, Equatable {
     public let match: Match
     public let extent: Extent
 
-    init(read: [Note], terms: [SearchTerm]) {
-        found = read.prefix(Self.limit).map { SearchResult(note: $0, terms: terms) }
+    init(read: [FiledNote], terms: [SearchTerm]) {
+        found = read.prefix(Self.limit).map { SearchResult($0, terms: terms) }
         match =
             terms.contains {
                 switch $0 {

@@ -9,7 +9,7 @@ struct SearchResultRowTests {
         let note = Note.sample("buy milk", title: "Shop")
 
         let result = try #require(
-            try SearchOutcome(read: [note], terms: [.prefix("milk")]).results().found.first)
+            try SearchOutcome(readFromUnsorted: [note], terms: [.prefix("milk")]).results().found.first)
 
         #expect(result.spoken == "buy milk, Shop")
     }
@@ -18,7 +18,7 @@ struct SearchResultRowTests {
         let note = Note.sample("buy milk", title: "Groceries")
 
         let result = try #require(
-            try SearchOutcome(read: [note], terms: [.prefix("groc")]).results().found.first)
+            try SearchOutcome(readFromUnsorted: [note], terms: [.prefix("groc")]).results().found.first)
 
         #expect(result.spoken == "Groceries")
     }

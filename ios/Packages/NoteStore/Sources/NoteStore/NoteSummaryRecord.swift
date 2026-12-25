@@ -8,13 +8,14 @@ struct NoteSummaryRecord: Decodable, FetchableRecord {
     let modifiedAt: Date
     let title: String?
     let isDraft: Bool
+    let drawerName: String?
 
     private static let whitespace = String(
         String.UnicodeScalarView((0...0x10FFFF).compactMap(Unicode.Scalar.init).filter(\.properties.isWhitespace)))
 
     static let columns: SQL = """
         id, substr(ltrim(text, \(whitespace)), 1, \(NoteSummary.textStartLength)) AS textStart, modifiedAt, title,
-            \(NoteRecord.isDraft) AS isDraft
+            \(NoteRecord.isDraft) AS isDraft, \(NoteRecord.drawerName) AS drawerName
         """
 
     static let newestFirst: SQLRequest<NoteSummaryRecord> = """
@@ -27,7 +28,7 @@ struct NoteSummaryRecord: Decodable, FetchableRecord {
     var summary: NoteSummary {
         NoteSummary(
             id: NoteID(rawValue: id), textStart: textStart, title: title, modifiedAt: modifiedAt,
-            kind: NoteSummary.Kind(isDraft: isDraft))
+            kind: NoteSummary.Kind(isDraft: isDraft, drawer: DrawerLabel(drawerName: drawerName)))
     }
 }
 

@@ -36,7 +36,7 @@ settings  |  drawers  |  notes  |  WRITE  |  VIEW
 A swipe from left to right saves the note and goes to the notes list.
 
 - The first time a note is saved, a modal appears first. It has a title field, the list of drawers, a delete button and a save button. Title and drawer are both optional.
-- The modal shows the drawers as chips in the user's order. A plus chip at the end adds a new drawer.
+- The modal shows the drawers as chips in the user's order, `Unsorted` first. A plus chip at the end adds a new drawer and chooses it.
 - Saving with nothing filled in leaves the note untitled in `Unsorted`.
 - Delete in the modal sends the note to the trash. There is no separate gesture for discarding a note.
 - After its first save, a note saves straight to the list, with no modal. A title can still be added later by renaming the note.
@@ -63,7 +63,7 @@ A flick from right to left on the write screen shows the note formatted.
 - Drawers are added, renamed and deleted on the drawers screen. Deleting one asks first, and its notes move to `Unsorted`.
 - Tapping a drawer opens it in place. Its notes drop down under its name, and tapping it again closes it.
 - The user sets the order of the drawers. Holding a drawer lifts it, and dragging moves it. `Unsorted` always comes first.
-- Filing is done by hand, in the save modal or later. A note started inside a drawer is filed there.
+- Filing is done by hand, in the save modal or later. A draft can be moved to a drawer too: it still reads as a draft in the list, and the save modal starts on that drawer. A note started inside a drawer is filed there.
 - Holding a note, in the notes list or in a drawer, opens a dropdown with delete, move to drawer and rename. Moving the finger while holding turns the hold into a drag. Rows have no swipe actions, so nothing collides with swiping between screens.
 - Deleting a note from the list offers Undo for a few seconds.
 - The trash is a button at the bottom right of the drawers screen. Tapping it opens a sheet that lists the deleted notes, each with the days it has left and a restore button. Dragging a note onto the button deletes it. A restored note goes back to its old drawer, or to `Unsorted` if that drawer was deleted.

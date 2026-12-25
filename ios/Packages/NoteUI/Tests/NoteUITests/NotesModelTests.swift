@@ -73,7 +73,7 @@ struct NotesModelTests {
         let stored = try #require(try await storage.note(id: saved.id))
         #expect(stored.title == "New")
         #expect(stored.text == "saved, edited")
-        #expect(notes.renameSheet == .down)
+        #expect(notes.renameSheet == .hidden)
     }
 
     @Test func onlyTheRenameSheetsFirstAnswerCounts() async throws {
@@ -97,11 +97,28 @@ struct NotesModelTests {
 
         try await model.startRenaming(note.id)
 
-        guard case .up(let title) = model.renameSheet else {
+        guard case .shown(let title) = model.renameSheet else {
             Issue.record("the rename sheet rose")
             return
         }
         #expect(Array(title.utf8) == Array("Two\nlines e\u{301}".utf8))
+    }
+
+    @Test func theMoveSheetKnowsTheNotesDrawerAndOnlyItsFirstAnswerMovesTheNote() async throws {
+        let storage = try NoteDatabase.openInMemory()
+        let model = NotesModel(changes: ChangeQueue(storage: storage))
+        let work = DrawerID(rawValue: UUID())
+        try await storage.nameDrawer(id: work, name: "Work")
+        let note = Note.sample("text", saveState: .saved(at: .minutes(1)))
+        try await storage.save(note)
+
+        try await model.startMoving(note.id)
+        #expect(model.moveSheet == .shown(NoteToMove(id: note.id, drawer: .unsorted)))
+        try await model.finishMoving(to: .drawer(work))
+        try await model.finishMoving(to: .unsorted)
+
+        #expect(model.moveSheet == .hidden)
+        #expect(try await storage.drawer(of: note.id) == .drawer(work))
     }
 
     @Test func undoTakesTheNoteOutOfTheTrashAndLowersThePill() async throws {
@@ -130,7 +147,7 @@ struct NotesModelTests {
 
         await #expect(throws: NoteStorageError.phoneIsFull) { try await model.finishRenaming(typed: "New") }
 
-        #expect(model.renameSheet == .up(title: "New"))
+        #expect(model.renameSheet == .shown("New"))
         #expect(try await storage.note(id: note.id)?.title == "Old")
     }
 }
