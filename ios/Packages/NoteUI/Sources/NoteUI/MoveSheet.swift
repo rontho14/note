@@ -58,7 +58,9 @@ struct MoveSheet: View {
         } label: {
             DrawerRow(place: place, underline: .hairline, height: .inASheet) {
                 name()
-                Spacer(minLength: Layout.checkGap)
+                    .padding(.trailing, Layout.checkGap + Layout.check)
+            }
+            .overlay(alignment: .trailing) {
                 if drawer == current {
                     CheckIcon()
                         .stroke(Palette.accentText, style: .icon)
