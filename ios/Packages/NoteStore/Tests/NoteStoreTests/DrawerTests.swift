@@ -80,7 +80,7 @@ struct DrawerTests {
         let stored = try #require(try await storage.note(id: kept.id))
         expectTextDatesAndSavedStateUnchanged(stored, kept)
         #expect(stored.title == kept.title)
-        #expect(try await drawer(of: trashed) == nil)
+        #expect(try await storage.drawer(of: trashed.id) == .unsorted)
         #expect(try await storage.note(id: trashed.id)?.trashState == trashed.trashState)
         #expect(try await storage.results("emoji").found.map(\.id) == [kept.id])
     }
@@ -93,7 +93,64 @@ struct DrawerTests {
         note.text = "second"
         try await storage.save(note)
 
-        #expect(try await drawer(of: note) == work.rawValue)
+        #expect(try await storage.drawer(of: note.id) == .drawer(work))
+    }
+
+    @Test func savingANoteInADrawerStoresTheNoteAndWhereItWentTogetherOrNotAtAll() async throws {
+        let draft = Note.sample("draft")
+        try await storage.save(draft)
+
+        try await storage.save(draft.saved(title: "Filed", now: .minutes(1)), in: .drawer(work))
+        #expect(try await storage.drawer(of: draft.id) == .drawer(work))
+        #expect(try await storage.note(id: draft.id)?.title == "Filed")
+
+        let gone = NoteDrawer.drawer(DrawerID(rawValue: UUID()))
+        await #expect(throws: NoteStorageError.self) {
+            try await storage.save(draft.saved(title: "Lost", now: .minutes(2)), in: gone)
+        }
+        #expect(try await storage.drawer(of: draft.id) == .drawer(work))
+        #expect(try await storage.note(id: draft.id)?.title == "Filed")
+    }
+
+    @Test func anEmptyNoteIsRefusedByASaveInADrawerToo() async throws {
+        let empty = Note.sample(" \n")
+
+        await #expect(throws: NoteStorageError.emptyNote) { try await storage.save(empty, in: .drawer(work)) }
+
+        #expect(try await storage.drawer(of: empty.id) == nil)
+    }
+
+    @Test func movingANoteChangesItsDrawerAndNothingElseAndMovesItBackToUnsorted() async throws {
+        let note = Note.sample(
+            "Emoji 👩🏽‍💻 and combining e\u{301}\r\n", cursor: 4, modifiedAt: .minutes(2), title: "Kept",
+            saveState: .saved(at: .minutes(3)))
+        try await storage.save(note)
+
+        try await storage.move(id: note.id, to: .drawer(work))
+        #expect(try await storage.drawer(of: note.id) == .drawer(work))
+        let moved = try #require(try await storage.note(id: note.id))
+        expectTextDatesAndSavedStateUnchanged(moved, note)
+        #expect(moved.title == note.title)
+
+        try await storage.move(id: note.id, to: .unsorted)
+        #expect(try await storage.drawer(of: note.id) == .unsorted)
+    }
+
+    @Test func theListTheTrashAndSearchNameTheDrawerOfASavedNoteAndTheListFollowsItsRename() async throws {
+        let listed = Note.sample("listed milk", saveState: .saved(at: .minutes(1)))
+        let trashed = trashedCopy()
+        try await storage.save(contentsOf: [listed, trashed])
+        try await file([listed], in: work)
+        try await file([trashed], in: travel)
+        var summaries = storage.noteSummaries().makeAsyncIterator()
+        var trash = storage.trashSummaries().makeAsyncIterator()
+
+        #expect(try await summaries.next(isolation: #isolation)?.map(\.kind) == [.saved(in: .named("Work"))])
+        #expect(try await trash.next(isolation: #isolation)?.map(\.summary.kind) == [.saved(in: .named("Travel"))])
+        #expect(try await storage.results("milk").found.map(\.kind) == [.saved(in: .named("Work"))])
+
+        try await storage.nameDrawer(id: work, name: "Office")
+        #expect(try await summaries.next(isolation: #isolation)?.map(\.kind) == [.saved(in: .named("Office"))])
     }
 
     private func trashedCopy() -> Note {
@@ -101,17 +158,8 @@ struct DrawerTests {
     }
 
     private func file(_ notes: [Note], in drawer: DrawerID) async throws {
-        try await database.write { db in
-            for note in notes {
-                try db.execute(
-                    literal: "UPDATE note SET drawerID = \(drawer.rawValue) WHERE id = \(note.id.rawValue)")
-            }
-        }
-    }
-
-    private func drawer(of note: Note) async throws -> UUID? {
-        try await database.read { db in
-            try SQLRequest<UUID>(literal: "SELECT drawerID FROM note WHERE id = \(note.id.rawValue)").fetchOne(db)
+        for note in notes {
+            try await storage.move(id: note.id, to: .drawer(drawer))
         }
     }
 

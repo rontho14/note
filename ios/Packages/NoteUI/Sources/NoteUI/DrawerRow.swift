@@ -4,6 +4,7 @@ import SwiftUI
 struct DrawerRow<Name: View>: View {
     let place: DrawerPlace
     let underline: DrawerUnderline
+    var height = DrawerRowHeight.onTheScreen
     @ViewBuilder let name: Name
 
     var body: some View {
@@ -20,7 +21,7 @@ struct DrawerRow<Name: View>: View {
         }
         .padding(.leading, leadingSpace)
         .frame(maxWidth: .infinity, minHeight: Layout.line, maxHeight: Layout.line, alignment: .leading)
-        .padding(.vertical, Layout.padding)
+        .padding(.vertical, height.padding)
         .overlay(alignment: .bottom) {
             switch underline {
             case .hairline: Palette.hairline.frame(height: 1)
@@ -58,10 +59,21 @@ enum DrawerUnderline {
     case naming
 }
 
+enum DrawerRowHeight {
+    case onTheScreen
+    case inASheet
+
+    fileprivate var padding: CGFloat {
+        switch self {
+        case .onTheScreen: 8
+        case .inASheet: 4
+        }
+    }
+}
+
 private enum Layout {
     static let numeralColumn: CGFloat = 36
     static let line: CGFloat = 40
-    static let padding: CGFloat = 8
     static let namingUnderline: CGFloat = 1.5
     static let smallestNumeral: CGFloat = 0.5
 }

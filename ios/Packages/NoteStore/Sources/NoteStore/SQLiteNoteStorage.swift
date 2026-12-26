@@ -12,24 +12,40 @@ public struct SQLiteNoteStorage: NoteStorage {
     }
 
     public func save(contentsOf notes: [Note]) async throws {
+        try Self.refuseEmpty(notes)
+        try await write { db in
+            for note in notes {
+                try Self.store(note, in: db)
+            }
+        }
+    }
+
+    public func save(_ note: Note, in drawer: NoteDrawer) async throws {
+        try Self.refuseEmpty([note])
+        try await write { db in
+            try Self.store(note, in: db)
+            try Self.update(note.id, NoteRecord.Columns.drawerID, to: drawer.databaseValue, in: db)
+        }
+    }
+
+    private static func refuseEmpty(_ notes: [Note]) throws {
         guard !notes.contains(where: \.isEmpty) else {
             throw NoteStorageError.emptyNote
         }
-        try await write { db in
-            for note in notes {
-                try db.execute(
-                    literal: """
-                        INSERT INTO note (id, text, cursor, createdAt, modifiedAt, title, savedAt, trashedAt)
-                        VALUES (
-                            \(note.id.rawValue), \(note.text), \(note.cursor), \(note.createdAt), \(note.modifiedAt),
-                            \(note.title), \(note.saveState.databaseValue), \(note.trashState.databaseValue))
-                        ON CONFLICT (id) DO UPDATE
-                        SET text = excluded.text, cursor = excluded.cursor, modifiedAt = excluded.modifiedAt,
-                            title = excluded.title, savedAt = excluded.savedAt, trashedAt = excluded.trashedAt
-                        """
-                )
-            }
-        }
+    }
+
+    private static func store(_ note: Note, in db: Database) throws {
+        try db.execute(
+            literal: """
+                INSERT INTO note (id, text, cursor, createdAt, modifiedAt, title, savedAt, trashedAt)
+                VALUES (
+                    \(note.id.rawValue), \(note.text), \(note.cursor), \(note.createdAt), \(note.modifiedAt),
+                    \(note.title), \(note.saveState.databaseValue), \(note.trashState.databaseValue))
+                ON CONFLICT (id) DO UPDATE
+                SET text = excluded.text, cursor = excluded.cursor, modifiedAt = excluded.modifiedAt,
+                    title = excluded.title, savedAt = excluded.savedAt, trashedAt = excluded.trashedAt
+                """
+        )
     }
 
     public func note(id: NoteID) async throws -> Note? {
@@ -101,7 +117,7 @@ public struct SQLiteNoteStorage: NoteStorage {
             .order(literal: NoteRecord.newestFirstOrder)
             .limit(SearchResults.readLimit)
             .fetchAll(db)
-            .map(\.note)
+            .map(\.filed)
         return SearchOutcome(read: read, terms: terms)
     }
 
@@ -123,6 +139,19 @@ public struct SQLiteNoteStorage: NoteStorage {
 
     public func rename(id: NoteID, title: String?) async throws {
         try await update(id, NoteRecord.Columns.title, to: title)
+    }
+
+    public func drawer(of id: NoteID) async throws -> NoteDrawer? {
+        try await read { db in
+            try Row.fetchOne(db, NoteRecord.filter(key: id.rawValue).select(NoteRecord.Columns.drawerID)).map { row in
+                let drawerID: UUID? = try row.decode(forColumn: NoteRecord.Columns.drawerID)
+                return drawerID.map { .drawer(DrawerID(rawValue: $0)) } ?? .unsorted
+            }
+        }
+    }
+
+    public func move(id: NoteID, to drawer: NoteDrawer) async throws {
+        try await update(id, NoteRecord.Columns.drawerID, to: drawer.databaseValue)
     }
 
     public func trashSummaries() -> any AsyncSequence<[TrashedNoteSummary], any Error> {
@@ -163,9 +192,13 @@ public struct SQLiteNoteStorage: NoteStorage {
     private func update(
         _ id: NoteID, _ column: Column, to value: (some DatabaseValueConvertible & Sendable)?
     ) async throws {
-        try await write { db in
-            _ = try NoteRecord.filter(key: id.rawValue).updateAll(db, column.set(to: value))
-        }
+        try await write { db in try Self.update(id, column, to: value, in: db) }
+    }
+
+    private static func update(
+        _ id: NoteID, _ column: Column, to value: (some DatabaseValueConvertible)?, in db: Database
+    ) throws {
+        _ = try NoteRecord.filter(key: id.rawValue).updateAll(db, column.set(to: value))
     }
 
     private func deletePermanently(_ doomed: QueryInterfaceRequest<NoteRecord>) async throws {

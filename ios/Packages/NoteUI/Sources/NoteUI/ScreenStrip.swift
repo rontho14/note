@@ -69,6 +69,11 @@ public struct ScreenStrip: View {
         .background(Palette.paper)
         .overlay { saveSheet }
         .overlay { renameSheet }
+        .sheet(item: noteToMove) { note in
+            MoveSheet(drawers: drawersModel.drawers, current: note.drawer) { drawer in
+                trouble.startTap(.changing) { try await notesModel.finishMoving(to: drawer) }
+            }
+        }
         .storeNotice(notice, onRespond: respond)
         .environment(trouble)
     }
@@ -106,24 +111,36 @@ public struct ScreenStrip: View {
     }
 
     @ViewBuilder private var saveSheet: some View {
-        if case .up(let title) = writeModel.saveSheet {
-            TitleSheet(
-                title: title, purpose: .save(onDelete: { answerAndLeave(.delete) }),
-                onSave: { title in answerAndLeave(.save(title: title)) },
-                onDismiss: writeModel.dismissSaveSheet)
+        if case .shown(let fields) = writeModel.saveSheet {
+            SaveSheet(
+                fields: fields, drawers: drawersModel, onSave: { fields in answerAndLeave(.save(fields)) },
+                onDelete: { answerAndLeave(.delete) }, onDismiss: writeModel.dismissSaveSheet)
         }
     }
 
     @ViewBuilder private var renameSheet: some View {
-        if case .up(let stored) = notesModel.renameSheet {
+        if case .shown(let stored) = notesModel.renameSheet {
             TitleSheet(
-                title: stored, purpose: .rename,
+                title: stored, identifiers: AccessibilityID.rename,
                 onSave: { title in trouble.startTap(.changing) { try await notesModel.finishRenaming(typed: title) } },
                 onDismiss: notesModel.stopRenaming)
         }
     }
 
+    private var noteToMove: Binding<NoteToMove?> {
+        Binding {
+            if case .shown(let note) = notesModel.moveSheet { note } else { nil }
+        } set: { note in
+            if note == nil {
+                notesModel.stopMoving()
+            }
+        }
+    }
+
     private func answerAndLeave(_ answer: SaveSheetAnswer) {
+        guard case .shown = writeModel.saveSheet else {
+            return
+        }
         writeModel.answerSaveSheet(answer)
         move(to: .notes)
     }
@@ -139,7 +156,7 @@ public struct ScreenStrip: View {
     private func swipeTowardNotes() {
         switch writeModel.leaving {
         case .held:
-            Task { await writeModel.askToSave(now: .now) }
+            trouble.startTap(.changing) { try await writeModel.askToSave(now: .now) }
         case .free:
             move(to: .notes)
         }

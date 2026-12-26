@@ -97,6 +97,10 @@ extension XCUIApplication {
         buttons[AccessibilityID.notesUndo]
     }
 
+    @MainActor var trashButton: XCUIElement {
+        buttons[AccessibilityID.drawersTrash]
+    }
+
     @MainActor var saveSheet: XCUIElement {
         descendants(matching: .any)[AccessibilityID.save.sheet]
     }
@@ -171,6 +175,19 @@ extension XCTestCase {
         XCTAssertTrue(delete.waitToExist(timeout: 5), "the held row shows its menu")
         attachScreenshot(of: app, named: "\(AccessibilityID.notes).menu")
         delete.tap()
+    }
+
+    @MainActor func restoreFirstRowAndCloseTheSheet(_ app: XCUIApplication) {
+        let restore = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.trashRestorePrefix)
+        ).firstMatch
+        XCTAssertTrue(restore.waitToExist(timeout: 5))
+        assertTouchTarget(restore)
+        restore.tap()
+        let sheet = app.descendants(matching: .any)[AccessibilityID.trash]
+        sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
+        XCTAssertTrue(sheet.waitToGo(timeout: 5), "the sheet went down")
     }
 
     @MainActor func isInsideTheWindow(_ element: XCUIElement, of app: XCUIApplication) -> Bool {

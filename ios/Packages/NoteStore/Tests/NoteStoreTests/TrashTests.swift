@@ -49,7 +49,7 @@ struct TrashTests {
         let first = try #require(try await trash.next(isolation: #isolation))
         #expect(first.map(\.summary.preview) == ["newer", "older"])
         #expect(first.map(\.trashedAt) == [.minutes(3), .minutes(2)])
-        #expect(first.map(\.summary.kind) == [.draft, .saved])
+        #expect(first.map(\.summary.kind) == [.draft, .saved(in: .unsorted)])
 
         try await storage.restoreFromTrash(id: newer.id)
         let after = try await trash.next(isolation: #isolation)

@@ -97,23 +97,4 @@ nonisolated final class TrashTests: XCTestCase {
 
         XCTAssertEqual(app.trashButton.value as? String ?? "", "")
     }
-
-    @MainActor private func restoreFirstRowAndCloseTheSheet(_ app: XCUIApplication) {
-        let restore = app.buttons.matching(
-            NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.trashRestorePrefix)
-        ).firstMatch
-        XCTAssertTrue(restore.waitToExist(timeout: 5))
-        assertTouchTarget(restore)
-        restore.tap()
-        let sheet = app.descendants(matching: .any)[AccessibilityID.trash]
-        sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
-            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
-        XCTAssertTrue(sheet.waitToGo(timeout: 5), "the sheet went down")
-    }
-}
-
-extension XCUIApplication {
-    @MainActor fileprivate var trashButton: XCUIElement {
-        buttons[AccessibilityID.drawersTrash]
-    }
 }

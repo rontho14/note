@@ -161,16 +161,23 @@ if ((${#runs[@]} == 0)); then
     echo "run-ui-tests: part $part holds no tests, because there are only ${#all_runs[@]} runs to share" >&2
     exit 2
 fi
+if ((workers == 1)); then
+    runs=("${runs[*]}")
+fi
 
 flags_of() {
     local suite
     flags=()
-    if [[ "$1" == rest ]]; then
-        for suite in "${all_suites[@]}"; do
-            flags+=("-skip-testing:$suite")
+    if [[ " $1 " == *" rest "* ]]; then
+        for suite in ${all_suites[@]+"${all_suites[@]}"}; do
+            if [[ " $1 " != *" $suite "* ]]; then
+                flags+=("-skip-testing:$suite")
+            fi
         done
     else
-        flags+=("-only-testing:$1")
+        for suite in $1; do
+            flags+=("-only-testing:$suite")
+        done
     fi
 }
 
@@ -179,7 +186,7 @@ run_on() {
     flags_of "${runs[$run]}"
     started="$(date +%s)"
     xcodebuild test-without-building "${scheme[@]}" -destination "id=${udids[$slot]}" \
-        -resultBundlePath "$parts/$device-$run.xcresult" "${flags[@]}" >"$state/$device-$run.log" 2>&1 || status=$?
+        -resultBundlePath "$parts/$device-$run.xcresult" ${flags[@]+"${flags[@]}"} >"$state/$device-$run.log" 2>&1 || status=$?
     echo "$status $(($(date +%s) - started)) $slot" >"$state/$device-$run.done"
     touch "$state/free-$slot"
 }
@@ -217,10 +224,7 @@ for device in "${!requested[@]}"; do
     for run in "${!runs[@]}"; do
         read -r status seconds slot <"$state/$device-$run.done"
         ran[slot]=yes
-        what="${runs[$run]}"
-        if [[ "$what" == rest ]]; then
-            what="the rest of the Note scheme"
-        fi
+        what="${runs[$run]/%rest/the rest of the Note scheme}"
         echo "run-ui-tests: $what took ${seconds}s on ${names[$slot]}"
         if [[ "$status" != 0 ]]; then
             cat "$state/$device-$run.log"

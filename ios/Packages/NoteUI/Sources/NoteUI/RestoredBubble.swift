@@ -7,6 +7,7 @@ struct RestoredBubble: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
             Text(words)
+                .lineLimit(1)
                 .font(Typeface.message)
                 .foregroundStyle(Palette.surface)
                 .padding(.horizontal, Layout.side)
@@ -23,7 +24,8 @@ struct RestoredBubble: View {
     private var words: String {
         switch kind {
         case .draft: "Back as a draft"
-        case .saved: "Back in Unsorted"
+        case .saved(in: .unsorted): "Back in Unsorted"
+        case .saved(in: .named(let drawer)): "Back in \(drawer)"
         }
     }
 }

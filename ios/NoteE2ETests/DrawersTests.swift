@@ -96,7 +96,7 @@ extension XCUIApplication {
         descendants(matching: .any)[AccessibilityID.deletion]
     }
 
-    @MainActor fileprivate var drawerRows: XCUIElementQuery {
+    @MainActor var drawerRows: XCUIElementQuery {
         descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.drawersRowPrefix))
     }

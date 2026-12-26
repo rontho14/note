@@ -23,6 +23,8 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
     static let isSavedOutsideTheTrash: SQLExpression = !isDraft && isOutsideTheTrash
     static let isUnsorted: SQLExpression = Columns.drawerID == nil
 
+    static let drawerName: SQL = "(SELECT name FROM drawer WHERE drawer.id = \(Columns.drawerID))"
+
     static let searchIndex = Table("noteSearch")
     static let searchTokenizer: FTS5TokenizerDescriptor = .unicode61(diacritics: .remove)
 
@@ -30,8 +32,10 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
 
     private static let searchWords = Table("noteSearchWords")
 
-    static func outsideTheTrash(matching terms: [SearchTerm]) -> QueryInterfaceRequest<NoteRecord> {
+    static func outsideTheTrash(matching terms: [SearchTerm]) -> QueryInterfaceRequest<FiledNoteRecord> {
         filter(matchesSearch(terms) && isOutsideTheTrash)
+            .annotated(with: drawerName.sqlExpression.forKey("drawerName"))
+            .asRequest(of: FiledNoteRecord.self)
     }
 
     private static func matchesSearch(_ terms: [SearchTerm]) -> SQLExpression {
@@ -61,6 +65,16 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
     }
 }
 
+struct FiledNoteRecord: FetchableRecord {
+    let filed: FiledNote
+
+    init(row: Row) throws {
+        filed = FiledNote(
+            note: try NoteRecord(row: row).note,
+            drawer: DrawerLabel(drawerName: try row.decode(forColumn: "drawerName")))
+    }
+}
+
 extension SaveState {
     var databaseValue: DatabaseValue {
         switch self {
@@ -76,6 +90,21 @@ extension TrashState {
         case .outside: .null
         case .trashed(let at): at.databaseValue
         }
+    }
+}
+
+extension NoteDrawer {
+    var databaseValue: DatabaseValue {
+        switch self {
+        case .unsorted: .null
+        case .drawer(let id): id.rawValue.databaseValue
+        }
+    }
+}
+
+extension DrawerLabel {
+    init(drawerName: String?) {
+        self = drawerName.map(DrawerLabel.named) ?? .unsorted
     }
 }
 
