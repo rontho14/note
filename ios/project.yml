@@ -50,6 +50,10 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
         UISupportedInterfaceOrientations~iphone: [UIInterfaceOrientationPortrait]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.rontho14.note.drawer
+            UTTypeDescription: Drawer
+            UTTypeConformsTo: [public.data]
         UILaunchScreen:
           UIColorName: LaunchBackground
     settings:

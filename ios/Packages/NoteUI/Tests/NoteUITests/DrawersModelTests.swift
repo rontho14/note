@@ -182,6 +182,103 @@ struct DrawersModelTests {
         #expect(try await storedDrawers().map(\.name) == ["Work"])
     }
 
+    @Test func aDraggedDrawerTakesThePlaceItIsOverAndGoesBackWhenItLeavesTheList() async throws {
+        let drawers = try await addDrawers(["Work", "Travel", "Books"])
+        let following = Task { try await model.followDrawers() }
+        defer { following.cancel() }
+        try await waitUntil { shownNames(in: model) == ["Work", "Travel", "Books"] }
+
+        model.lift(drawers[0].id)
+        #expect(shownNames(in: model) == ["Work", "Travel", "Books"], "a held drawer may only be showing its menu")
+        #expect(!model.isDragged(.drawer(drawers[0].id)))
+        for (place, names) in [
+            (1, ["Travel", "Work", "Books"]), (9, ["Travel", "Books", "Work"]), (-1, ["Work", "Travel", "Books"]),
+        ] {
+            model.dragLifted(to: place)
+            #expect(shownNames(in: model) == names)
+            #expect(model.isDragged(.drawer(drawers[0].id)))
+        }
+
+        model.dragLifted(to: 2)
+        model.dragOut()
+        #expect(shownNames(in: model) == ["Work", "Travel", "Books"])
+        #expect(!model.isDragged(.drawer(drawers[0].id)))
+        model.dragLifted(to: 2)
+        #expect(shownNames(in: model) == ["Travel", "Books", "Work"], "it can come back")
+        #expect(try await storedDrawers() == drawers, "nothing is stored before the drop")
+    }
+
+    @Test func holdingADrawerLeavesOpenDrawersOpenAndDraggingItClosesThem() async throws {
+        let work = try await addWork()
+        model.openOrClose(.unsorted)
+        let following = Task { try await model.followOpenDrawers() }
+        defer { following.cancel() }
+        try await waitUntil { model.contents(of: .unsorted) == .shown([]) }
+
+        model.lift(work.id)
+        #expect(model.contents(of: .unsorted) == .shown([]))
+        model.dragLifted(to: 0)
+
+        #expect(model.contents(of: .unsorted) == .hidden)
+    }
+
+    @Test func aDroppedDrawerStaysInItsNewPlaceWhileItIsStoredAndAfter() async throws {
+        let held = HeldStorage(storage)
+        let model = DrawersModel(changes: ChangeQueue(storage: held))
+        let drawers = try await addDrawers(["Work", "Travel", "Books"])
+        let following = Task { try await model.followDrawers() }
+        defer { following.cancel() }
+        try await waitUntil { shownNames(in: model) == ["Work", "Travel", "Books"] }
+        await held.hold(.listChanges)
+        model.lift(drawers[2].id)
+        model.dragLifted(to: 0)
+
+        let dropping = Task { try await model.drop() }
+        await held.waitForAHeldCall()
+        #expect(shownNames(in: model) == ["Books", "Work", "Travel"])
+        #expect(!model.isDragged(.drawer(drawers[2].id)))
+
+        await held.release()
+        try await dropping.value
+        try await waitUntil { model.drag == .nothing }
+        #expect(shownNames(in: model) == ["Books", "Work", "Travel"])
+        #expect(try await storedDrawers().map(\.name) == ["Books", "Work", "Travel"])
+    }
+
+    @Test func anOrderThatCannotBeStoredGoesBackToTheOldOne() async throws {
+        let failing = HeldStorage(storage)
+        let model = DrawersModel(changes: ChangeQueue(storage: failing))
+        let drawers = try await addDrawers(["Work", "Travel"])
+        let following = Task { try await model.followDrawers() }
+        defer { following.cancel() }
+        try await waitUntil { shownNames(in: model) == ["Work", "Travel"] }
+        await failing.fail(.listChanges, with: .phoneIsFull)
+
+        await #expect(throws: NoteStorageError.phoneIsFull) { try await model.move(drawers[0].id, to: 1) }
+        #expect(shownNames(in: model) == ["Work", "Travel"])
+
+        try await model.move(drawers[0].id, to: 0)
+        #expect(model.drag == .nothing, "a drawer dropped where it was stores nothing")
+    }
+
+    @Test func aDrawerMovedWhileANewOneIsBeingNamedKeepsBoth() async throws {
+        let drawers = try await addDrawers(["Work", "Travel"])
+        let following = Task { try await model.followDrawers() }
+        defer { following.cancel() }
+        try await waitUntil { shownNames(in: model) == ["Work", "Travel"] }
+        try await model.startAdding()
+        model.typedName = "Books"
+        model.lift(drawers[0].id)
+        model.dragLifted(to: 2)
+        #expect(shownNames(in: model) == ["Travel", "Books", "Work"])
+
+        try await model.finishNaming()
+        try await model.drop()
+
+        try await waitUntil { model.drag == .nothing && model.naming == .nothing }
+        #expect(try await storedDrawers().map(\.name) == ["Travel", "Books", "Work"])
+    }
+
     @Test func theTrashHidesANoteTheMomentItsThirtyDaysAreUp() async throws {
         let trashedAt = Date.minutes(0)
         try await storage.save(Note.sample("trashed", trashState: .trashed(at: trashedAt)))
@@ -263,6 +360,17 @@ struct DrawersModelTests {
 extension DrawersModelTests {
     private func previews(in drawer: NoteDrawer) -> [String] {
         if case .shown(let notes) = model.contents(of: drawer) { notes.map(\.preview) } else { [] }
+    }
+
+    private func shownNames(in model: DrawersModel) -> [String] {
+        model.drawers.readValue?.drawers.map(\.name) ?? []
+    }
+
+    private func addDrawers(_ names: [String]) async throws -> [DrawerSummary] {
+        for name in names {
+            try await storage.nameDrawer(id: DrawerID(rawValue: UUID()), name: name)
+        }
+        return try await storedDrawers()
     }
 
     private func addWork() async throws -> DrawerSummary {

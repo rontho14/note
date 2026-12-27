@@ -141,6 +141,12 @@ actor HeldStorage: NoteStorage {
         try await wrapped.nameDrawer(id: id, name: name)
     }
 
+    func orderDrawers(_ ids: [DrawerID]) async throws {
+        await waitIfHolding(.listChanges)
+        try failIfAsked(.listChanges)
+        try await wrapped.orderDrawers(ids)
+    }
+
     func deleteDrawer(id: DrawerID) async throws {
         try failIfAsked(.listChanges)
         try await wrapped.deleteDrawer(id: id)

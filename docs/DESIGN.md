@@ -172,7 +172,9 @@ Tapping a drawer opens it in place, once its notes are read. They hang under its
 
 Tapping a note opens it as the notes list does. Holding one shows the notes list's menu. Delete shows no pill here: the trash button on the same screen counts the note, and restoring it is a tap away.
 
-Holding a drawer lifts it as a card and shows a menu with Rename and Delete. Moving the finger instead drags it, and the numerals renumber as it passes other drawers. `Unsorted` cannot move.
+Holding a drawer lifts it and shows a menu with Rename and Delete. Moving the finger instead drags it as a card in the surface color that holds only its name. The drawer's own row stays in the list as an empty slot with its numeral, which moves to where the drawer would land, and the numerals renumber as it passes other drawers. Letting go stores the new order. A drag that leaves the screen puts the slot back, and letting go there changes nothing. `Unsorted` cannot move, and a drawer dragged over it lands first.
+
+Starting a drag closes every open drawer, so the list is short and every row is the same height. They stay closed after the drop. VoiceOver has `Move up` and `Move down` as actions on each drawer instead of the drag.
 
 The plus button adds a new row at the end of the list, with the next numeral and the caret in the name, and the keyboard comes up. Renaming turns the drawer's own row into the same field, with the caret after its name. The row being named has a 1.5 point accent line under it instead of the hairline, and the plus and the trash button wait until it is named. Return, a scroll, or leaving the screen or the app stores the name as typed. A name of only whitespace adds no drawer, and leaves a renamed one as it was.
 

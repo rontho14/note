@@ -195,6 +195,14 @@ public struct SQLiteNoteStorage: NoteStorage {
         }
     }
 
+    public func orderDrawers(_ ids: [DrawerID]) async throws {
+        try await write { db in
+            for (index, id) in ids.enumerated() {
+                try db.execute(literal: "UPDATE drawer SET position = \(index + 1) WHERE id = \(id.rawValue)")
+            }
+        }
+    }
+
     public func deleteDrawer(id: DrawerID) async throws {
         try await write { db in
             try db.execute(literal: "DELETE FROM drawer WHERE id = \(id.rawValue)")

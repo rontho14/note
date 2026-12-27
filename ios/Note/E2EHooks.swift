@@ -208,6 +208,10 @@
             try await wrapped.nameDrawer(id: id, name: name)
         }
 
+        func orderDrawers(_ ids: [DrawerID]) async throws {
+            try await wrapped.orderDrawers(ids)
+        }
+
         func deleteDrawer(id: DrawerID) async throws {
             try await wrapped.deleteDrawer(id: id)
         }
