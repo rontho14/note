@@ -39,10 +39,10 @@ struct WriteScreen: View {
             }
             .task(id: model.text) { await model.storeWhenDue() }
             .onChange(of: model.saveSheet) { _, sheet in
-                isEditing = sheet == .down && place == .resting
+                isEditing = sheet == .hidden && place == .resting
             }
             .onChange(of: place) { _, place in
-                isEditing = model.saveSheet == .down && place == .resting
+                isEditing = model.saveSheet == .hidden && place == .resting
                 if place == .away {
                     Task { onLeft(await model.leave(now: .now)) }
                 }

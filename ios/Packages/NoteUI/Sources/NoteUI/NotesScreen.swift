@@ -79,6 +79,10 @@ struct NotesScreen: View {
                                 trouble.startTap(.opening) { try await model.startRenaming(summary.id) }
                             }
                             .accessibilityIdentifier(AccessibilityID.notesRename)
+                            Button("Move to drawer", systemImage: "cabinet") {
+                                trouble.startTap(.opening) { try await model.startMoving(summary.id) }
+                            }
+                            .accessibilityIdentifier(AccessibilityID.notesMove)
                             Button("Delete", systemImage: "trash") {
                                 trouble.startTap(.changing) { try await model.moveToTrash(summary.id, now: .now) }
                             }

@@ -8,8 +8,9 @@ final class NotesModel {
     static let undoDuration: Duration = .seconds(4)
 
     private(set) var summaries = StoreRead<[NoteSummary]>.reading
-    var renameSheet: TitleSheetState {
-        if case .up(_, let title) = renaming { .up(title: title) } else { .down }
+    private(set) var moveSheet = Showing<NoteToMove>.hidden
+    var renameSheet: Showing<String> {
+        if case .up(_, let title) = renaming { .shown(title) } else { .hidden }
     }
     var justSaved: Showing<NoteID> { saved.showing }
     var undoable: Showing<NoteID> { trashed.showing }
@@ -73,6 +74,26 @@ final class NotesModel {
         }
     }
 
+    func startMoving(_ id: NoteID) async throws {
+        if let drawer = try await changes.run({ try await $0.drawer(of: id) }) {
+            moveSheet = .shown(NoteToMove(id: id, drawer: drawer))
+        }
+    }
+
+    func stopMoving() {
+        moveSheet = .hidden
+    }
+
+    func finishMoving(to drawer: NoteDrawer) async throws {
+        guard case .shown(let note) = moveSheet else {
+            return
+        }
+        moveSheet = .hidden
+        if drawer != note.drawer {
+            try await changes.run { try await $0.move(id: note.id, to: drawer) }
+        }
+    }
+
     func undo(_ id: NoteID) async throws {
         trashed.clear()
         try await changes.run { try await $0.restoreFromTrash(id: id) }
@@ -91,7 +112,18 @@ final class NotesModel {
     }
 }
 
+struct NoteToMove: Equatable, Identifiable {
+    let id: NoteID
+    let drawer: NoteDrawer
+}
+
 private enum Renaming {
     case down
     case up(id: NoteID, title: String)
+}
+
+extension Note {
+    var titleInTheField: String {
+        title ?? ""
+    }
 }

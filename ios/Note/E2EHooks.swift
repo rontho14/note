@@ -130,11 +130,20 @@
         }
 
         func save(contentsOf notes: [Note]) async throws {
+            try failIfAsked()
+            try await wrapped.save(contentsOf: notes)
+        }
+
+        func save(_ note: Note, in drawer: NoteDrawer) async throws {
+            try failIfAsked()
+            try await wrapped.save(note, in: drawer)
+        }
+
+        private func failIfAsked() throws {
             guard savesToFail == 0 else {
                 savesToFail -= 1
                 throw NoteStorageError.phoneIsFull
             }
-            try await wrapped.save(contentsOf: notes)
         }
 
         func note(id: NoteID) async throws -> Note? {
@@ -155,6 +164,14 @@
 
         func rename(id: NoteID, title: String?) async throws {
             try await wrapped.rename(id: id, title: title)
+        }
+
+        func drawer(of id: NoteID) async throws -> NoteDrawer? {
+            try await wrapped.drawer(of: id)
+        }
+
+        func move(id: NoteID, to drawer: NoteDrawer) async throws {
+            try await wrapped.move(id: id, to: drawer)
         }
 
         func mostRecentUnsavedNote(modifiedAfter cutoff: Date) async throws -> Note? {

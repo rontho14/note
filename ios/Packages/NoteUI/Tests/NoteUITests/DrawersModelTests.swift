@@ -36,8 +36,8 @@ struct DrawersModelTests {
         let id = try model.idBeingNamed()
         model.typedName = "Work"
 
-        try await model.finishNaming(id)
-        try await model.finishNaming(id)
+        #expect(try await model.finishNaming(id) == .drawer(id))
+        #expect(try await model.finishNaming(id) == .nothing)
 
         try await waitUntil { model.naming == .nothing }
         #expect(try await storedDrawers() == [DrawerSummary(id: id, name: "Work", savedNoteCount: 0)])
@@ -92,9 +92,25 @@ struct DrawersModelTests {
         #expect(model.naming == .storing(work.id, name: "Office"))
 
         await held.release()
-        try await storing.value
+        _ = try await storing.value
         try await waitUntil { model.naming == .nothing }
         #expect(model.drawers.map { $0.drawers.map(\.name) } == .read(["Office"]))
+    }
+
+    @Test func endingANameAgainWhileItIsStoredStillSaysWhichDrawerItNamed() async throws {
+        let held = HeldStorage(storage)
+        let model = DrawersModel(changes: ChangeQueue(storage: held))
+        try await model.startAdding()
+        let id = try model.idBeingNamed()
+        model.typedName = "Work"
+        await held.hold(.listChanges)
+        let first = Task { try await model.finishNaming() }
+        await held.waitForAHeldCall()
+
+        #expect(try await model.finishNaming() == .drawer(id))
+
+        await held.release()
+        #expect(try await first.value == .drawer(id))
     }
 
     @Test func aNameThatCannotBeStoredStaysInItsField() async throws {
@@ -128,7 +144,7 @@ struct DrawersModelTests {
     @Test(arguments: [
         (
             Note.sample("saved", saveState: .saved(at: .minutes(1)), trashState: .trashed(at: .minutes(2))),
-            NoteSummary.Kind.saved
+            NoteSummary.Kind.saved(in: .unsorted)
         ),
         (Note.sample("draft", trashState: .trashed(at: .minutes(2))), NoteSummary.Kind.draft),
     ])
@@ -170,7 +186,7 @@ struct DrawersModelTests {
         try await earlierStore.value
         try await restoring.value
 
-        #expect(model.restoredBubble == .shown(.saved))
+        #expect(model.restoredBubble == .shown(.saved(in: .unsorted)))
     }
 
     @Test func closingTheSheetWithNothingRestoredShowsNoBubble() {

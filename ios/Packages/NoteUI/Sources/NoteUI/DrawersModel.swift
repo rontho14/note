@@ -48,24 +48,25 @@ final class DrawersModel {
         try await startNaming(drawer.id, from: drawer.name)
     }
 
-    func finishNaming(_ id: DrawerID) async throws {
-        if naming == .typing(id) {
-            try await finishNaming()
-        }
+    @discardableResult func finishNaming(_ id: DrawerID) async throws -> DrawerNamed {
+        naming == .typing(id) ? try await finishNaming() : .nothing
     }
 
     func delete(_ id: DrawerID) async throws {
         try await changes.run { try await $0.deleteDrawer(id: id) }
     }
 
-    func finishNaming() async throws {
-        guard case .typing(let id) = naming else {
-            return
+    @discardableResult func finishNaming() async throws -> DrawerNamed {
+        let id: DrawerID
+        switch naming {
+        case .nothing: return .nothing
+        case .storing(let stored, _): return .drawer(stored)
+        case .typing(let typed): id = typed
         }
         let name = typedName
         guard !Note.isEmpty(name) else {
             naming = .nothing
-            return
+            return .nothing
         }
         naming = .storing(id, name: name)
         do {
@@ -74,6 +75,7 @@ final class DrawersModel {
             naming = .typing(id)
             throw error
         }
+        return .drawer(id)
     }
 
     private func startNaming(_ id: DrawerID, from name: String) async throws {
@@ -121,6 +123,11 @@ enum DrawerNaming: Equatable {
     case nothing
     case typing(DrawerID)
     case storing(DrawerID, name: String)
+}
+
+enum DrawerNamed: Equatable {
+    case nothing
+    case drawer(DrawerID)
 }
 
 private enum RestoredWhileTheSheetIsUp {

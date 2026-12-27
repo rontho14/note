@@ -1,24 +1,26 @@
-import NoteCore
 import SwiftUI
 
-struct TitleSheet: View {
-    enum Purpose {
-        case save(onDelete: () -> Void)
-        case rename
-    }
-
-    let purpose: Purpose
+struct TitleSheet<UnderTitle: View, BesideSave: View>: View {
+    let identifiers: SheetID
     let onSave: (String) -> Void
     let onDismiss: () -> Void
+    let underTitle: UnderTitle
+    let besideSave: BesideSave
     @State private var title: String
     @State private var dragDown: CGFloat = 0
     @FocusState private var isTitleFocused: Bool
 
-    init(title: String, purpose: Purpose, onSave: @escaping (String) -> Void, onDismiss: @escaping () -> Void) {
+    init(
+        title: String, identifiers: SheetID, onSave: @escaping (String) -> Void, onDismiss: @escaping () -> Void,
+        @ViewBuilder underTitle: () -> UnderTitle = { EmptyView() },
+        @ViewBuilder besideSave: () -> BesideSave = { EmptyView() }
+    ) {
         _title = State(initialValue: title)
-        self.purpose = purpose
+        self.identifiers = identifiers
         self.onSave = onSave
         self.onDismiss = onDismiss
+        self.underTitle = underTitle()
+        self.besideSave = besideSave()
     }
 
     var body: some View {
@@ -27,20 +29,20 @@ struct TitleSheet: View {
                 .ignoresSafeArea()
                 .onTapGesture(perform: onDismiss)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier(purpose.identifiers.scrim)
+                .accessibilityIdentifier(identifiers.scrim)
             sheet
         }
     }
 
     private var sheet: some View {
-        VStack(spacing: Layout.rowTop) {
+        VStack(spacing: 0) {
             titleField
+            underTitle
             HStack(spacing: Layout.buttonGap) {
-                if case .save(let onDelete) = purpose {
-                    DeleteButton(action: onDelete)
-                }
+                besideSave
                 saveButton
             }
+            .padding(.top, Layout.rowTop)
         }
         .padding(.horizontal, Layout.side)
         .padding(.top, Layout.side)
@@ -53,7 +55,7 @@ struct TitleSheet: View {
         .offset(y: dragDown)
         .gesture(dragToDismiss)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(purpose.identifiers.sheet)
+        .accessibilityIdentifier(identifiers.sheet)
         .accessibilityAction(.escape, onDismiss)
         .onAppear { isTitleFocused = true }
     }
@@ -62,7 +64,7 @@ struct TitleSheet: View {
         DragGesture()
             .onChanged { drag in dragDown = max(drag.translation.height, 0) }
             .onEnded { drag in
-                if drag.predictedEndTranslation.height > Layout.height / 2 {
+                if drag.predictedEndTranslation.height > Layout.dragThatDismisses {
                     onDismiss()
                 } else {
                     withAnimation { dragDown = 0 }
@@ -82,7 +84,7 @@ struct TitleSheet: View {
         .focused($isTitleFocused)
         .frame(height: Layout.fieldHeight)
         .overlay(alignment: .bottom) { Palette.hairline.frame(height: 1) }
-        .accessibilityIdentifier(purpose.identifiers.title)
+        .accessibilityIdentifier(identifiers.title)
     }
 
     private var saveButton: some View {
@@ -92,34 +94,7 @@ struct TitleSheet: View {
             PillLabel(words: "Save", look: .filled)
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier(purpose.identifiers.confirm)
-    }
-}
-
-extension TitleSheet.Purpose {
-    fileprivate var identifiers: SheetID {
-        switch self {
-        case .save: AccessibilityID.save
-        case .rename: AccessibilityID.rename
-        }
-    }
-}
-
-private struct DeleteButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            TrashIcon()
-                .stroke(Palette.second, style: .icon)
-                .frame(width: Layout.icon, height: Layout.icon)
-                .frame(width: Layout.button, height: Layout.button)
-                .overlay { Circle().stroke(Palette.second, lineWidth: 1) }
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Delete")
-        .accessibilityIdentifier(AccessibilityID.saveDelete)
+        .accessibilityIdentifier(identifiers.confirm)
     }
 }
 
@@ -130,18 +105,5 @@ private enum Layout {
     static let fieldHeight: CGFloat = 54
     static let rowTop: CGFloat = 6
     static let buttonGap: CGFloat = 10
-    static let button = PillLabel.height
-    static let icon: CGFloat = 24
-    static let height = side + fieldHeight + rowTop + button + bottom
-}
-
-enum TitleSheetState: Equatable {
-    case down
-    case up(title: String)
-}
-
-extension Note {
-    var titleInTheField: String {
-        title ?? ""
-    }
+    static let dragThatDismisses = (side + fieldHeight + rowTop + PillLabel.height + bottom) / 2
 }

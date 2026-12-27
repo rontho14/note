@@ -15,6 +15,7 @@ public enum AccessibilityID {
     public static let notesEmpty = "notes.empty"
     public static let notesRowPrefix = "notes.row."
     public static let notesRename = "notes.rename"
+    public static let notesMove = "notes.move"
     public static let notesDelete = "notes.delete"
     public static let notesUndo = "notes.undo"
     public static let notesSearch = "notes.search"
@@ -40,6 +41,13 @@ public enum AccessibilityID {
     public static let trashRestorePrefix = "trash.restore."
     public static let save = SheetID("save")
     public static let saveDelete = "save.delete"
+    public static let saveUnsorted = "save.unsorted"
+    public static let saveDrawerPrefix = "save.drawer."
+    public static let saveAdd = "save.add"
+    public static let saveName = "save.name"
+    public static let move = "move"
+    public static let moveUnsorted = "move.unsorted"
+    public static let moveDrawerPrefix = "move.drawer."
     public static let rename = SheetID("rename")
     public static let notice = "notice"
     public static let noticeText = "notice.text"
@@ -59,6 +67,20 @@ public enum AccessibilityID {
 
     static func drawersRow(_ id: DrawerID) -> String {
         drawersRowPrefix + id.rawValue.uuidString
+    }
+
+    static func saveDrawer(_ drawer: NoteDrawer) -> String {
+        switch drawer {
+        case .unsorted: saveUnsorted
+        case .drawer(let id): saveDrawerPrefix + id.rawValue.uuidString
+        }
+    }
+
+    static func moveDrawer(_ drawer: NoteDrawer) -> String {
+        switch drawer {
+        case .unsorted: moveUnsorted
+        case .drawer(let id): moveDrawerPrefix + id.rawValue.uuidString
+        }
     }
 
     static func trashRow(_ id: NoteID) -> String {

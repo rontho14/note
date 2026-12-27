@@ -23,11 +23,14 @@ public enum NoteStorageError: Error, Equatable {
 
 public protocol NoteStorage: Sendable {
     func save(contentsOf notes: [Note]) async throws
+    func save(_ note: Note, in drawer: NoteDrawer) async throws
     func note(id: NoteID) async throws -> Note?
     func deletePermanently(id: NoteID) async throws
     func moveToTrash(id: NoteID, now: Date) async throws
     func restoreFromTrash(id: NoteID) async throws
     func rename(id: NoteID, title: String?) async throws
+    func drawer(of id: NoteID) async throws -> NoteDrawer?
+    func move(id: NoteID, to drawer: NoteDrawer) async throws
     func mostRecentUnsavedNote(modifiedAfter cutoff: Date) async throws -> Note?
     func noteSummaries() -> any AsyncSequence<[NoteSummary], any Error>
     func trashSummaries() -> any AsyncSequence<[TrashedNoteSummary], any Error>

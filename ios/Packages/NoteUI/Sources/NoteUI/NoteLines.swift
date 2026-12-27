@@ -72,7 +72,8 @@ struct NoteLabel: View {
     private var text: String {
         switch kind {
         case .draft: "DRAFT"
-        case .saved: "UNSORTED"
+        case .saved(in: .unsorted): "UNSORTED"
+        case .saved(in: .named(let drawer)): drawer.localizedUppercase
         }
     }
 }

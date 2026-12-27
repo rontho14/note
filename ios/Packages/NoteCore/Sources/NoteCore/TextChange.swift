@@ -4,6 +4,7 @@ public enum TextChange: Sendable {
     case nothing
     case store(Note)
     case save(Note)
+    case file(Note, in: NoteDrawer)
     case delete(NoteID)
     case trash(Note)
 

@@ -3,10 +3,10 @@ public import Foundation
 public struct NoteSummary: Sendable, Equatable, Identifiable {
     public enum Kind: Sendable, Equatable {
         case draft
-        case saved
+        case saved(in: DrawerLabel)
 
-        public init(isDraft: Bool) {
-            self = isDraft ? .draft : .saved
+        public init(isDraft: Bool, drawer: DrawerLabel) {
+            self = isDraft ? .draft : .saved(in: drawer)
         }
     }
 

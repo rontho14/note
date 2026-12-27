@@ -24,8 +24,8 @@ final class WriteModel {
     private(set) var leaving = Leaving.free
     private(set) var content = WriteContent.blank
     private(set) var storing = Storing.working
-    var saveSheet: TitleSheetState {
-        if case .asking(let title) = sheet { .up(title: title) } else { .down }
+    var saveSheet: Showing<SaveSheetFields> {
+        if case .asking(let fields) = sheet { .shown(fields) } else { .hidden }
     }
     var page: ViewPage {
         content == .blank ? .blank : pages.page(showing: text)
@@ -135,18 +135,21 @@ final class WriteModel {
         await TimedOperation.pageBuild.measure { Page(text: text, title: title) }
     }
 
-    func askToSave(now: Date) async {
-        await changes.run {
-            await self.writeText(now: now, to: $0)
-            if self.storing == .working, case .stored(let stored) = self.stored {
-                self.sheet = .asking(title: stored.titleInTheField)
+    func askToSave(now: Date) async throws {
+        try await changes.run { storage in
+            await self.writeText(now: now, to: storage)
+            guard self.storing == .working, case .stored(let stored) = self.stored,
+                let drawer = try await storage.drawer(of: stored.id)
+            else {
+                return
             }
+            self.sheet = .asking(SaveSheetFields(title: stored.titleInTheField, drawer: drawer))
         }
     }
 
     func answerSaveSheet(_ answer: SaveSheetAnswer) {
-        if case .asking = sheet {
-            sheet = .answered(answer)
+        if case .asking(let fields) = sheet {
+            sheet = .answered(answer, asked: fields)
         }
     }
 
@@ -209,12 +212,9 @@ final class WriteModel {
     }
 
     private func askAgainIfAnswered() {
-        guard case .answered(let answer) = sheet, case .stored(let stored) = stored else {
-            return
-        }
-        switch answer {
-        case .save(let title): sheet = .asking(title: title)
-        case .delete: sheet = .asking(title: stored.titleInTheField)
+        switch sheet {
+        case .answered(.save(let fields), _), .answered(.delete, let fields): sheet = .asking(fields)
+        case .hidden, .asking: break
         }
     }
 
@@ -242,6 +242,9 @@ final class WriteModel {
             stored = .stored(note)
         case .save(let note):
             try await TimedOperation.noteSave.measure { try await storage.save(note) }
+            stored = .stored(note)
+        case .file(let note, let drawer):
+            try await TimedOperation.noteSave.measure { try await storage.save(note, in: drawer) }
             stored = .stored(note)
         case .delete(let id):
             try await storage.deletePermanently(id: id)
@@ -279,11 +282,11 @@ final class WriteModel {
 
 private enum SaveSheetState: Equatable {
     case hidden
-    case asking(title: String)
-    case answered(SaveSheetAnswer)
+    case asking(SaveSheetFields)
+    case answered(SaveSheetAnswer, asked: SaveSheetFields)
 
     var outcome: SaveSheetOutcome {
-        if case .answered(let answer) = self { .answered(answer) } else { .unanswered }
+        if case .answered(let answer, _) = self { .answered(answer) } else { .unanswered }
     }
 }
 

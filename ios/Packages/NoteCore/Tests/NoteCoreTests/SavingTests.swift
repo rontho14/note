@@ -93,16 +93,20 @@ struct SavingTests {
                     now: .minutes(9))))
     }
 
-    @Test func leavingAfterTheSheetsSaveSavesTheDraftWithItsTitle() throws {
+    @Test func leavingAfterTheSheetsSaveSavesTheDraftWithItsTitleInItsDrawer() throws {
         let draft = Note.sample("draft", modifiedAt: .minutes(1))
+        let work = NoteDrawer.drawer(DrawerID(rawValue: UUID()))
 
-        let note = try #require(
-            saved(
-                LeavingWrite(
-                    .typed("draft", caret: "draft".endIndex), over: .stored(draft),
-                    answer: .answered(.save(title: "Title")),
-                    now: .minutes(9))))
+        guard
+            case .apply(.file(let note, in: let drawer)) = LeavingWrite(
+                .typed("draft", caret: "draft".endIndex), over: .stored(draft),
+                answer: .answered(.save(SaveSheetFields(title: "Title", drawer: work))), now: .minutes(9))
+        else {
+            Issue.record("expected the draft to be filed")
+            return
+        }
 
+        #expect(drawer == work)
         #expect(note.id == draft.id)
         #expect(note.title == "Title")
         #expect(note.saveState == .saved(at: .minutes(9)))

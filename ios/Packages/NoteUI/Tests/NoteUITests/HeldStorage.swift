@@ -50,6 +50,12 @@ actor HeldStorage: NoteStorage {
         try await wrapped.save(contentsOf: notes)
     }
 
+    func save(_ note: Note, in drawer: NoteDrawer) async throws {
+        await waitIfHolding(.saves)
+        try failIfAsked(.saves)
+        try await wrapped.save(note, in: drawer)
+    }
+
     func search(_ typed: String) async throws -> SearchOutcome {
         searched.append(typed)
         await waitIfHolding(.searches)
@@ -92,6 +98,15 @@ actor HeldStorage: NoteStorage {
     func rename(id: NoteID, title: String?) async throws {
         try failIfAsked(.listChanges)
         try await wrapped.rename(id: id, title: title)
+    }
+
+    func drawer(of id: NoteID) async throws -> NoteDrawer? {
+        try await wrapped.drawer(of: id)
+    }
+
+    func move(id: NoteID, to drawer: NoteDrawer) async throws {
+        try failIfAsked(.listChanges)
+        try await wrapped.move(id: id, to: drawer)
     }
 
     func mostRecentUnsavedNote(modifiedAfter cutoff: Date) async throws -> Note? {

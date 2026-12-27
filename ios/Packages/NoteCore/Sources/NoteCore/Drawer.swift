@@ -8,6 +8,16 @@ public struct DrawerID: Hashable, Sendable {
     }
 }
 
+public enum NoteDrawer: Sendable, Equatable {
+    case unsorted
+    case drawer(DrawerID)
+}
+
+public enum DrawerLabel: Sendable, Equatable {
+    case unsorted
+    case named(String)
+}
+
 public struct DrawerSummary: Sendable, Equatable, Identifiable {
     public let id: DrawerID
     public let name: String

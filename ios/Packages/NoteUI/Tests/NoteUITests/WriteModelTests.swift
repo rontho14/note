@@ -201,37 +201,37 @@ struct WriteModelTests {
     @Test func askingToSaveStoresTheTextTypedSinceThePauseBeforeRaisingTheSheet() async throws {
         type("typed just now")
 
-        await model.askToSave(now: .minutes(10))
+        try await model.askToSave(now: .minutes(10))
 
-        #expect(model.saveSheet == .up(title: ""))
+        #expect(model.saveSheet == .shown(unsorted("")))
         #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0))?.text == "typed just now")
     }
 
     @Test func theSheetOffersARenamedDraftsTitleAsStoredAndNothingForAnUntitledOne() async throws {
         type("untitled")
-        await model.askToSave(now: .minutes(10))
-        #expect(model.saveSheet == .up(title: ""))
+        try await model.askToSave(now: .minutes(10))
+        #expect(model.saveSheet == .shown(unsorted("")))
         model.dismissSaveSheet()
 
         let renamed = Note.sample("renamed", modifiedAt: .minutes(1), title: "Two\nlines e\u{301}")
         try await storage.save(renamed)
         _ = try await model.open(id: renamed.id)
-        await model.askToSave(now: .minutes(11))
-        guard case .up(let title) = model.saveSheet else {
+        try await model.askToSave(now: .minutes(11))
+        guard case .shown(let fields) = model.saveSheet else {
             Issue.record("the save sheet rose")
             return
         }
-        #expect(Array(title.utf8) == Array("Two\nlines e\u{301}".utf8))
+        #expect(Array(fields.title.utf8) == Array("Two\nlines e\u{301}".utf8))
     }
 
     @Test func theSheetsSaveIsCarriedOutOnLeavingAndOnlyTheFirstAnswerCounts() async throws {
         type("to save")
-        await model.askToSave(now: .minutes(10))
+        try await model.askToSave(now: .minutes(10))
         let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
 
-        model.answerSaveSheet(.save(title: "A title"))
+        model.answerSaveSheet(.save(unsorted("A title")))
         model.answerSaveSheet(.delete)
-        #expect(model.saveSheet == .down)
+        #expect(model.saveSheet == .hidden)
         let left = await model.leave(now: .minutes(11))
 
         let saved = try #require(try await storage.note(id: draft.id))
@@ -245,7 +245,7 @@ struct WriteModelTests {
 
     @Test func theSheetsDeleteTrashesTheNoteOnLeavingAndBlanksWrite() async throws {
         type("to delete")
-        await model.askToSave(now: .minutes(10))
+        try await model.askToSave(now: .minutes(10))
         let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
 
         model.answerSaveSheet(.delete)
@@ -256,9 +256,28 @@ struct WriteModelTests {
         #expect(left == .nothingToShow)
     }
 
+    @Test func theSheetStartsOnTheDraftsDrawerAndItsSaveFilesTheNoteInTheChosenOne() async throws {
+        let work = DrawerID(rawValue: UUID())
+        let travel = DrawerID(rawValue: UUID())
+        try await storage.nameDrawer(id: work, name: "Work")
+        try await storage.nameDrawer(id: travel, name: "Travel")
+        let draft = Note.sample("draft", modifiedAt: .minutes(1))
+        try await storage.save(draft)
+        try await storage.move(id: draft.id, to: .drawer(work))
+        _ = try await model.open(id: draft.id)
+
+        try await model.askToSave(now: .minutes(10))
+        #expect(model.saveSheet == .shown(SaveSheetFields(title: "", drawer: .drawer(work))))
+        model.answerSaveSheet(.save(SaveSheetFields(title: "Filed", drawer: .drawer(travel))))
+        #expect(await model.leave(now: .minutes(11)) == .savedNote(draft.id))
+
+        #expect(try await storage.drawer(of: draft.id) == .drawer(travel))
+        #expect(try await storage.note(id: draft.id)?.saveState == .saved(at: .minutes(11)))
+    }
+
     @Test func dismissingTheSheetLeavesTheNoteADraftOnWrite() async throws {
         type("kept")
-        await model.askToSave(now: .minutes(10))
+        try await model.askToSave(now: .minutes(10))
 
         model.dismissSaveSheet()
         model.answerSaveSheet(.delete)
@@ -317,13 +336,13 @@ struct WriteModelTests {
 
     @Test func returningOutsideTheWindowWhileTheSheetIsUpLeavesWriteAsItIs() async throws {
         type("asked")
-        await model.askToSave(now: .minutes(10))
+        try await model.askToSave(now: .minutes(10))
         await model.storeOnLeavingTheApp(now: .minutes(10))
 
         await model.returnToForeground(now: .minutes(16))
 
         #expect(model.text == "asked")
-        #expect(model.saveSheet == .up(title: ""))
+        #expect(model.saveSheet == .shown(unsorted("")))
     }
 
     @Test func buildingThePageShapesTheTextOnWriteWithItsTitleAndStoresNothing() async throws {
@@ -478,25 +497,25 @@ struct WriteModelTests {
         let failing = HeldStorage(storage)
         let model = WriteModel(changes: ChangeQueue(storage: failing))
         model.text = "to save"
-        await model.askToSave(now: .minutes(1))
-        model.answerSaveSheet(.save(title: "A title"))
+        try await model.askToSave(now: .minutes(1))
+        model.answerSaveSheet(.save(unsorted("A title")))
         await failing.fail(.saves, with: .phoneIsFull)
 
         #expect(await model.leave(now: .minutes(2)) == .textNotStored)
 
         #expect(model.text == "to save")
-        #expect(model.saveSheet == .up(title: "A title"))
+        #expect(model.saveSheet == .shown(unsorted("A title")))
     }
 
-    @Test func theSaveSheetDoesNotRiseOverTextThatCouldNotBeStored() async {
+    @Test func theSaveSheetDoesNotRiseOverTextThatCouldNotBeStored() async throws {
         let failing = HeldStorage(storage)
         let model = WriteModel(changes: ChangeQueue(storage: failing))
         await failing.fail(.saves, with: .phoneIsFull)
         model.text = "never stored"
 
-        await model.askToSave(now: .minutes(1))
+        try await model.askToSave(now: .minutes(1))
 
-        #expect(model.saveSheet == .down)
+        #expect(model.saveSheet == .hidden)
         #expect(model.storing == .failing(.phoneIsFull))
     }
 
@@ -504,13 +523,13 @@ struct WriteModelTests {
         let failing = HeldStorage(storage)
         let model = WriteModel(changes: ChangeQueue(storage: failing))
         model.text = "to delete"
-        await model.askToSave(now: .minutes(1))
+        try await model.askToSave(now: .minutes(1))
         model.answerSaveSheet(.delete)
         await failing.fail(.saves, with: .phoneIsFull)
 
         #expect(await model.leave(now: .minutes(2)) == .textNotStored)
 
-        #expect(model.saveSheet == .up(title: ""))
+        #expect(model.saveSheet == .shown(unsorted("")))
     }
 
     @Test func openingANoteNeverReplacesTextNotStoredYet() async throws {
@@ -550,6 +569,10 @@ struct WriteModelTests {
         try await model.loadRecentUnsavedNote(now: .minutes(10))
 
         #expect(model.text == "typed since")
+    }
+
+    private func unsorted(_ title: String) -> SaveSheetFields {
+        SaveSheetFields(title: title, drawer: .unsorted)
     }
 
     private func type(_ text: String, caretAfter prefix: String? = nil) {

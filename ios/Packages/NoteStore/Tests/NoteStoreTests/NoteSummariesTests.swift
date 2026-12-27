@@ -80,7 +80,7 @@ struct NoteSummariesTests {
 
         let summaries = try await currentSummaries()
 
-        #expect(summaries.map(\.kind) == [.draft, .draft, .saved, .saved])
+        #expect(summaries.map(\.kind) == [.draft, .draft, .saved(in: .unsorted), .saved(in: .unsorted)])
         #expect(summaries.map(\.title) == ["Plan", nil, nil, "A title"])
     }
 
