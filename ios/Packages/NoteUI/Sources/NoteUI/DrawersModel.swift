@@ -119,14 +119,13 @@ final class DrawersModel {
     }
 
     func move(_ id: DrawerID, to place: Int) async throws {
-        guard case .read(let list) = named, list.moving(id, to: place) != list else {
+        guard case .read(let list) = named, case let moved = list.moving(id, to: place), moved != list else {
             drag = .nothing
             return
         }
         drag = .storing(id, place: place)
-        let ids = list.moving(id, to: place).drawers.map(\.id)
         do {
-            try await changes.run { try await $0.orderDrawers(ids) }
+            try await changes.run { try await $0.orderDrawers(moved.drawers.map(\.id)) }
         } catch {
             drag = .nothing
             throw error
