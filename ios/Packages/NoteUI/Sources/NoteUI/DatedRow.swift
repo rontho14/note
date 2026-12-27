@@ -9,14 +9,23 @@ struct DatedRow<Main: View, Under: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Layout.columnGap) {
-            Text(ListDate.text(for: date, now: now, calendar: RowCalendar.calendar))
-                .font(Typeface.date)
-                .foregroundStyle(Palette.second)
+            RowDate(date: date, now: now)
                 .frame(width: Layout.dateColumn, height: NoteLinesLayout.main, alignment: .leading)
             lines
         }
         .padding(.vertical, ListLayout.rowPadding)
         .frame(height: ListLayout.rowPadding + NoteLinesLayout.height + ListLayout.rowPadding)
+    }
+}
+
+struct RowDate: View {
+    let date: Date
+    let now: Date
+
+    var body: some View {
+        Text(ListDate.text(for: date, now: now, calendar: RowCalendar.calendar))
+            .font(Typeface.date)
+            .foregroundStyle(Palette.second)
     }
 }
 

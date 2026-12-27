@@ -32,7 +32,7 @@ struct DrawerTests {
         #expect(drawers.first.map { Array($0.name.utf8) } == Array(name.utf8))
     }
 
-    @Test func eachDrawerCountsItsSavedNotesOutsideTheTrashAndUnsortedCountsTheRest() async throws {
+    @Test func eachDrawerCountsItsNotesAndDraftsOutsideTheTrashAndUnsortedCountsTheRest() async throws {
         let filed = (1...3).map { Note.sample("filed \($0)", saveState: .saved(at: .minutes(1))) }
         let draft = Note.sample("draft")
         let trashed = trashedCopy()
@@ -43,8 +43,8 @@ struct DrawerTests {
 
         let list = try await currentList()
 
-        #expect(list.unsortedCount == 1)
-        #expect(list.drawers.map(\.savedNoteCount) == [3, 0])
+        #expect(list.unsortedCount == 2)
+        #expect(list.drawers.map(\.noteCount) == [4, 0])
     }
 
     @Test func theListFollowsChangesToDrawersAndToNotes() async throws {
@@ -76,7 +76,7 @@ struct DrawerTests {
         #expect(
             list
                 == DrawerList(
-                    unsortedCount: 1, drawers: [DrawerSummary(id: travel, name: "Travel", savedNoteCount: 1)]))
+                    unsortedCount: 1, drawers: [DrawerSummary(id: travel, name: "Travel", noteCount: 1)]))
         let stored = try #require(try await storage.note(id: kept.id))
         expectTextDatesAndSavedStateUnchanged(stored, kept)
         #expect(stored.title == kept.title)
@@ -151,6 +151,43 @@ struct DrawerTests {
 
         try await storage.nameDrawer(id: work, name: "Office")
         #expect(try await summaries.next(isolation: #isolation)?.map(\.kind) == [.saved(in: .named("Office"))])
+    }
+
+    @Test func eachOpenDrawerHoldsItsNewestNotesAndDraftsOutsideTheTrashUpToItsLimitAndFollowsAMove() async throws {
+        let filed = (1...3).map {
+            Note.sample("filed \($0)", modifiedAt: .minutes(Double($0)), saveState: .saved(at: .minutes(9)))
+        }
+        let draft = Note.sample("draft", modifiedAt: .minutes(4))
+        let trashed = trashedCopy()
+        let elsewhere = Note.sample("elsewhere")
+        try await storage.save(contentsOf: filed + [draft, trashed, elsewhere, Note.sample("unsorted")])
+        try await file(filed + [draft, trashed], in: work)
+        try await file([elsewhere], in: travel)
+        var updates = storage.newestNotes(in: [.drawer(work): 3, .unsorted: 3]).makeAsyncIterator()
+
+        let first = try #require(try await updates.next(isolation: #isolation))
+        #expect(
+            first.mapValues { $0.map(\.preview) } == [
+                .drawer(work): ["draft", "filed 3", "filed 2"], .unsorted: ["unsorted"],
+            ])
+
+        try await storage.move(id: draft.id, to: .drawer(travel))
+        let moved = try #require(try await updates.next(isolation: #isolation))
+        #expect(moved[.drawer(work)]?.map(\.preview) == ["filed 3", "filed 2", "filed 1"])
+    }
+
+    @Test(arguments: [NoteDrawer.unsorted, .drawer(DrawerID(rawValue: UUID()))])
+    func anOpenDrawerReadsOnlyTheNotesItShowsNotEveryNoteItHolds(drawer: NoteDrawer) async throws {
+        let plan = try await database.read { db in
+            let request = NoteSummaryRecord.newestFirst(in: drawer, limit: 3)
+            let statement = try request.makePreparedRequest(db).statement
+            return try Row.fetchAll(db, sql: "EXPLAIN QUERY PLAN \(statement.sql)", arguments: statement.arguments)
+                .map { $0["detail"] as String }
+        }
+
+        #expect(
+            plan.contains { $0.contains("index_note_on_drawerID_trashedAt_modifiedAt (drawerID=? AND trashedAt=?)") })
+        #expect(!plan.contains { $0.contains("TEMP B-TREE FOR ORDER BY") }, "\(plan)")
     }
 
     private func trashedCopy() -> Note {

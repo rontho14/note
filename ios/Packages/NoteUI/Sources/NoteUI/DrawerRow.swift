@@ -1,3 +1,4 @@
+import Foundation
 import NoteCore
 import SwiftUI
 
@@ -25,6 +26,7 @@ struct DrawerRow<Name: View>: View {
         .overlay(alignment: .bottom) {
             switch underline {
             case .hairline: Palette.hairline.frame(height: 1)
+            case .aboveItsNotes: EmptyView()
             case .naming: Palette.accent.frame(height: Layout.namingUnderline)
             }
         }
@@ -49,6 +51,46 @@ struct DrawerCount: View {
     }
 }
 
+struct DrawerNoteRow: View {
+    let note: NoteSummary
+    let now: Date
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Layout.dateGap) {
+            NoteMainLine(summary: note, type: .inADrawer)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            RowDate(date: note.modifiedAt, now: now)
+                .fixedSize()
+        }
+        .lineLimit(1)
+        .insideADrawer()
+    }
+}
+
+struct EmptyDrawerRow: View {
+    var body: some View {
+        AsideText("No notes yet.")
+            .insideADrawer()
+    }
+}
+
+struct DrawerEnd: View {
+    var body: some View {
+        Palette.hairline
+            .frame(height: 1)
+            .padding(.top, Layout.underTheNotes)
+    }
+}
+
+extension View {
+    fileprivate func insideADrawer() -> some View {
+        padding(.leading, Layout.numeralColumn)
+            .frame(maxWidth: .infinity, minHeight: Layout.note, maxHeight: Layout.note, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+}
+
 enum DrawerPlace {
     case unsorted
     case numbered(Int)
@@ -56,6 +98,7 @@ enum DrawerPlace {
 
 enum DrawerUnderline {
     case hairline
+    case aboveItsNotes
     case naming
 }
 
@@ -74,6 +117,9 @@ enum DrawerRowHeight {
 private enum Layout {
     static let numeralColumn: CGFloat = 36
     static let line: CGFloat = 40
+    static let note: CGFloat = 36
+    static let dateGap: CGFloat = 12
+    static let underTheNotes: CGFloat = 8
     static let namingUnderline: CGFloat = 1.5
     static let smallestNumeral: CGFloat = 0.5
 }

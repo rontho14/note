@@ -182,6 +182,12 @@
             wrapped.noteSummaries()
         }
 
+        nonisolated func newestNotes(
+            in limits: [NoteDrawer: Int]
+        ) -> any AsyncSequence<[NoteDrawer: [NoteSummary]], any Error> {
+            wrapped.newestNotes(in: limits)
+        }
+
         nonisolated func trashSummaries() -> any AsyncSequence<[TrashedNoteSummary], any Error> {
             wrapped.trashSummaries()
         }

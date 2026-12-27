@@ -304,7 +304,7 @@ ids=ios/Packages/NoteUI/Sources/NoteUI/AccessibilityID.swift
 expect_fail "$named_id" "an identifier of three parts" \
     run_check check-accessibility-ids.sh "$(replaced "$ids" '"notes.undo"' '"notes.undo.button"')"
 expect_fail "$named_id" "an identifier with a capital" \
-    run_check check-accessibility-ids.sh "$(replaced "$ids" '"drawers.count"' '"drawers.unsortedCount"')"
+    run_check check-accessibility-ids.sh "$(replaced "$ids" '"drawers.empty"' '"drawers.unsortedCount"')"
 expect_fail "$named_id" "a sheet named with a dot" \
     run_check check-accessibility-ids.sh "$(replaced "$ids" 'SheetID("rename")' 'SheetID("notes.rename")')"
 expect_fail "$named_id" "an identifier given as a string" \

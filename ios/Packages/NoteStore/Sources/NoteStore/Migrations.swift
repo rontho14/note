@@ -45,5 +45,9 @@ package let migrator: DatabaseMigrator = {
         }
         try db.create(indexOn: "note", columns: ["drawerID", "savedAt", "trashedAt"])
     }
+    migrator.registerMigration("v7") { db in
+        try db.drop(indexOn: "note", columns: ["drawerID", "savedAt", "trashedAt"])
+        try db.create(indexOn: "note", columns: ["drawerID", "trashedAt", "modifiedAt"])
+    }
     return migrator
 }()

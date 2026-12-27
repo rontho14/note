@@ -67,6 +67,27 @@ nonisolated final class DrawersTests: XCTestCase {
         waitForDrawers([], in: app)
     }
 
+    @MainActor func testALongDrawerOpensInPlaceClosesAndShowsItsLastNote() {
+        let app = XCUIApplication()
+        app.launchWithNotesSeeded(250)
+        showDrawers(app)
+        XCTAssertEqual(app.unsortedRow.value as? String, "250")
+
+        app.unsortedRow.tap()
+        _ = waitFor(app.notesInOpenDrawers, "the newest note first") { $0.firstMatch.label.contains("Seeded 0") }
+        attachScreenshot(of: app, named: "\(AccessibilityID.drawers).long")
+        app.unsortedRow.tap()
+        XCTAssertTrue(app.notesInOpenDrawers.firstMatch.waitToGo(timeout: 5), "a second tap closes it")
+
+        app.unsortedRow.tap()
+        XCTAssertTrue(app.notesInOpenDrawers.firstMatch.waitToExist(timeout: 5))
+        let last = app.notesInOpenDrawers.matching(NSPredicate(format: "label CONTAINS %@", "Seeded 249")).firstMatch
+        for _ in 0..<40 where !last.exists {
+            app.swipeUp(velocity: .fast)
+        }
+        XCTAssertTrue(last.exists, "every note can be reached")
+    }
+
     @MainActor private func choose(_ action: String, onDrawer index: Int, in app: XCUIApplication) {
         app.drawerRows.element(boundBy: index).press(forDuration: 1)
         let button = app.buttons[action]

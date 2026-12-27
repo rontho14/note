@@ -96,7 +96,7 @@ public struct ScreenStrip: View {
     @ViewBuilder private func screen(_ position: Position) -> some View {
         switch position {
         case .drawers:
-            DrawersScreen(model: drawersModel, place: place(of: .drawers))
+            DrawersScreen(model: drawersModel, notes: notesModel, place: place(of: .drawers), onOpen: open)
         case .notes:
             NotesScreen(
                 model: notesModel, search: searchModel, place: place(of: .notes), onOpen: open,

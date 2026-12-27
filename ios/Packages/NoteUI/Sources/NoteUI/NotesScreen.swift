@@ -74,19 +74,8 @@ struct NotesScreen: View {
                         } label: {
                             DatedRow(date: summary.modifiedAt, now: now, lines: NoteLines(summary: summary))
                         }
-                        .contextMenu {
-                            Button("Rename", systemImage: "pencil") {
-                                trouble.startTap(.opening) { try await model.startRenaming(summary.id) }
-                            }
-                            .accessibilityIdentifier(AccessibilityID.notesRename)
-                            Button("Move to drawer", systemImage: "cabinet") {
-                                trouble.startTap(.opening) { try await model.startMoving(summary.id) }
-                            }
-                            .accessibilityIdentifier(AccessibilityID.notesMove)
-                            Button("Delete", systemImage: "trash") {
-                                trouble.startTap(.changing) { try await model.moveToTrash(summary.id, now: .now) }
-                            }
-                            .accessibilityIdentifier(AccessibilityID.notesDelete)
+                        .noteMenu(for: summary.id, notes: model) {
+                            try await model.moveToTrash(summary.id, now: .now)
                         }
                         .accessibilityIdentifier(AccessibilityID.notesRow(summary.id))
                         .notesListRow(

@@ -29,6 +29,58 @@ struct DrawersModelTests {
         try await waitUntil { model.drawers == .read(DrawerList(unsortedCount: 1, drawers: [])) }
     }
 
+    @Test func aTappedDrawerShowsItsNotesOnceReadAndFollowsThemUntilItIsTappedAgain() async throws {
+        let work = try await addWork()
+        try await storage.save(Note.sample("first", modifiedAt: .minutes(1)), in: .drawer(work.id))
+        model.openOrClose(.drawer(work.id))
+        #expect(model.contents(of: .drawer(work.id)) == .hidden, "it opens when its notes are read")
+        let following = Task { try await model.followOpenDrawers() }
+        defer { following.cancel() }
+
+        try await waitUntil { previews(in: .drawer(work.id)) == ["first"] }
+        try await storage.save(Note.sample("second", modifiedAt: .minutes(2)), in: .drawer(work.id))
+        try await waitUntil { previews(in: .drawer(work.id)) == ["second", "first"] }
+        #expect(model.contents(of: .unsorted) == .hidden)
+
+        model.openOrClose(.drawer(work.id))
+        #expect(model.contents(of: .drawer(work.id)) == .hidden)
+    }
+
+    @Test func everyNoteOfALongDrawerIsReadAsItsRowsAreShown() async throws {
+        let count = DrawersModel.firstNotesRead * 2 + 1
+        try await storage.save(contentsOf: (0..<count).map { Note.sample("note \($0)") })
+        model.openOrClose(.unsorted)
+
+        for read in [DrawersModel.firstNotesRead, DrawersModel.firstNotesRead * 2, count] {
+            let following = Task { try await model.followOpenDrawers() }
+            defer { following.cancel() }
+            try await waitUntil { previews(in: .unsorted).count == read }
+            let toRead = model.notesToRead
+            model.readFurtherIfNeeded(in: .unsorted, shownTo: 0)
+            #expect(model.notesToRead == toRead, "the first rows ask for nothing more")
+            model.readFurtherIfNeeded(in: .unsorted, shownTo: read - 1)
+        }
+
+        #expect(model.notesToRead == [.unsorted: DrawersModel.firstNotesRead * 4], "a drawer read whole stops there")
+    }
+
+    @Test func aReadThatStartedBeforeAnotherDrawerOpenedNeverReplacesTheLaterOne() async throws {
+        try await storage.save(Note.sample("unsorted"))
+        let work = try await addWork()
+        model.openOrClose(.unsorted)
+        let earlier = Task { try await model.followOpenDrawers() }
+        try await waitUntil { previews(in: .unsorted) == ["unsorted"] }
+        model.openOrClose(.drawer(work.id))
+        let later = Task { try await model.followOpenDrawers() }
+        defer { later.cancel() }
+        try await waitUntil { model.contents(of: .drawer(work.id)) == .shown([]) }
+
+        try await storage.save(Note.sample("filed"), in: .drawer(work.id))
+        try await earlier.value
+
+        try await waitUntil { previews(in: .drawer(work.id)) == ["filed"] }
+    }
+
     @Test func aNewDrawerIsStoredUnderTheIDItsRowWasNamedWithAndOnlyOnce() async throws {
         let following = Task { try await model.followDrawers() }
         defer { following.cancel() }
@@ -40,7 +92,7 @@ struct DrawersModelTests {
         #expect(try await model.finishNaming(id) == .nothing)
 
         try await waitUntil { model.naming == .nothing }
-        #expect(try await storedDrawers() == [DrawerSummary(id: id, name: "Work", savedNoteCount: 0)])
+        #expect(try await storedDrawers() == [DrawerSummary(id: id, name: "Work", noteCount: 0)])
     }
 
     @Test(arguments: ["", " \t"])
@@ -209,8 +261,12 @@ struct DrawersModelTests {
 }
 
 extension DrawersModelTests {
+    private func previews(in drawer: NoteDrawer) -> [String] {
+        if case .shown(let notes) = model.contents(of: drawer) { notes.map(\.preview) } else { [] }
+    }
+
     private func addWork() async throws -> DrawerSummary {
-        let work = DrawerSummary(id: DrawerID(rawValue: UUID()), name: "Work", savedNoteCount: 0)
+        let work = DrawerSummary(id: DrawerID(rawValue: UUID()), name: "Work", noteCount: 0)
         try await storage.nameDrawer(id: work.id, name: work.name)
         return work
     }

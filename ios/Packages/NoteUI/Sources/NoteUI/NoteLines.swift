@@ -38,6 +38,7 @@ extension NoteLines where Main == NoteMainLine, Under == NoteLabel {
 
 struct NoteMainLine: View {
     let summary: NoteSummary
+    var type = NoteLineType.inAList
 
     var body: some View {
         HStack(spacing: Layout.ringGap) {
@@ -48,13 +49,32 @@ struct NoteMainLine: View {
             }
             if let title = summary.title {
                 Text(title)
-                    .font(Typeface.title)
+                    .font(type.title)
                     .foregroundStyle(Palette.ink)
             } else {
                 Text(summary.preview)
-                    .font(Typeface.preview)
+                    .font(type.preview)
                     .foregroundStyle(Palette.second)
             }
+        }
+    }
+}
+
+enum NoteLineType {
+    case inAList
+    case inADrawer
+
+    fileprivate var title: Font {
+        switch self {
+        case .inAList: Typeface.title
+        case .inADrawer: Typeface.titleInADrawer
+        }
+    }
+
+    fileprivate var preview: Font {
+        switch self {
+        case .inAList: Typeface.preview
+        case .inADrawer: Typeface.previewInADrawer
         }
     }
 }

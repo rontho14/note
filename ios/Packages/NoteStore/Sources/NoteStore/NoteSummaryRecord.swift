@@ -25,6 +25,16 @@ struct NoteSummaryRecord: Decodable, FetchableRecord {
         ORDER BY \(NoteRecord.newestFirstOrder)
         """
 
+    static func newestFirst(in drawer: NoteDrawer, limit: Int) -> SQLRequest<NoteSummaryRecord> {
+        """
+        SELECT \(columns)
+        FROM note
+        WHERE \(NoteRecord.isIn(drawer)) AND \(NoteRecord.isOutsideTheTrash)
+        ORDER BY \(NoteRecord.newestFirstOrder)
+        LIMIT \(limit)
+        """
+    }
+
     var summary: NoteSummary {
         NoteSummary(
             id: NoteID(rawValue: id), textStart: textStart, title: title, modifiedAt: modifiedAt,

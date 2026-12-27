@@ -64,7 +64,7 @@ struct MigrationTests {
                         ["trashedAt", "TEXT", "0", "", "0"],
                         ["drawerID", "BLOB", "0", "", "0"],
                     ],
-                    indexedColumns: ["drawerID", "savedAt", "trashedAt", "modifiedAt"]
+                    indexedColumns: ["drawerID", "trashedAt", "modifiedAt", "modifiedAt"]
                 )
         )
     }

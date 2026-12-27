@@ -101,6 +101,14 @@ extension XCUIApplication {
         buttons[AccessibilityID.drawersTrash]
     }
 
+    @MainActor var unsortedRow: XCUIElement {
+        buttons[AccessibilityID.drawersUnsorted]
+    }
+
+    @MainActor var notesInOpenDrawers: XCUIElementQuery {
+        buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.drawersNotePrefix))
+    }
+
     @MainActor var saveSheet: XCUIElement {
         descendants(matching: .any)[AccessibilityID.save.sheet]
     }

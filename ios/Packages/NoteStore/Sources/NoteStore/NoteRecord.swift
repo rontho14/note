@@ -20,8 +20,10 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
     static let hasUnsavedEdits: SQLExpression = isDraft || Columns.modifiedAt > Columns.savedAt
     static let isOutsideTheTrash: SQLExpression = Columns.trashedAt == nil
     static let isInTheTrash: SQLExpression = Columns.trashedAt != nil
-    static let isSavedOutsideTheTrash: SQLExpression = !isDraft && isOutsideTheTrash
-    static let isUnsorted: SQLExpression = Columns.drawerID == nil
+
+    static func isIn(_ drawer: NoteDrawer) -> SQLExpression {
+        Columns.drawerID == drawer.databaseValue
+    }
 
     static let drawerName: SQL = "(SELECT name FROM drawer WHERE drawer.id = \(Columns.drawerID))"
 
