@@ -3,7 +3,9 @@ import SwiftUI
 
 struct DrawersScreen: View {
     @Bindable var model: DrawersModel
+    let notes: NotesModel
     let place: StripPlace
+    let onOpen: (NoteID) -> Void
     @State private var isShowingTrash = false
     @State private var asksToDelete: DrawerSummary?
     @FocusState private var focused: DrawerID?
@@ -11,18 +13,20 @@ struct DrawersScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ScrollView(.vertical) {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                unsorted
-                if case .read(let list) = model.drawers {
-                    rows(of: list.drawers)
+        TimelineView(.everyMinute) { context in
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if case .read(let list) = model.drawers {
+                        rows(of: list, now: context.date)
+                    }
                 }
+                .animation(.easeOut, value: model.openDrawers)
+                .padding(.horizontal, ListLayout.side)
+                .padding(.top, ListLayout.contentTop)
+                .padding(.bottom, Layout.listBottom)
             }
-            .padding(.horizontal, ListLayout.side)
-            .padding(.top, ListLayout.contentTop)
-            .padding(.bottom, Layout.listBottom)
+            .scrollDismissesKeyboard(.immediately)
         }
-        .scrollDismissesKeyboard(.immediately)
         .ignoresSafeArea(.container, edges: .top)
         .overlay(alignment: .bottomTrailing) {
             if model.naming == .nothing {
@@ -32,6 +36,9 @@ struct DrawersScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.drawers)
         .task { await trouble.runUpkeep(.drawers) { try await model.followDrawers() } }
+        .task(id: model.notesToRead) {
+            await trouble.runUpkeep(.openDrawers) { try await model.followOpenDrawers() }
+        }
         .task { await trouble.runUpkeep(.trash) { try await model.followTrash() } }
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
@@ -62,54 +69,89 @@ struct DrawersScreen: View {
         }
     }
 
-    private var unsorted: some View {
-        DrawerRow(place: .unsorted, underline: .hairline) {
-            Text("Unsorted")
-                .font(Typeface.unsorted)
-                .foregroundStyle(Palette.second)
-                .accessibilityIdentifier(AccessibilityID.drawersUnsorted)
-            Spacer(minLength: Layout.countGap)
-            if case .read(let list) = model.drawers {
-                DrawerCount(count: list.unsortedCount)
-                    .accessibilityIdentifier(AccessibilityID.drawersCount)
-            }
-        }
-    }
-
-    @ViewBuilder private func rows(of drawers: [DrawerSummary]) -> some View {
-        ForEach(Array(drawers.enumerated()), id: \.element.id) { index, drawer in
+    @ViewBuilder private func rows(of list: DrawerList, now: Date) -> some View {
+        row(.unsorted, name: "Unsorted", count: list.unsortedCount, place: .unsorted)
+            .accessibilityIdentifier(AccessibilityID.drawersUnsorted)
+        contents(of: .unsorted, now: now)
+        ForEach(Array(list.drawers.enumerated()), id: \.element.id) { index, drawer in
             if model.naming == .typing(drawer.id) {
                 nameField(drawer.id, number: index + 1)
             } else {
-                row(drawer, number: index + 1)
+                namedRow(drawer, number: index + 1)
             }
+            contents(of: .drawer(drawer.id), now: now)
         }
         if model.naming == .nothing {
             addButton
         }
     }
 
-    private func row(_ drawer: DrawerSummary, number: Int) -> some View {
-        DrawerRow(place: .numbered(number), underline: .hairline) {
-            Text(drawer.name)
-                .drawerName()
+    private func namedRow(_ drawer: DrawerSummary, number: Int) -> some View {
+        row(.drawer(drawer.id), name: drawer.name, count: drawer.noteCount, place: .numbered(number))
+            .contextMenu {
+                Button("Rename", systemImage: "pencil") {
+                    trouble.startTap(.changing) { try await model.startRenaming(drawer) }
+                }
+                .accessibilityIdentifier(AccessibilityID.drawersRename)
+                Button("Delete", systemImage: "trash") { asksToDelete = drawer }
+                    .accessibilityIdentifier(AccessibilityID.drawersDelete)
+            }
+            .accessibilityIdentifier(AccessibilityID.drawersRow(drawer.id))
+    }
+
+    private func row(_ drawer: NoteDrawer, name: String, count: Int, place: DrawerPlace) -> some View {
+        let isOpen = model.openDrawers.contains(drawer)
+        return Button {
+            model.openOrClose(drawer)
+        } label: {
+            DrawerRow(place: place, underline: isOpen ? .aboveItsNotes : .hairline) {
+                Group {
+                    switch drawer {
+                    case .unsorted:
+                        Text(name)
+                            .font(Typeface.unsorted)
+                            .foregroundStyle(Palette.second)
+                    case .drawer:
+                        Text(name)
+                            .drawerName()
+                    }
+                }
                 .lineLimit(1)
                 .truncationMode(.tail)
-            Spacer(minLength: Layout.countGap)
-            DrawerCount(count: drawer.savedNoteCount)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(drawer.name)
-        .accessibilityValue(Text(drawer.savedNoteCount, format: .number))
-        .contextMenu {
-            Button("Rename", systemImage: "pencil") {
-                trouble.startTap(.changing) { try await model.startRenaming(drawer) }
+                Spacer(minLength: Layout.countGap)
+                DrawerCount(count: count)
             }
-            .accessibilityIdentifier(AccessibilityID.drawersRename)
-            Button("Delete", systemImage: "trash") { asksToDelete = drawer }
-                .accessibilityIdentifier(AccessibilityID.drawersDelete)
         }
-        .accessibilityIdentifier(AccessibilityID.drawersRow(drawer.id))
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityValue(isOpen ? "\(count.formatted()), open" : count.formatted())
+    }
+
+    @ViewBuilder private func contents(of drawer: NoteDrawer, now: Date) -> some View {
+        if case .shown(let summaries) = model.contents(of: drawer) {
+            if summaries.isEmpty {
+                EmptyDrawerRow()
+                    .accessibilityIdentifier(AccessibilityID.drawersEmpty)
+            }
+            ForEach(Array(summaries.enumerated()), id: \.element.id) { index, summary in
+                noteRow(summary, now: now)
+                    .onAppear { model.readFurtherIfNeeded(in: drawer, shownTo: index) }
+            }
+            DrawerEnd()
+        }
+    }
+
+    private func noteRow(_ summary: NoteSummary, now: Date) -> some View {
+        Button {
+            onOpen(summary.id)
+        } label: {
+            DrawerNoteRow(note: summary, now: now)
+        }
+        .buttonStyle(.plain)
+        .noteMenu(for: summary.id, notes: notes) {
+            try await model.moveToTrash(summary.id, now: .now)
+        }
+        .accessibilityIdentifier(AccessibilityID.drawersNote(summary.id))
     }
 
     private func nameField(_ id: DrawerID, number: Int) -> some View {

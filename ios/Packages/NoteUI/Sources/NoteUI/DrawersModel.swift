@@ -5,6 +5,7 @@ import Observation
 @Observable
 final class DrawersModel {
     static let restoredDuration: Duration = .seconds(3)
+    static let firstNotesRead = 100
 
     private(set) var naming = DrawerNaming.nothing
     var typedName = ""
@@ -15,12 +16,17 @@ final class DrawersModel {
         case .storing(let id, let name): stored.map { $0.naming(id, name) }
         }
     }
+    private(set) var notesToRead: [NoteDrawer: Int] = [:]
+    var openDrawers: Set<NoteDrawer> {
+        Set(newestNotes.keys).intersection(notesToRead.keys)
+    }
     var restoredBubble: Showing<NoteSummary.Kind> {
         bubble.showing
     }
 
     private let changes: ChangeQueue
     private var stored = StoreRead<DrawerList>.reading
+    private var newestNotes: [NoteDrawer: [NoteSummary]] = [:]
     private var trashWithExpired = StoreRead<[TrashedNoteSummary]>.reading
     private let bubble = FadingValue<NoteSummary.Kind>(lasting: DrawersModel.restoredDuration)
     private var restoredWhileTheSheetIsUp = RestoredWhileTheSheetIsUp.nothing
@@ -38,6 +44,35 @@ final class DrawersModel {
                 naming = .nothing
             }
         }
+    }
+
+    func openOrClose(_ drawer: NoteDrawer) {
+        notesToRead[drawer] = notesToRead.keys.contains(drawer) ? nil : Self.firstNotesRead
+    }
+
+    func contents(of drawer: NoteDrawer) -> DrawerContents {
+        if notesToRead.keys.contains(drawer), let notes = newestNotes[drawer] { .shown(notes) } else { .hidden }
+    }
+
+    func followOpenDrawers() async throws {
+        let followed = notesToRead
+        for try await notes in changes.newestNotes(in: followed) {
+            guard followed == notesToRead else {
+                return
+            }
+            newestNotes = notes
+        }
+    }
+
+    func readFurtherIfNeeded(in drawer: NoteDrawer, shownTo index: Int) {
+        guard let limit = notesToRead[drawer], newestNotes[drawer]?.count == limit, index >= limit / 2 else {
+            return
+        }
+        notesToRead[drawer] = limit * 2
+    }
+
+    func moveToTrash(_ id: NoteID, now: Date) async throws {
+        try await changes.run { try await $0.moveToTrash(id: id, now: now) }
     }
 
     func startAdding() async throws {
@@ -123,6 +158,11 @@ enum DrawerNaming: Equatable {
     case nothing
     case typing(DrawerID)
     case storing(DrawerID, name: String)
+}
+
+enum DrawerContents: Equatable {
+    case hidden
+    case shown([NoteSummary])
 }
 
 enum DrawerNamed: Equatable {

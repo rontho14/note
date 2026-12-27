@@ -49,7 +49,7 @@ struct DeleteDrawerSheet: View {
     }
 
     private var whereItsNotesGo: String {
-        switch drawer.savedNoteCount {
+        switch drawer.noteCount {
         case 0: "It holds no notes."
         case 1: "Its 1 note moves to Unsorted. Nothing is lost."
         case let count: "Its \(count.formatted()) notes move to Unsorted. Nothing is lost."

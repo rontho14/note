@@ -29,6 +29,10 @@ final class ChangeQueue {
         storage.noteSummaries()
     }
 
+    func newestNotes(in limits: [NoteDrawer: Int]) -> any AsyncSequence<[NoteDrawer: [NoteSummary]], any Error> {
+        storage.newestNotes(in: limits)
+    }
+
     func drawerLists() -> any AsyncSequence<DrawerList, any Error> {
         storage.drawerLists()
     }

@@ -17,6 +17,8 @@ enum Typeface {
     static let date = Font(font("SourceSerif4-Roman", size: 13))
     static let label = Font(font("SourceSerif4-Roman", weight: 600, size: 10.5))
     static let title = Font(font("SourceSerif4-Roman", weight: 500, size: 17))
+    static let titleInADrawer = Font(font("SourceSerif4-Roman", weight: 500, size: 16))
+    static let previewInADrawer = Font(font("SourceSerif4-Italic", size: 16))
     static let count = Font(font("SourceSerif4-Roman", size: 14))
     static let titleField = Font(font("BodoniModa-Roman", weight: 500, size: 26))
     static let titlePlaceholder = Font(font("SourceSerif4-Italic", size: 26))

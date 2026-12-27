@@ -137,6 +137,18 @@ public struct SQLiteNoteStorage: NoteStorage {
         following { db in try NoteSummaryRecord.newestFirst.fetchAll(db).map(\.summary) }
     }
 
+    public func newestNotes(
+        in limits: [NoteDrawer: Int]
+    ) -> any AsyncSequence<[NoteDrawer: [NoteSummary]], any Error> {
+        following { db in
+            var notes: [NoteDrawer: [NoteSummary]] = [:]
+            for (drawer, limit) in limits {
+                notes[drawer] = try NoteSummaryRecord.newestFirst(in: drawer, limit: limit).fetchAll(db).map(\.summary)
+            }
+            return notes
+        }
+    }
+
     public func rename(id: NoteID, title: String?) async throws {
         try await update(id, NoteRecord.Columns.title, to: title)
     }
@@ -166,7 +178,7 @@ public struct SQLiteNoteStorage: NoteStorage {
     public func drawerLists() -> any AsyncSequence<DrawerList, any Error> {
         following { db in
             DrawerList(
-                unsortedCount: try NoteRecord.filter(NoteRecord.isUnsorted && NoteRecord.isSavedOutsideTheTrash)
+                unsortedCount: try NoteRecord.filter(NoteRecord.isIn(.unsorted) && NoteRecord.isOutsideTheTrash)
                     .fetchCount(db),
                 drawers: try DrawerSummaryRecord.inOrder.fetchAll(db).map(\.summary))
         }

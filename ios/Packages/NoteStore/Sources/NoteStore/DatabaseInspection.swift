@@ -66,7 +66,7 @@ extension NoteRecord {
 
     fileprivate static var inNoDrawer: QueryInterfaceRequest<UUID> {
         select(Column("id"), as: UUID.self)
-            .filter(!isUnsorted && !Table("drawer").select(Column("id")).contains(Columns.drawerID))
+            .filter(!isIn(.unsorted) && !Table("drawer").select(Column("id")).contains(Columns.drawerID))
     }
 
     fileprivate static var searchIndexEntriesWithNoNote: QueryInterfaceRequest<Int64> {

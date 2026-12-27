@@ -55,7 +55,7 @@ nonisolated final class TrashTests: XCTestCase {
         app.launchWithTrashSeeded("saved:1,draft:29")
         showDrawers(app)
         XCTAssertEqual(app.trashButton.value as? String, "2")
-        XCTAssertEqual(app.staticTexts[AccessibilityID.drawersCount].label, "0")
+        XCTAssertEqual(app.unsortedRow.value as? String, "0")
         attachScreenshot(of: app, named: AccessibilityID.drawersTrash)
 
         app.trashButton.tap()
@@ -74,12 +74,13 @@ nonisolated final class TrashTests: XCTestCase {
 
         restoreFirstRowAndCloseTheSheet(app)
         XCTAssertTrue(app.staticTexts["Back in Unsorted"].waitToExist(timeout: 5))
-        XCTAssertEqual(app.staticTexts[AccessibilityID.drawersCount].label, "1")
+        XCTAssertEqual(app.unsortedRow.value as? String, "1")
         XCTAssertEqual(app.trashButton.value as? String, "1")
 
         app.trashButton.tap()
         restoreFirstRowAndCloseTheSheet(app)
         XCTAssertTrue(app.staticTexts["Back as a draft"].waitToExist(timeout: 5))
+        XCTAssertEqual(app.unsortedRow.value as? String, "2", "a draft counts too")
         XCTAssertEqual(app.trashButton.value as? String ?? "", "")
 
         app.swipeAlongTheStrip(.towardTheRightEnd)

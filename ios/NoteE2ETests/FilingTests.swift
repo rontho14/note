@@ -15,14 +15,14 @@ nonisolated final class FilingTests: XCTestCase {
         XCTAssertFalse(app.buttons[AccessibilityID.saveAdd].exists, "one drawer is named at a time")
         attachScreenshot(of: app, named: AccessibilityID.saveName)
         app.drawerNameInTheSheet.typeText("\n")
-        XCTAssertTrue(app.buttons["Work"].waitToExist(timeout: 5))
+        XCTAssertTrue(app.chip("Work").waitToExist(timeout: 5))
         XCTAssertTrue(
-            waitUntil(timeout: 5) { app.buttons["Work"].isSelected }, "the drawer just added is the one chosen")
+            waitUntil(timeout: 5) { app.chip("Work").isSelected }, "the drawer just added is the one chosen")
         app.startAddingADrawerInTheSheet()
         app.drawerNameInTheSheet.typeText("Travel")
-        app.buttons["Work"].tap()
-        XCTAssertTrue(app.buttons["Travel"].waitToExist(timeout: 5), "tapping a chip ends the name being typed")
-        XCTAssertTrue(app.buttons["Work"].isSelected && !app.buttons["Travel"].isSelected)
+        app.chip("Work").tap()
+        XCTAssertTrue(app.chip("Travel").waitToExist(timeout: 5), "tapping a chip ends the name being typed")
+        XCTAssertTrue(app.chip("Work").isSelected && !app.chip("Travel").isSelected)
         attachScreenshot(of: app, named: "\(AccessibilityID.save.sheet).drawers")
         app.saveThroughTheSheet()
         _ = waitForRows(1, in: app, firstContaining: "WORK")
@@ -67,7 +67,7 @@ nonisolated final class FilingTests: XCTestCase {
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         app.startAddingADrawerInTheSheet()
         app.drawerNameInTheSheet.typeText("Work\n")
-        XCTAssertTrue(app.buttons["Work"].waitToExist(timeout: 5))
+        XCTAssertTrue(app.chip("Work").waitToExist(timeout: 5))
         app.saveThroughTheSheet()
         _ = waitForRows(2, in: app)
 
@@ -78,7 +78,47 @@ nonisolated final class FilingTests: XCTestCase {
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
 
-        XCTAssertTrue(app.buttons["Work"].isSelected)
+        XCTAssertTrue(app.chip("Work").isSelected)
+    }
+
+    @MainActor func testANoteIsFoundOpenedMovedAndDeletedInItsOpenDrawer() {
+        let app = XCUIApplication()
+        app.launchWithNoNotes()
+        app.textViews[AccessibilityID.writeText].typeText("Plan")
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
+        app.startAddingADrawerInTheSheet()
+        app.drawerNameInTheSheet.typeText("Work\n")
+        XCTAssertTrue(app.chip("Work").waitToExist(timeout: 5))
+        app.saveThroughTheSheet()
+        _ = waitForRows(1, in: app, firstContaining: "WORK")
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        assertShown(AccessibilityID.drawers, in: app)
+
+        app.drawerRows.firstMatch.tap()
+        _ = waitFor(app.notesInOpenDrawers, "the note in Work") {
+            $0.count == 1 && $0.firstMatch.label.contains("Plan")
+        }
+        attachScreenshot(of: app, named: "\(AccessibilityID.drawers).open")
+        app.notesInOpenDrawers.firstMatch.tap()
+        assertShown(AccessibilityID.view, in: app)
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        app.waitForWriteScreen()
+        showDrawers(app)
+
+        app.notesInOpenDrawers.firstMatch.press(forDuration: 1)
+        chooseMove(to: "Unsorted", in: app)
+        XCTAssertTrue(
+            app.staticTexts[AccessibilityID.drawersEmpty].waitToExist(timeout: 5), "Work is open and holds nothing")
+        app.unsortedRow.tap()
+        _ = waitFor(app.notesInOpenDrawers, "the note in Unsorted") { $0.count == 1 }
+
+        app.notesInOpenDrawers.firstMatch.press(forDuration: 1)
+        let delete = app.buttons[AccessibilityID.notesDelete]
+        XCTAssertTrue(delete.waitToExist(timeout: 5), "the held note shows its menu")
+        delete.tap()
+        _ = waitFor(app.notesInOpenDrawers, "no notes") { $0.count == 0 }
+        XCTAssertEqual(app.trashButton.value as? String, "1")
     }
 
     @MainActor private func moveTheNote(from current: String, to drawer: String, in app: XCUIApplication) {
@@ -91,15 +131,24 @@ nonisolated final class FilingTests: XCTestCase {
     }
 
     @MainActor private func chooseInTheMoveSheet(_ drawer: String, forRow row: Int, in app: XCUIApplication) {
-        openTheMoveSheet(forRow: row, in: app)
+        rows(in: app).element(boundBy: row).press(forDuration: 1)
+        chooseMove(to: drawer, in: app)
+    }
+
+    @MainActor private func chooseMove(to drawer: String, in app: XCUIApplication) {
+        openTheMoveSheetFromTheMenu(in: app)
         app.moveRow(drawer).tap()
         XCTAssertTrue(app.moveSheet.waitToGo(timeout: 5))
     }
 
     @MainActor private func openTheMoveSheet(forRow row: Int, in app: XCUIApplication) {
         rows(in: app).element(boundBy: row).press(forDuration: 1)
+        openTheMoveSheetFromTheMenu(in: app)
+    }
+
+    @MainActor private func openTheMoveSheetFromTheMenu(in app: XCUIApplication) {
         let move = app.buttons[AccessibilityID.notesMove]
-        XCTAssertTrue(move.waitToExist(timeout: 5), "the held row shows its menu")
+        XCTAssertTrue(move.waitToExist(timeout: 5), "the held note shows its menu")
         move.tap()
         XCTAssertTrue(app.moveSheet.waitToExist(timeout: 5))
     }
@@ -112,6 +161,12 @@ extension XCUIApplication {
 
     @MainActor fileprivate var drawerNameInTheSheet: XCUIElement {
         textFields[AccessibilityID.saveName]
+    }
+
+    @MainActor fileprivate func chip(_ drawer: String) -> XCUIElement {
+        buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", AccessibilityID.saveDrawerPrefix, drawer)
+        ).firstMatch
     }
 
     @MainActor fileprivate func moveRow(_ drawer: String) -> XCUIElement {

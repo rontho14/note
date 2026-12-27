@@ -13,7 +13,7 @@ The direction is called Empire. It was chosen on 2026-11-11 out of four explored
 - **A theme has one accent.** It marks the caret, the active footer tab, drawer numerals, the draft ring, the selected chip, add buttons, the Restore word, checkboxes, switches, slider fills, checkmarks, the line under a drawer being named, the save button and the button that confirms deleting a drawer. Nothing else is colored.
 - **Quiet things use the second color.** That covers dates, previews, labels, counts and inactive icons.
 - **Screens have no titles.** The highlighted footer icon says where you are.
-- **Every touch target is at least 44 points.**
+- **Every touch target is at least 44 points.** The one exception is a note in an open drawer, 36 points tall across the whole width, so a drawer reads as a short index.
 
 ## Color
 
@@ -166,7 +166,11 @@ When the notes can't be opened at all, a page of paper takes the place of every 
 
 Each row has a 36 point numeral column, the drawer name, and the count on the right, with 8 points of padding above and below. `Unsorted` comes first, is italic, and has no numeral. The other drawers are numbered i., ii., iii. and so on, in the user's order. A plus button sits under the list and adds a drawer.
 
-Tapping a drawer opens it in place. Its notes hang under its name, indented by the numeral column, in rows 36 points tall with the date on the right. Tapping the drawer again closes it.
+The count is the notes the drawer holds outside the trash, drafts included, so it matches the rows an open drawer shows.
+
+Tapping a drawer opens it in place, once its notes are read. They hang under its name, indented by the numeral column, in rows 36 points tall with the date on the right, and a draft has its ring. The drawer's hairline moves below its last note, with 8 points between them. Tapping the drawer again closes it. Every note is there, and the rows further down are read as the list scrolls. An empty drawer shows `No notes yet.` in italic in the second color.
+
+Tapping a note opens it as the notes list does. Holding one shows the notes list's menu. Delete shows no pill here: the trash button on the same screen counts the note, and restoring it is a tap away.
 
 Holding a drawer lifts it as a card and shows a menu with Rename and Delete. Moving the finger instead drags it, and the numerals renumber as it passes other drawers. `Unsorted` cannot move.
 
@@ -239,7 +243,6 @@ Sliders have a 3 point track in the hairline color, filled with the accent up to
 
 - What the green theme is called. The canvas shows Note Aztec as a proposal; Note Mughal and Note Babylon are the alternatives.
 - Whether a whole drawer can be dragged to the trash, and where its notes go if it can.
-- Whether an open drawer shows every note or only the latest few.
 - Whether Note Byzantium keeps two golds or drops to one deeper gold.
 - How each size scales when the user picks a text size.
 - Whether the trash can be emptied before the 30 days are up.

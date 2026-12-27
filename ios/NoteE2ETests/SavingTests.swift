@@ -122,9 +122,9 @@ nonisolated final class SavingTests: XCTestCase {
 
         app.swipeAlongTheStrip(.towardTheLeftEnd)
         assertShown(AccessibilityID.drawers, in: app)
-        let count = app.staticTexts[AccessibilityID.drawersCount]
-        XCTAssertTrue(count.waitToExist(timeout: 5))
-        XCTAssertEqual(count.label, "3", "three saved notes, not the draft or the note in the trash")
+        XCTAssertTrue(app.unsortedRow.waitToExist(timeout: 5))
+        XCTAssertEqual(
+            app.unsortedRow.value as? String, "4", "three saved notes and the draft, not the note in the trash")
     }
 
     @MainActor func testAnEditedSavedNoteSavesStraightToTheTopAndAnUnchangedOneKeepsItsPlace() {
