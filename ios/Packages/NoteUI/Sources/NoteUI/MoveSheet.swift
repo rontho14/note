@@ -48,8 +48,8 @@ struct MoveSheet: View {
     }
 
     private var height: CGFloat {
-        Layout.top + Layout.heading + Layout.headingBottom + 1 + DrawerRowHeight.inASheet.points * CGFloat(numbered.count + 1)
-            + Layout.bottom
+        Layout.top + Layout.heading + Layout.headingBottom + 1
+            + DrawerRowHeight.inASheet.points * CGFloat(numbered.count + 1) + Layout.bottom
     }
 
     private func row(_ drawer: NoteDrawer, place: DrawerPlace, @ViewBuilder name: () -> some View) -> some View {
