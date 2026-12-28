@@ -41,3 +41,4 @@
 - 2026-12-25: Updated [0005](0005-app-structure-and-enforced-boundaries.md). A note is filed from the save sheet in the transaction that saves it, and moved from the list by a single-column update. Lists read each drawer's name with the note.
 - 2026-12-25: Updated [0005](0005-app-structure-and-enforced-boundaries.md). With one simulator per device, the UI tests run in one `xcodebuild` run instead of one per suite, because the first launch of a run often times out on GitHub's runners.
 - 2026-12-27: Updated [0005](0005-app-structure-and-enforced-boundaries.md). An open drawer shows every note and reads them in growing batches, its count includes drafts, and one index serves the counts and the open drawers.
+- 2026-12-28: Updated [0007](0007-fast-local-gate-and-full-suite-in-ci.md). `make fuzz` and a weekly workflow run the randomized tests from new seeds, outside the gate.
