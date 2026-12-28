@@ -16,8 +16,8 @@ public enum TextChange: Sendable {
             var note = Note(id: newID, text: text, cursor: 0, createdAt: now, modifiedAt: now)
             note.cursorIndex = caret
             self = .store(note)
-        case (.typed(let text, let caret), .stored(let stored)):
-            let note = stored.edited(text: text, caret: caret, now: now)
+        case (.typed, .stored(let stored)):
+            let note = stored.edited(to: screen, now: now)
             self = note.hasSameText(as: stored) && note.cursor == stored.cursor ? .nothing : .store(note)
         }
     }
@@ -30,6 +30,6 @@ public enum TextChange: Sendable {
         self =
             stored.isDraft
             ? .delete(stored.id)
-            : .trash(stored.edited(text: lastText, caret: lastText.endIndex, now: now).trashed(now: now))
+            : .trash(stored.edited(to: .erased(lastText: lastText), now: now).trashed(now: now))
     }
 }

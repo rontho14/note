@@ -83,6 +83,19 @@ struct SavingTests {
         #expect(note.saveState == .saved(at: .minutes(9)))
     }
 
+    @Test func leavingASavedNoteEditedAfterTheClockWentBackSavesTheTextOnScreen() throws {
+        let saved = Note.sample("saved", modifiedAt: .minutes(5), saveState: .saved(at: .minutes(5)))
+
+        let note = try #require(
+            self.saved(
+                LeavingWrite(
+                    .typed("saved, edited", caret: "saved, edited".endIndex), over: .stored(saved), answer: .unanswered,
+                    now: .minutes(3))))
+
+        #expect(note.text == "saved, edited")
+        #expect(note.saveState == .saved(at: .minutes(3)))
+    }
+
     @Test func leavingASavedNoteWithNothingNewStoresNothing() {
         let saved = Note.sample("saved", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(2)))
 

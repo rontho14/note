@@ -256,6 +256,20 @@ struct WriteModelTests {
         #expect(left == .nothingToShow)
     }
 
+    @Test(arguments: [SaveSheetAnswer.save(SaveSheetFields(title: "", drawer: .unsorted)), .delete])
+    func textThatChangesOnceTheSheetIsUpIsKeptByEitherAnswer(answer: SaveSheetAnswer) async throws {
+        type("tomorow")
+        try await model.askToSave(now: .minutes(10))
+        let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
+
+        type("tomorrow")
+        model.answerSaveSheet(answer)
+        _ = await model.leave(now: .minutes(11))
+
+        #expect(try await storage.note(id: draft.id)?.text == "tomorrow")
+        #expect(model.text.isEmpty)
+    }
+
     @Test func theSheetStartsOnTheDraftsDrawerAndItsSaveFilesTheNoteInTheChosenOne() async throws {
         let work = DrawerID(rawValue: UUID())
         let travel = DrawerID(rawValue: UUID())
