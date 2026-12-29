@@ -78,15 +78,12 @@ public struct Note: Sendable {
     }
 
     func edited(to screen: TextOnScreen, now: Date) -> Note {
-        var note = self
-        switch screen {
-        case .typed(let text, let caret):
-            note.text = text
-            note.cursorIndex = caret
-        case .erased(let lastText):
-            note.text = lastText
-            note.cursorIndex = lastText.endIndex
+        guard case .typed(let text, let caret) = screen else {
+            return self
         }
+        var note = self
+        note.text = text
+        note.cursorIndex = caret
         if !note.hasSameText(as: self) {
             note.modifiedAt = now
         }

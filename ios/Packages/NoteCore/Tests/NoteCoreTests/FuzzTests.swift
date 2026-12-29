@@ -44,7 +44,7 @@ struct FuzzTests {
             let caret = random.index(in: text)
 
             let change = TextChange(
-                storing: .typed(text, caret: caret), over: .stored(stored), now: random.date(),
+                storing: .typed(text, caret: caret), over: .stored(stored, opened: stored), now: random.date(),
                 newID: NoteID(rawValue: UUID()))
 
             let kept = try #require(change.noteLeft(over: stored))
@@ -63,7 +63,7 @@ struct FuzzTests {
             ]
 
             let leaving = LeavingWrite(
-                .typed(text, caret: random.index(in: text)), over: .stored(stored),
+                .typed(text, caret: random.index(in: text)), over: .stored(stored, opened: stored),
                 answer: try #require(answers.randomElement(using: &random)), now: random.date())
 
             if case .apply(let change) = leaving {

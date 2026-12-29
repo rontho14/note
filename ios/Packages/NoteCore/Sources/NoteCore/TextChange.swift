@@ -10,26 +10,23 @@ public enum TextChange: Sendable {
 
     public init(storing screen: TextOnScreen, over stored: StoredNote, now: Date, newID: NoteID) {
         switch (screen, stored) {
-        case (.erased(let lastText), _):
-            self.init(erasing: lastText, over: stored, now: now)
+        case (.erased, _):
+            self.init(erasing: stored, now: now)
         case (.typed(let text, let caret), .notYet):
             var note = Note(id: newID, text: text, cursor: 0, createdAt: now, modifiedAt: now)
             note.cursorIndex = caret
             self = .store(note)
-        case (.typed, .stored(let stored)):
+        case (.typed, .stored(let stored, _)):
             let note = stored.edited(to: screen, now: now)
             self = note.hasSameText(as: stored) && note.cursor == stored.cursor ? .nothing : .store(note)
         }
     }
 
-    init(erasing lastText: String, over stored: StoredNote, now: Date) {
-        guard case .stored(let stored) = stored else {
-            self = .nothing
-            return
+    init(erasing stored: StoredNote, now: Date) {
+        switch stored {
+        case .notYet: self = .nothing
+        case .stored(let stored, let opened):
+            self = stored.isDraft ? .delete(stored.id) : .trash(opened.trashed(now: now))
         }
-        self =
-            stored.isDraft
-            ? .delete(stored.id)
-            : .trash(stored.edited(to: .erased(lastText: lastText), now: now).trashed(now: now))
     }
 }
