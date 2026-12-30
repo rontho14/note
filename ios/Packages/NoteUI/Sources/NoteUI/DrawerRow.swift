@@ -21,8 +21,8 @@ struct DrawerRow<Name: View>: View {
             name
         }
         .padding(.leading, leadingSpace)
-        .frame(maxWidth: .infinity, minHeight: Layout.line, maxHeight: Layout.line, alignment: .leading)
-        .padding(.vertical, height.padding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: height.points)
         .overlay(alignment: .bottom) {
             switch underline {
             case .hairline: Palette.hairline.frame(height: 1)
@@ -106,17 +106,16 @@ enum DrawerRowHeight {
     case onTheScreen
     case inASheet
 
-    fileprivate var padding: CGFloat {
+    var points: CGFloat {
         switch self {
-        case .onTheScreen: 8
-        case .inASheet: 4
+        case .onTheScreen: 56
+        case .inASheet: 48
         }
     }
 }
 
 private enum Layout {
     static let numeralColumn: CGFloat = 36
-    static let line: CGFloat = 40
     static let note: CGFloat = 36
     static let dateGap: CGFloat = 12
     static let underTheNotes: CGFloat = 8

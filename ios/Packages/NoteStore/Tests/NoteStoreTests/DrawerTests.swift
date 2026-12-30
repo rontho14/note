@@ -32,6 +32,17 @@ struct DrawerTests {
         #expect(drawers.first.map { Array($0.name.utf8) } == Array(name.utf8))
     }
 
+    @Test func drawersKeepTheOrderTheyArePutInAndANewOneStillGoesLast() async throws {
+        let books = DrawerID(rawValue: UUID())
+        try await storage.nameDrawer(id: books, name: "Books")
+
+        try await storage.orderDrawers([books, work, travel])
+        let ideas = DrawerID(rawValue: UUID())
+        try await storage.nameDrawer(id: ideas, name: "Ideas")
+
+        #expect(try await currentList().drawers.map(\.id) == [books, work, travel, ideas])
+    }
+
     @Test func eachDrawerCountsItsNotesAndDraftsOutsideTheTrashAndUnsortedCountsTheRest() async throws {
         let filed = (1...3).map { Note.sample("filed \($0)", saveState: .saved(at: .minutes(1))) }
         let draft = Note.sample("draft")

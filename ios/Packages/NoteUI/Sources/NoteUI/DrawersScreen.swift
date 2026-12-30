@@ -7,6 +7,7 @@ struct DrawersScreen: View {
     let place: StripPlace
     let onOpen: (NoteID) -> Void
     @State private var isShowingTrash = false
+    @State private var screenHeight: CGFloat = 0
     @State private var asksToDelete: DrawerSummary?
     @FocusState private var focused: DrawerID?
     @Environment(StoreTrouble.self) private var trouble
@@ -21,11 +22,18 @@ struct DrawersScreen: View {
                     }
                 }
                 .animation(.easeOut, value: model.openDrawers)
+                .animation(.easeOut, value: model.drag)
                 .padding(.horizontal, ListLayout.side)
                 .padding(.top, ListLayout.contentTop)
                 .padding(.bottom, Layout.listBottom)
+                .frame(minHeight: screenHeight, alignment: .top)
+                .contentShape(Rectangle())
+                .takesDraggedDrawers(onDrag: drag, onExit: model.dragOut) {
+                    trouble.startTap(.changing) { try await model.drop() }
+                }
             }
             .scrollDismissesKeyboard(.immediately)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { screenHeight = $0 }
         }
         .ignoresSafeArea(.container, edges: .top)
         .overlay(alignment: .bottomTrailing) {
@@ -43,7 +51,9 @@ struct DrawersScreen: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .active: trouble.startUpkeep(.purge) { try await model.purgeExpired(now: .now) }
-            case .background: trouble.startTap(.changing) { try await model.finishNaming() }
+            case .background:
+                model.dragOut()
+                trouble.startTap(.changing) { try await model.finishNaming() }
             default: break
             }
         }
@@ -77,7 +87,7 @@ struct DrawersScreen: View {
             if model.naming == .typing(drawer.id) {
                 nameField(drawer.id, number: index + 1)
             } else {
-                namedRow(drawer, number: index + 1)
+                namedRow(drawer, number: index + 1, isLast: index == list.drawers.count - 1)
             }
             contents(of: .drawer(drawer.id), now: now)
         }
@@ -86,8 +96,9 @@ struct DrawersScreen: View {
         }
     }
 
-    private func namedRow(_ drawer: DrawerSummary, number: Int) -> some View {
+    private func namedRow(_ drawer: DrawerSummary, number: Int, isLast: Bool) -> some View {
         row(.drawer(drawer.id), name: drawer.name, count: drawer.noteCount, place: .numbered(number))
+            .liftsDrawer(drawer)
             .contextMenu {
                 Button("Rename", systemImage: "pencil") {
                     trouble.startTap(.changing) { try await model.startRenaming(drawer) }
@@ -96,11 +107,29 @@ struct DrawersScreen: View {
                 Button("Delete", systemImage: "trash") { asksToDelete = drawer }
                     .accessibilityIdentifier(AccessibilityID.drawersDelete)
             }
+            .accessibilityActions {
+                if number > 1 {
+                    Button("Move up") { move(drawer.id, to: number - 2) }
+                }
+                if !isLast {
+                    Button("Move down") { move(drawer.id, to: number) }
+                }
+            }
             .accessibilityIdentifier(AccessibilityID.drawersRow(drawer.id))
+    }
+
+    private func drag(_ id: DrawerID, over place: Int) {
+        focused = nil
+        model.drag(id, over: place)
+    }
+
+    private func move(_ id: DrawerID, to place: Int) {
+        trouble.startTap(.changing) { try await model.move(id, to: place) }
     }
 
     private func row(_ drawer: NoteDrawer, name: String, count: Int, place: DrawerPlace) -> some View {
         let isOpen = model.openDrawers.contains(drawer)
+        let isDragged = model.isDragged(drawer)
         return Button {
             model.openOrClose(drawer)
         } label: {
@@ -118,8 +147,10 @@ struct DrawersScreen: View {
                 }
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .opacity(isDragged ? 0 : 1)
                 Spacer(minLength: Layout.countGap)
                 DrawerCount(count: count)
+                    .opacity(isDragged ? 0 : 1)
             }
         }
         .buttonStyle(.plain)
@@ -212,7 +243,7 @@ struct DrawersScreen: View {
 }
 
 extension View {
-    fileprivate func drawerName() -> some View {
+    func drawerName() -> some View {
         font(Typeface.drawer)
             .tracking(Layout.nameTracking)
             .foregroundStyle(Palette.ink)

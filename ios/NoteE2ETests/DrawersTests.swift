@@ -67,6 +67,41 @@ nonisolated final class DrawersTests: XCTestCase {
         waitForDrawers([], in: app)
     }
 
+    @MainActor func testADrawerDraggedPastTheOthersKeepsItsPlaceAcrossALaunchAndInTheSaveSheet() {
+        let app = XCUIApplication()
+        app.launchWithNoNotes()
+        showDrawers(app)
+        for name in ["Work", "Travel", "Books"] {
+            app.addDrawerButton.tap()
+            XCTAssertTrue(app.drawerNameField.waitToExist(timeout: 5))
+            app.drawerNameField.typeText("\(name)\n")
+            XCTAssertTrue(app.drawerNameField.waitToGo(timeout: 5))
+        }
+        waitForDrawers(["Work", "Travel", "Books"], in: app)
+
+        app.drag(app.drawerRows.element(boundBy: 0), onto: app.drawerRows.element(boundBy: 2))
+        waitForDrawers(["Travel", "Books", "Work"], in: app)
+        app.unsortedRow.tap()
+        XCTAssertTrue(waitUntil(timeout: 5) { app.unsortedRow.value as? String == "0, open" })
+        app.drag(app.drawerRows.element(boundBy: 2), onto: app.unsortedRow)
+        waitForDrawers(["Work", "Travel", "Books"], in: app)
+        XCTAssertEqual(app.unsortedRow.value as? String, "0", "a drag closes the open drawers")
+        app.drag(app.unsortedRow, onto: app.drawerRows.element(boundBy: 2))
+        waitForDrawers(["Work", "Travel", "Books"], in: app)
+        XCTAssertLessThan(app.unsortedRow.frame.minY, app.drawerRows.firstMatch.frame.minY, "Unsorted stays first")
+        app.drag(app.drawerRows.element(boundBy: 1), onto: app.drawerRows.element(boundBy: 0))
+        waitForDrawers(["Travel", "Work", "Books"], in: app)
+        attachScreenshot(of: app, named: "\(AccessibilityID.drawers).reordered")
+
+        app.relaunch()
+        app.textViews[AccessibilityID.writeText].typeText("Plan")
+        app.swipeAlongTheStrip(.towardTheLeftEnd)
+        XCTAssertTrue(app.saveSheet.waitToExist(timeout: 5))
+        let chips = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.saveDrawerPrefix))
+        XCTAssertEqual(chips.allElementsBoundByIndex.map(\.label), ["Travel", "Work", "Books"])
+    }
+
     @MainActor func testALongDrawerOpensInPlaceClosesAndShowsItsLastNote() {
         let app = XCUIApplication()
         app.launchWithNotesSeeded(250)
@@ -111,6 +146,10 @@ extension XCUIApplication {
 
     @MainActor fileprivate var drawerNameField: XCUIElement {
         textFields[AccessibilityID.drawersName]
+    }
+
+    @MainActor fileprivate func drag(_ row: XCUIElement, onto target: XCUIElement) {
+        row.press(forDuration: 0.6, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 1)
     }
 
     @MainActor fileprivate var deletionSheet: XCUIElement {

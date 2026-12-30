@@ -62,7 +62,7 @@ A flick from right to left on the write screen shows the note formatted.
 - **Drawers** are the grouping, named after Napoleon's habit of keeping matters in mental drawers. Each note sits in exactly one drawer, chosen from a list the user defines. `Unsorted` holds notes with no drawer.
 - Drawers are added, renamed and deleted on the drawers screen. Deleting one asks first, and its notes move to `Unsorted`.
 - Tapping a drawer opens it in place. Its notes drop down under its name, newest first, and tapping it again closes it. An open drawer shows every note it holds, drafts too, so any note can be found through its drawer. Several drawers can be open at once.
-- The user sets the order of the drawers. Holding a drawer lifts it, and dragging moves it. `Unsorted` always comes first.
+- The user sets the order of the drawers. Holding a drawer lifts it, and dragging moves it and closes any open drawer. `Unsorted` always comes first.
 - Filing is done by hand, in the save modal or later. A draft can be moved to a drawer too: it still reads as a draft in the list, and the save modal starts on that drawer. A note started inside a drawer is filed there.
 - Holding a note, in the notes list or in a drawer, opens a dropdown with delete, move to drawer and rename. Moving the finger while holding turns the hold into a drag. Rows have no swipe actions, so nothing collides with swiping between screens.
 - Deleting a note from the list offers Undo for a few seconds.

@@ -39,6 +39,7 @@ public protocol NoteStorage: Sendable {
     func search(_ typed: String) async throws -> SearchOutcome
     func drawerLists() -> any AsyncSequence<DrawerList, any Error>
     func nameDrawer(id: DrawerID, name: String) async throws
+    func orderDrawers(_ ids: [DrawerID]) async throws
     func deleteDrawer(id: DrawerID) async throws
 }
 

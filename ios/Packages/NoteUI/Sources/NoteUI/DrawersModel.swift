@@ -9,11 +9,11 @@ final class DrawersModel {
 
     private(set) var naming = DrawerNaming.nothing
     var typedName = ""
+    private(set) var drag = DrawerDrag.nothing
     var drawers: StoreRead<DrawerList> {
-        switch naming {
-        case .nothing: stored
-        case .typing(let id): stored.map { $0.naming(id, typedName) }
-        case .storing(let id, let name): stored.map { $0.naming(id, name) }
+        switch drag {
+        case .nothing: named
+        case .over(let id, let place), .storing(let id, let place): named.map { $0.moving(id, to: place) }
         }
     }
     private(set) var notesToRead: [NoteDrawer: Int] = [:]
@@ -31,6 +31,14 @@ final class DrawersModel {
     private let bubble = FadingValue<NoteSummary.Kind>(lasting: DrawersModel.restoredDuration)
     private var restoredWhileTheSheetIsUp = RestoredWhileTheSheetIsUp.nothing
 
+    private var named: StoreRead<DrawerList> {
+        switch naming {
+        case .nothing: stored
+        case .typing(let id): stored.map { $0.naming(id, typedName) }
+        case .storing(let id, let name): stored.map { $0.naming(id, name) }
+        }
+    }
+
     init(changes: ChangeQueue) {
         self.changes = changes
     }
@@ -42,6 +50,9 @@ final class DrawersModel {
                 list.drawers.contains(where: { $0.id == id && $0.name == name })
             {
                 naming = .nothing
+            }
+            if case .storing(let id, let place) = drag, list.moving(id, to: place) == list {
+                drag = .nothing
             }
         }
     }
@@ -73,6 +84,41 @@ final class DrawersModel {
 
     func moveToTrash(_ id: NoteID, now: Date) async throws {
         try await changes.run { try await $0.moveToTrash(id: id, now: now) }
+    }
+
+    func isDragged(_ drawer: NoteDrawer) -> Bool {
+        if case .over(let id, _) = drag { drawer == .drawer(id) } else { false }
+    }
+
+    func drag(_ id: DrawerID, over place: Int) {
+        notesToRead = [:]
+        drag = .over(id, place: place)
+    }
+
+    func dragOut() {
+        if case .over = drag {
+            drag = .nothing
+        }
+    }
+
+    func drop() async throws {
+        if case .over(let id, let place) = drag {
+            try await move(id, to: place)
+        }
+    }
+
+    func move(_ id: DrawerID, to place: Int) async throws {
+        guard case .read(let list) = named, case let moved = list.moving(id, to: place), moved != list else {
+            drag = .nothing
+            return
+        }
+        drag = .storing(id, place: place)
+        do {
+            try await changes.run { try await $0.orderDrawers(moved.drawers.map(\.id)) }
+        } catch {
+            drag = .nothing
+            throw error
+        }
     }
 
     func startAdding() async throws {
@@ -158,6 +204,12 @@ enum DrawerNaming: Equatable {
     case nothing
     case typing(DrawerID)
     case storing(DrawerID, name: String)
+}
+
+enum DrawerDrag: Equatable {
+    case nothing
+    case over(DrawerID, place: Int)
+    case storing(DrawerID, place: Int)
 }
 
 enum DrawerContents: Equatable {

@@ -50,4 +50,14 @@ public struct DrawerList: Sendable, Equatable {
                 $0.id == id ? DrawerSummary(id: id, name: name, noteCount: $0.noteCount) : $0
             })
     }
+
+    public func moving(_ id: DrawerID, to place: Int) -> DrawerList {
+        guard let current = drawers.firstIndex(where: { $0.id == id }) else {
+            return self
+        }
+        var moved = drawers
+        let drawer = moved.remove(at: current)
+        moved.insert(drawer, at: min(max(place, 0), moved.count))
+        return DrawerList(unsortedCount: unsortedCount, drawers: moved)
+    }
 }
