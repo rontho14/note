@@ -10,7 +10,7 @@ SCANS := $(patsubst scripts/%.sh,%,$(wildcard scripts/scan-*.sh))
 SWIFT_SOURCES = $(shell find $(IOS_DIR)/Note $(IOS_DIR)/NoteE2ETests $(IOS_DIR)/Packages -name '*.swift' -not -path '*/.build/*')
 
 .DEFAULT_GOAL := ios-build
-.PHONY: setup require-xcodegen fmt lint ios-project ios-build ios-test ios-test-devices unit-tests $(CHECKS) check-fast $(SCANS) scans test-checks test-packages check check-off-simulator check-full clean
+.PHONY: setup require-xcodegen fmt lint ios-project ios-build ios-test ios-test-devices unit-tests $(CHECKS) check-fast $(SCANS) scans test-checks test-packages fuzz check check-off-simulator check-full clean
 
 setup: require-xcodegen
 	git config core.hooksPath .githooks
@@ -54,6 +54,9 @@ test-checks:
 
 test-packages:
 	scripts/test-packages.sh
+
+fuzz:
+	scripts/fuzz.sh
 
 $(SCANS): scan-%: scripts/scan-%.sh
 	bash $<

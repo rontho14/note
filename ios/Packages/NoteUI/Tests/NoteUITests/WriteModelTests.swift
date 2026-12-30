@@ -46,19 +46,22 @@ struct WriteModelTests {
         #expect(second.createdAt == .minutes(12))
     }
 
-    @Test func emptyingASavedNoteTrashesItWithTheLastTextOnScreenAndTypingAgainStartsANewNote() async throws {
-        let saved = Note.sample("abc", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
+    @Test func erasingASavedNoteLetterByLetterTrashesItAsItWasOpenedAndTypingAgainStartsANewNote() async throws {
+        let saved = Note.sample("abc", cursor: 1, modifiedAt: .minutes(1), saveState: .saved(at: .minutes(1)))
         try await storage.save(saved)
         _ = try await model.open(id: saved.id)
 
-        type("abcdef")
-        type("")
-        await model.storeText(now: .minutes(10))
+        for text in ["abcd", "abc", "ab", "a", ""] {
+            type(text)
+            await model.storeText(now: .minutes(10))
+        }
         type("next")
         await model.storeText(now: .minutes(11))
 
         let trashed = try #require(try await storage.note(id: saved.id))
-        #expect(trashed.text == "abcdef")
+        #expect(trashed.text == "abc")
+        #expect(trashed.cursor == 1)
+        #expect(trashed.modifiedAt == .minutes(1))
         #expect(trashed.trashState == .trashed(at: .minutes(10)))
         #expect(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0))?.text == "next")
     }
@@ -254,6 +257,20 @@ struct WriteModelTests {
         #expect(try await storage.note(id: draft.id)?.trashState == .trashed(at: .minutes(11)))
         #expect(model.text.isEmpty)
         #expect(left == .nothingToShow)
+    }
+
+    @Test(arguments: [SaveSheetAnswer.save(SaveSheetFields(title: "", drawer: .unsorted)), .delete])
+    func textThatChangesOnceTheSheetIsUpIsKeptByEitherAnswer(answer: SaveSheetAnswer) async throws {
+        type("tomorow")
+        try await model.askToSave(now: .minutes(10))
+        let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
+
+        type("tomorrow")
+        model.answerSaveSheet(answer)
+        _ = await model.leave(now: .minutes(11))
+
+        #expect(try await storage.note(id: draft.id)?.text == "tomorrow")
+        #expect(model.text.isEmpty)
     }
 
     @Test func theSheetStartsOnTheDraftsDrawerAndItsSaveFilesTheNoteInTheChosenOne() async throws {

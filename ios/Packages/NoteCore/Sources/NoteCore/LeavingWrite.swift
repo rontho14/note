@@ -6,15 +6,17 @@ public enum LeavingWrite: Sendable {
 
     public init(_ screen: TextOnScreen, over stored: StoredNote, answer: SaveSheetOutcome, now: Date) {
         switch (answer, screen, stored) {
-        case (.answered(.save(let fields)), _, .stored(let stored)):
-            self = .apply(.file(stored.saved(title: fields.title, now: now), in: fields.drawer))
-        case (.answered(.delete), _, .stored(let stored)):
-            self = .apply(.trash(stored.trashed(now: now)))
-        case (_, .erased(let lastText), _):
-            self = .apply(TextChange(erasing: lastText, over: stored, now: now))
-        case (_, .typed(let text, let caret), .stored(let stored)) where !stored.isDraft:
-            let current = stored.edited(text: text, caret: caret, now: now)
-            self = .apply(current.hasUnsavedEdits ? .save(current.saved(now: now)) : .nothing)
+        case (.answered(.save(let fields)), _, .stored(let stored, _)):
+            let current = stored.edited(to: screen, now: now)
+            self = .apply(.file(current.saved(title: fields.title, now: now), in: fields.drawer))
+        case (.answered(.delete), _, .stored(let stored, _)):
+            self = .apply(.trash(stored.edited(to: screen, now: now).trashed(now: now)))
+        case (_, .erased, _):
+            self = .apply(TextChange(erasing: stored, now: now))
+        case (_, .typed, .stored(let stored, _)) where !stored.isDraft:
+            let current = stored.edited(to: screen, now: now)
+            let isSaved = current.hasSameText(as: stored) && !stored.hasUnsavedEdits
+            self = .apply(isSaved ? .nothing : .save(current.saved(now: now)))
         case (_, .typed, _):
             self = .askFirst
         }
@@ -26,7 +28,7 @@ public enum LeavingWrite: Sendable {
             false
         case (.typed, .notYet):
             true
-        case (.typed, .stored(let stored)):
+        case (.typed, .stored(let stored, _)):
             stored.isDraft
         }
     }

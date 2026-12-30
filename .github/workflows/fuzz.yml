@@ -1,0 +1,33 @@
+name: fuzz
+
+on:
+  schedule:
+    - cron: "17 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Seed of the first iteration. Empty picks a new one.
+      iterations:
+        description: Iterations of each test. Empty runs the default.
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  fuzz:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: make fuzz
+        env:
+          FUZZ_SEED: ${{ inputs.seed }}
+          FUZZ_ITERATIONS: ${{ inputs.iterations }}
+        run: make fuzz

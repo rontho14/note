@@ -77,7 +77,10 @@ public struct Note: Sendable {
         isEmpty(typed) ? nil : typed
     }
 
-    func edited(text: String, caret: String.Index, now: Date) -> Note {
+    func edited(to screen: TextOnScreen, now: Date) -> Note {
+        guard case .typed(let text, let caret) = screen else {
+            return self
+        }
         var note = self
         note.text = text
         note.cursorIndex = caret
