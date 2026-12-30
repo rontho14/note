@@ -51,13 +51,13 @@ struct SavingTests {
 
         #expect(
             trashed(
-                LeavingWrite(.erased(lastText: "stored"), over: .stored(saved), answer: .unanswered, now: .minutes(9)))
+                LeavingWrite(.erased, over: .stored(saved, opened: saved), answer: .unanswered, now: .minutes(9)))
                 != nil
         )
-        #expect(isNothing(LeavingWrite(.erased(lastText: ""), over: .notYet, answer: .unanswered, now: .minutes(9))))
+        #expect(isNothing(LeavingWrite(.erased, over: .notYet, answer: .unanswered, now: .minutes(9))))
     }
 
-    @Test(arguments: [StoredNote.notYet, .stored(Note.sample("draft"))])
+    @Test(arguments: [StoredNote.notYet, StoredNote.notYet.storing(Note.sample("draft"))])
     func leavingTextThatWasNeverSavedAsksFirst(stored: StoredNote) {
         guard
             case .askFirst = LeavingWrite(
@@ -74,7 +74,8 @@ struct SavingTests {
         let note = try #require(
             self.saved(
                 LeavingWrite(
-                    .typed("saved, edited", caret: "saved, edited".endIndex), over: .stored(saved), answer: .unanswered,
+                    .typed("saved, edited", caret: "saved, edited".endIndex), over: .stored(saved, opened: saved),
+                    answer: .unanswered,
                     now: .minutes(9))))
 
         #expect(note.id == saved.id)
@@ -83,13 +84,27 @@ struct SavingTests {
         #expect(note.saveState == .saved(at: .minutes(9)))
     }
 
+    @Test func leavingASavedNoteEditedAfterTheClockWentBackSavesTheTextOnScreen() throws {
+        let saved = Note.sample("saved", modifiedAt: .minutes(5), saveState: .saved(at: .minutes(5)))
+
+        let note = try #require(
+            self.saved(
+                LeavingWrite(
+                    .typed("saved, edited", caret: "saved, edited".endIndex), over: .stored(saved, opened: saved),
+                    answer: .unanswered,
+                    now: .minutes(3))))
+
+        #expect(note.text == "saved, edited")
+        #expect(note.saveState == .saved(at: .minutes(3)))
+    }
+
     @Test func leavingASavedNoteWithNothingNewStoresNothing() {
         let saved = Note.sample("saved", modifiedAt: .minutes(1), saveState: .saved(at: .minutes(2)))
 
         #expect(
             isNothing(
                 LeavingWrite(
-                    .typed("saved", caret: "saved".endIndex), over: .stored(saved), answer: .unanswered,
+                    .typed("saved", caret: "saved".endIndex), over: .stored(saved, opened: saved), answer: .unanswered,
                     now: .minutes(9))))
     }
 
@@ -99,7 +114,7 @@ struct SavingTests {
 
         guard
             case .apply(.file(let note, in: let drawer)) = LeavingWrite(
-                .typed("draft", caret: "draft".endIndex), over: .stored(draft),
+                .typed("draft", caret: "draft".endIndex), over: .stored(draft, opened: draft),
                 answer: .answered(.save(SaveSheetFields(title: "Title", drawer: work))), now: .minutes(9))
         else {
             Issue.record("expected the draft to be filed")
@@ -119,7 +134,8 @@ struct SavingTests {
         let note = try #require(
             trashed(
                 LeavingWrite(
-                    .typed("draft", caret: "draft".endIndex), over: .stored(draft), answer: .answered(.delete),
+                    .typed("draft", caret: "draft".endIndex), over: .stored(draft, opened: draft),
+                    answer: .answered(.delete),
                     now: .minutes(9))))
 
         #expect(note.id == draft.id)

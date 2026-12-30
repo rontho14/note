@@ -11,9 +11,6 @@ final class WriteModel {
             autosave.typed(at: .now)
             pages.sourceChanged()
             let content: WriteContent = Note.isEmpty(text) ? .blank : .written
-            if content == .written {
-                lastText = text
-            }
             if content != self.content {
                 self.content = content
             }
@@ -42,7 +39,6 @@ final class WriteModel {
             refreshHoldsLeaving()
         }
     }
-    private var lastText = ""
     private var sheet = SaveSheetState.hidden
     private let changes: ChangeQueue
 
@@ -138,7 +134,7 @@ final class WriteModel {
     func askToSave(now: Date) async throws {
         try await changes.run { storage in
             await self.writeText(now: now, to: storage)
-            guard self.storing == .working, case .stored(let stored) = self.stored,
+            guard self.storing == .working, case .stored(let stored, _) = self.stored,
                 let drawer = try await storage.drawer(of: stored.id)
             else {
                 return
@@ -171,7 +167,9 @@ final class WriteModel {
                 return .textNotStored
             }
             let left: LeftOn =
-                if case .stored(let note) = self.stored, !note.isDraft { .savedNote(note.id) } else { .nothingToShow }
+                if case .stored(let note, _) = self.stored, !note.isDraft { .savedNote(note.id) } else {
+                    .nothingToShow
+                }
             self.showBlank()
             self.sheet = .hidden
             return left
@@ -194,7 +192,7 @@ final class WriteModel {
     }
 
     private func show(_ note: Note, caretAt caret: String.Index) {
-        stored = .stored(note)
+        stored = .stored(note, opened: note)
         text = note.text
         autosave.startedStoring()
         selection = TextSelection(insertionPoint: caret)
@@ -239,13 +237,13 @@ final class WriteModel {
             return
         case .store(let note):
             try await storage.save(note)
-            stored = .stored(note)
+            stored = stored.storing(note)
         case .save(let note):
             try await TimedOperation.noteSave.measure { try await storage.save(note) }
-            stored = .stored(note)
+            stored = stored.storing(note)
         case .file(let note, let drawer):
             try await TimedOperation.noteSave.measure { try await storage.save(note, in: drawer) }
-            stored = .stored(note)
+            stored = stored.storing(note)
         case .delete(let id):
             try await storage.deletePermanently(id: id)
             stored = .notYet
@@ -263,7 +261,7 @@ final class WriteModel {
     }
 
     private var screen: TextOnScreen {
-        content == .blank ? .erased(lastText: lastText) : .typed(text, caret: caret)
+        content == .blank ? .erased : .typed(text, caret: caret)
     }
 
     private var caret: String.Index {

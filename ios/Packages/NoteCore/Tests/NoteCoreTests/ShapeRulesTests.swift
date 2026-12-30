@@ -45,43 +45,4 @@ struct ShapeRulesTests {
                 .written(.heading), .blank, .written(.text),
             ])
     }
-
-    @Test func everyLineAndItsBreakGiveBackTheTextByteForByte() {
-        var random = SeededRandom(seed: 7)
-        for _ in 0..<2_000 {
-            let text = (0..<Int.random(in: 0...30, using: &random)).map { _ in
-                Self.pieces.randomElement(using: &random) ?? ""
-            }.joined()
-            let lines = ShapeRules.lines(of: text)
-
-            var rebuilt = ""
-            for (line, next) in zip(lines, lines.dropFirst()) {
-                let lineBreak = text[line.range.upperBound..<next.range.lowerBound]
-                #expect(lineBreak.count == 1 && lineBreak.allSatisfy(\.isNewline), "\(text.debugDescription)")
-                rebuilt += text[line.range] + lineBreak
-            }
-            rebuilt += lines.last.map { text[$0.range] } ?? ""
-            #expect(lines.first?.range.lowerBound == text.startIndex)
-            #expect(lines.last?.range.upperBound == text.endIndex)
-            #expect(rebuilt.utf8.elementsEqual(text.utf8), "\(text.debugDescription)")
-        }
-    }
-
-    private static let pieces = [
-        "a", "word ", "Groceries", ":", ".", "  ", "\t", "\n", "\r\n", "\r", "\u{2028}", "\u{85}", "👩🏽‍💻", "e\u{301}",
-        "\u{301}", "A sentence that runs long enough to be far past any short line. ",
-    ]
-}
-
-private struct SeededRandom: RandomNumberGenerator {
-    var state: UInt64
-
-    init(seed: UInt64) {
-        state = seed
-    }
-
-    mutating func next() -> UInt64 {
-        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-        return state
-    }
 }

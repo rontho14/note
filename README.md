@@ -39,6 +39,12 @@ make check-full
 
 `make ios-test` runs only the UI tests, built in the `DebugE2E` configuration so that the launch arguments in `ios/Note/E2EHooks.swift` can put the app in a known state. It shares the suites across `UI_TEST_WORKERS` simulators of the device, set in the [Makefile](Makefile), and writes their screenshots to `build/ui-tests/<device> <iOS version>/`. Afterwards `NoteInvariants` reads the app's database on each simulator that ran tests, and the run fails if the database breaks one of its rules. `ONLY=NoteE2ETests/LaunchTests/testLaunchOpensABlankNoteThatKeepsWhatIsTyped` runs a single one, on one simulator. `UI_TEST_PART=2/3` runs the second of three parts of the suites, which is how CI shares them across runners.
 
+`make fuzz` runs the randomized tests, the `FuzzTests` suites, with a new seed and many more iterations than `make check` gives them. It prints the seed first, so a crash can be repeated, and a failure names the one iteration to run again. GitHub Actions runs it every week, and by hand from the Actions tab with a seed and a count of your own.
+
+```bash
+make fuzz FUZZ_SEED=42 FUZZ_ITERATIONS=1
+```
+
 To see the app on several iPhones, and on iOS 26, the oldest version it supports:
 
 ```bash

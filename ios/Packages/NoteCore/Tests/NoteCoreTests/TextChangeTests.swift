@@ -1,7 +1,8 @@
 import Foundation
-import NoteCore
 import NoteCoreTesting
 import Testing
+
+@testable import NoteCore
 
 struct TextChangeTests {
     let newID = NoteID(rawValue: UUID())
@@ -20,34 +21,29 @@ struct TextChangeTests {
     }
 
     @Test func erasedTextOverNoStoredNoteChangesNothing() {
-        #expect(changesNothing(change(.erased(lastText: "gone"), over: .notYet, now: .minutes(10))))
+        #expect(changesNothing(change(.erased, over: .notYet, now: .minutes(10))))
     }
 
     @Test func erasingADraftDeletesIt() {
         let draft = Note.sample("first", modifiedAt: .minutes(10))
 
-        #expect(deleted(change(.erased(lastText: "first"), over: .stored(draft), now: .minutes(11))) == draft.id)
+        #expect(deleted(change(.erased, over: .stored(draft, opened: draft), now: .minutes(11))) == draft.id)
     }
 
-    @Test func erasingASavedNoteTrashesItWithItsStoredText() throws {
-        let note = Note.sample("kept", modifiedAt: .minutes(10), saveState: .saved(at: .minutes(10)))
+    @Test func erasingASavedNoteTrashesItAsItWasOpened() throws {
+        let opened = Note.sample(
+            "kept 👩🏽‍💻 e\u{301}", cursor: 3, modifiedAt: .minutes(5), title: "Title", saveState: .saved(at: .minutes(6)))
+        let stored = opened.edited(to: .typed("k", caret: "k".endIndex), now: .minutes(10))
 
-        let trashed = try #require(trashed(change(.erased(lastText: "kept"), over: .stored(note), now: .minutes(11))))
+        let trashed = try #require(
+            trashed(change(.erased, over: .stored(stored, opened: opened), now: .minutes(11))))
 
-        #expect(trashed.id == note.id)
-        #expect(trashed.text == "kept")
-        #expect(trashed.modifiedAt == .minutes(10))
-        #expect(trashed.trashState == .trashed(at: .minutes(11)))
-    }
-
-    @Test func erasingASavedNoteTrashesTheLastTextOnScreenEvenWhenItWasNeverStored() throws {
-        let note = Note.sample("abc", modifiedAt: .minutes(10), saveState: .saved(at: .minutes(10)))
-        let lastText = "abcdef 👩🏽‍💻"
-
-        let trashed = try #require(trashed(change(.erased(lastText: lastText), over: .stored(note), now: .minutes(11))))
-
-        #expect(Array(trashed.text.utf8) == Array(lastText.utf8))
-        #expect(trashed.modifiedAt == .minutes(11))
+        #expect(trashed.id == opened.id)
+        #expect(Array(trashed.text.utf8) == Array(opened.text.utf8))
+        #expect(trashed.cursor == 3)
+        #expect(trashed.title == "Title")
+        #expect(trashed.modifiedAt == .minutes(5))
+        #expect(trashed.saveState == .saved(at: .minutes(6)))
         #expect(trashed.trashState == .trashed(at: .minutes(11)))
     }
 
@@ -55,7 +51,10 @@ struct TextChangeTests {
         let draft = Note.sample("one", createdAt: .minutes(10), modifiedAt: .minutes(10))
 
         let stored = try #require(
-            stored(change(.typed("one two", caret: "one two".endIndex), over: .stored(draft), now: .minutes(11))))
+            stored(
+                change(
+                    .typed("one two", caret: "one two".endIndex), over: .stored(draft, opened: draft), now: .minutes(11)
+                )))
 
         #expect(stored.id == draft.id)
         #expect(stored.text == "one two")
@@ -67,7 +66,10 @@ struct TextChangeTests {
         let draft = Note.sample("caret", cursor: 5, modifiedAt: .minutes(10))
 
         let stored = try #require(
-            stored(change(.typed("caret", caret: "caret".startIndex), over: .stored(draft), now: .minutes(11))))
+            stored(
+                change(
+                    .typed("caret", caret: "caret".startIndex), over: .stored(draft, opened: draft), now: .minutes(11)))
+        )
 
         #expect(stored.cursor == 0)
         #expect(stored.modifiedAt == .minutes(10))
@@ -76,7 +78,9 @@ struct TextChangeTests {
     @Test func nothingChangedChangesNothing() {
         let draft = Note.sample("same", cursor: 4, modifiedAt: .minutes(10))
 
-        #expect(changesNothing(change(.typed("same", caret: "same".endIndex), over: .stored(draft), now: .minutes(11))))
+        #expect(
+            changesNothing(
+                change(.typed("same", caret: "same".endIndex), over: .stored(draft, opened: draft), now: .minutes(11))))
     }
 
     @Test func aChangeOfNormalizationIsAnEdit() throws {
@@ -84,7 +88,10 @@ struct TextChangeTests {
         let decomposed = "e\u{301}"
 
         let stored = try #require(
-            stored(change(.typed(decomposed, caret: decomposed.endIndex), over: .stored(draft), now: .minutes(11))))
+            stored(
+                change(
+                    .typed(decomposed, caret: decomposed.endIndex), over: .stored(draft, opened: draft),
+                    now: .minutes(11))))
 
         #expect(Array(stored.text.utf8) == Array(decomposed.utf8))
         #expect(stored.modifiedAt == .minutes(11))
