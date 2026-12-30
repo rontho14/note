@@ -28,7 +28,7 @@ struct DrawersScreen: View {
                 .padding(.bottom, Layout.listBottom)
                 .frame(minHeight: screenHeight, alignment: .top)
                 .contentShape(Rectangle())
-                .takesDraggedDrawers(onDrag: drag, onExit: model.dragOut) {
+                .takesDraggedDrawers(onName: { model.note($0) }, onDrag: drag, onExit: model.dragOut) {
                     trouble.startTap(.changing) { try await model.drop() }
                 }
             }
@@ -106,7 +106,7 @@ struct DrawersScreen: View {
                 Button("Delete", systemImage: "trash") { asksToDelete = drawer }
                     .accessibilityIdentifier(AccessibilityID.drawersDelete)
             }
-            .liftsDrawer(named: drawer.name) { model.lift(drawer.id) }
+            .liftsDrawer(named: drawer.name, id: drawer.id) { model.lift(drawer.id) }
             .accessibilityActions {
                 if number > 1 {
                     Button("Move up") { move(drawer.id, to: number - 2) }
@@ -217,6 +217,7 @@ struct DrawersScreen: View {
         .padding(.top, Layout.addTop)
         .padding(.leading, Layout.addLeading)
         .accessibilityLabel("New drawer")
+        .accessibilityValue(model.trace.joined(separator: " "))
         .accessibilityIdentifier(AccessibilityID.drawersAdd)
     }
 

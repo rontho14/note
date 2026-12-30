@@ -10,6 +10,8 @@ final class DrawersModel {
     private(set) var naming = DrawerNaming.nothing
     var typedName = ""
     private(set) var drag = DrawerDrag.nothing
+    var trace: [String] = []
+    func note(_ what: String) { if trace.last != what { trace.append(what) } }
     var drawers: StoreRead<DrawerList> {
         switch drag {
         case .nothing, .lifted: named
@@ -91,10 +93,12 @@ final class DrawersModel {
     }
 
     func lift(_ id: DrawerID) {
+        note("lift")
         drag = .lifted(id)
     }
 
     func dragLifted(to place: Int) {
+        note("over\(place)")
         switch drag {
         case .nothing, .storing:
             break
@@ -107,12 +111,14 @@ final class DrawersModel {
     }
 
     func dragOut() {
+        note("out")
         if case .over(let id, _) = drag {
             drag = .lifted(id)
         }
     }
 
     func drop() async throws {
+        note("drop \(drag)".prefix(12).description)
         if case .over(let id, let place) = drag {
             try await move(id, to: place)
         }

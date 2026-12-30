@@ -4,28 +4,32 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension View {
-    func liftsDrawer(named name: String, onLift: @escaping () -> Void) -> some View {
+    func liftsDrawer(named name: String, id: DrawerID, onLift: @escaping () -> Void) -> some View {
         onDrag {
             onLift()
-            return .liftedDrawer
+            let provider = NSItemProvider.liftedDrawer
+            provider.suggestedName = id.rawValue.uuidString
+            return provider
         } preview: {
             LiftedDrawer(name: name)
         }
     }
 
     func takesDraggedDrawers(
-        onDrag: @escaping (Int) -> Void, onExit: @escaping () -> Void, onDrop: @escaping () -> Void
+        onName: @escaping (String) -> Void, onDrag: @escaping (Int) -> Void, onExit: @escaping () -> Void, onDrop: @escaping () -> Void
     ) -> some View {
-        self.onDrop(of: [.drawer], delegate: DrawerDrop(onDrag: onDrag, onExit: onExit, onDrop: onDrop))
+        self.onDrop(of: [.drawer], delegate: DrawerDrop(onName: onName, onDrag: onDrag, onExit: onExit, onDrop: onDrop))
     }
 }
 
 private struct DrawerDrop: DropDelegate {
+    let onName: (String) -> Void
     let onDrag: (Int) -> Void
     let onExit: () -> Void
     let onDrop: () -> Void
 
     func dropEntered(info: DropInfo) {
+        onName("enter[\(info.itemProviders(for: [.drawer]).first?.suggestedName ?? "none")]")
         onDrag(place(under: info.location))
     }
 
@@ -39,6 +43,7 @@ private struct DrawerDrop: DropDelegate {
     }
 
     func performDrop(info: DropInfo) -> Bool {
+        onName("perform[\(info.itemProviders(for: [.drawer]).first?.suggestedName ?? "none")]")
         onDrop()
         return true
     }
