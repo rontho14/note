@@ -50,6 +50,10 @@ public enum AccessibilityID {
     public static let moveUnsorted = "move.unsorted"
     public static let moveDrawerPrefix = "move.drawer."
     public static let rename = SheetID("rename")
+    public static let footer = "footer"
+    public static let footerDrawers = "footer.drawers"
+    public static let footerNotes = "footer.notes"
+    public static let footerWrite = "footer.write"
     public static let notice = "notice"
     public static let noticeText = "notice.text"
     public static let noticeAction = "notice.action"

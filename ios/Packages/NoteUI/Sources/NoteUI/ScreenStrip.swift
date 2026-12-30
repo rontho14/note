@@ -44,6 +44,13 @@ public struct ScreenStrip: View {
                 }
             }
             .scrollTargetLayout()
+            .overlay(alignment: .bottomLeading) {
+                Footer(current: $position, onTap: goFromTheFooter)
+                    .containerRelativeFrame(.horizontal)
+                    .staysInPlace(throughPage: Position.notes.rawValue)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+            }
         }
         .scrollTargetBehavior(
             StripPaging(
@@ -97,10 +104,13 @@ public struct ScreenStrip: View {
         switch position {
         case .drawers:
             DrawersScreen(model: drawersModel, notes: notesModel, place: place(of: .drawers), onOpen: open)
+                .safeAreaPadding(.bottom, Footer.height)
         case .notes:
             NotesScreen(
                 model: notesModel, search: searchModel, place: place(of: .notes), onOpen: open,
-                onOpenResult: openResult)
+                onOpenResult: openResult
+            )
+            .safeAreaPadding(.bottom, Footer.height)
         case .write:
             WriteScreen(
                 model: writeModel, place: place(of: .write), onKeyboardUp: onKeyboardUp,
@@ -177,6 +187,14 @@ public struct ScreenStrip: View {
         }
     }
 
+    private func goFromTheFooter(to screen: Position) {
+        if screen == .write, restingPosition == .drawers {
+            let drawer = drawersModel.drawerForANewNote
+            Task { await writeModel.fileNextNote(in: drawer) }
+        }
+        move(to: screen)
+    }
+
     private func move(to screen: Position) {
         restingPosition = screen
         withAnimation { position = screen }
@@ -220,6 +238,15 @@ public struct ScreenStrip: View {
             case .nothing:
                 break
             }
+        }
+    }
+}
+
+extension View {
+    fileprivate func staysInPlace(throughPage page: Int) -> some View {
+        visualEffect { content, geometry in
+            let scrolled = -geometry.frame(in: .scrollView).minX
+            return content.offset(x: min(scrolled, CGFloat(page) * geometry.size.width))
         }
     }
 }

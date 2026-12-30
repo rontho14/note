@@ -43,3 +43,4 @@
 - 2026-12-27: Updated [0005](0005-app-structure-and-enforced-boundaries.md). An open drawer shows every note and reads them in growing batches, its count includes drafts, and one index serves the counts and the open drawers.
 - 2026-12-28: Updated [0007](0007-fast-local-gate-and-full-suite-in-ci.md). `make fuzz` and a weekly workflow run the randomized tests from new seeds, outside the gate.
 - 2026-12-29: Updated [0005](0005-app-structure-and-enforced-boundaries.md). A saved note erased on write goes to the trash as it was when it was opened, not with its last letter.
+- 2026-12-30: Updated [0005](0005-app-structure-and-enforced-boundaries.md). One footer stays in place over drawers and notes, and a note started from the drawers screen is stored in the drawer opened last.

@@ -11,7 +11,7 @@ struct TextChangeTests {
         let text = "Emoji 👩🏽‍💻 and combining e\u{301}\r\nCRLF"
         let caret = text.utf8.index(text.startIndex, offsetBy: "Emoji 👩🏽‍💻".utf8.count)
 
-        let stored = try #require(stored(change(.typed(text, caret: caret), over: .notYet, now: .minutes(10))))
+        let stored = try #require(started(change(.typed(text, caret: caret), over: .notYet, now: .minutes(10))))
 
         #expect(Array(stored.text.utf8) == Array(text.utf8))
         #expect(stored.cursor == "Emoji 👩🏽‍💻".utf8.count)
@@ -117,6 +117,13 @@ struct TextChangeTests {
 
     private func trashed(_ change: TextChange) -> Note? {
         guard case .trash(let note) = change else {
+            return nil
+        }
+        return note
+    }
+
+    private func started(_ change: TextChange) -> Note? {
+        guard case .start(let note) = change else {
             return nil
         }
         return note

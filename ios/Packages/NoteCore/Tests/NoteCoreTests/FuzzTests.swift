@@ -118,7 +118,7 @@ extension TextChange {
     fileprivate func noteLeft(over stored: Note) -> Note? {
         switch self {
         case .nothing: stored
-        case .store(let note), .save(let note), .file(let note, in: _), .trash(let note): note
+        case .start(let note), .store(let note), .save(let note), .file(let note, in: _), .trash(let note): note
         case .delete: nil
         }
     }

@@ -2,6 +2,7 @@ public import Foundation
 
 public enum TextChange: Sendable {
     case nothing
+    case start(Note)
     case store(Note)
     case save(Note)
     case file(Note, in: NoteDrawer)
@@ -15,7 +16,7 @@ public enum TextChange: Sendable {
         case (.typed(let text, let caret), .notYet):
             var note = Note(id: newID, text: text, cursor: 0, createdAt: now, modifiedAt: now)
             note.cursorIndex = caret
-            self = .store(note)
+            self = .start(note)
         case (.typed, .stored(let stored, _)):
             let note = stored.edited(to: screen, now: now)
             self = note.hasSameText(as: stored) && note.cursor == stored.cursor ? .nothing : .store(note)

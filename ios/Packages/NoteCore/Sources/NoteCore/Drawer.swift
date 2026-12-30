@@ -39,6 +39,13 @@ public struct DrawerList: Sendable, Equatable {
         self.drawers = drawers
     }
 
+    public func holds(_ drawer: NoteDrawer) -> Bool {
+        switch drawer {
+        case .unsorted: true
+        case .drawer(let id): drawers.contains { $0.id == id }
+        }
+    }
+
     public func naming(_ id: DrawerID, _ name: String) -> DrawerList {
         guard drawers.contains(where: { $0.id == id }) else {
             return DrawerList(
