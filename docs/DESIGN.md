@@ -93,6 +93,8 @@ Text size follows the iPhone by default, and a setting can replace it with a siz
 
 Source Serif 4 and Bodoni Moda are both under the SIL Open Font License 1.1. I read Bodoni Moda's license file in the Google Fonts repository on 2026-11-11 and Source Serif 4's on 2026-11-16. The license allows bundling the fonts in an app that is sold. It forbids selling the fonts by themselves. The app must ship each font's copyright notice and the license text, for example on an acknowledgements screen. Neither copyright line declares a reserved font name.
 
+The bundled files hold only the weights in the table above, which makes the app smaller. They are Google Fonts' variable fonts, cut with `instancer.instantiateVariableFont` from Python's `fonttools`, and every size and character is still there. Core Text draws the nearest weight a file has and reports nothing, so a new weight needs its file cut again from the original.
+
 - Source Serif 4: Copyright 2014 The Source Serif 4 Project Authors
 - Bodoni Moda: Copyright 2020 The Bodoni Moda Project Authors
 
