@@ -10,11 +10,9 @@ final class DrawersModel {
     private(set) var naming = DrawerNaming.nothing
     var typedName = ""
     private(set) var drag = DrawerDrag.nothing
-    var trace: [String] = []
-    func note(_ what: String) { if trace.last != what { trace.append(what) } }
     var drawers: StoreRead<DrawerList> {
         switch drag {
-        case .nothing, .lifted: named
+        case .nothing: named
         case .over(let id, let place), .storing(let id, let place): named.map { $0.moving(id, to: place) }
         }
     }
@@ -92,33 +90,18 @@ final class DrawersModel {
         if case .over(let id, _) = drag { drawer == .drawer(id) } else { false }
     }
 
-    func lift(_ id: DrawerID) {
-        note("lift")
-        drag = .lifted(id)
-    }
-
-    func dragLifted(to place: Int) {
-        note("over\(place)")
-        switch drag {
-        case .nothing, .storing:
-            break
-        case .lifted(let id):
-            notesToRead = [:]
-            drag = .over(id, place: place)
-        case .over(let id, _):
-            drag = .over(id, place: place)
-        }
+    func drag(_ id: DrawerID, over place: Int) {
+        notesToRead = [:]
+        drag = .over(id, place: place)
     }
 
     func dragOut() {
-        note("out")
-        if case .over(let id, _) = drag {
-            drag = .lifted(id)
+        if case .over = drag {
+            drag = .nothing
         }
     }
 
     func drop() async throws {
-        note("drop \(drag)".prefix(12).description)
         if case .over(let id, let place) = drag {
             try await move(id, to: place)
         }
@@ -225,7 +208,6 @@ enum DrawerNaming: Equatable {
 
 enum DrawerDrag: Equatable {
     case nothing
-    case lifted(DrawerID)
     case over(DrawerID, place: Int)
     case storing(DrawerID, place: Int)
 }

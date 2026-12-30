@@ -4,37 +4,32 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension View {
-    func liftsDrawer(named name: String, id: DrawerID, onLift: @escaping () -> Void) -> some View {
+    func liftsDrawer(_ drawer: DrawerSummary) -> some View {
         onDrag {
-            onLift()
-            let provider = NSItemProvider.liftedDrawer
-            provider.suggestedName = id.rawValue.uuidString
-            return provider
+            NSItemProvider(lifting: drawer.id)
         } preview: {
-            LiftedDrawer(name: name)
+            LiftedDrawer(name: drawer.name)
         }
     }
 
     func takesDraggedDrawers(
-        onName: @escaping (String) -> Void, onDrag: @escaping (Int) -> Void, onExit: @escaping () -> Void, onDrop: @escaping () -> Void
+        onDrag: @escaping (DrawerID, Int) -> Void, onExit: @escaping () -> Void, onDrop: @escaping () -> Void
     ) -> some View {
-        self.onDrop(of: [.drawer], delegate: DrawerDrop(onName: onName, onDrag: onDrag, onExit: onExit, onDrop: onDrop))
+        self.onDrop(of: [.drawer], delegate: DrawerDrop(onDrag: onDrag, onExit: onExit, onDrop: onDrop))
     }
 }
 
 private struct DrawerDrop: DropDelegate {
-    let onName: (String) -> Void
-    let onDrag: (Int) -> Void
+    let onDrag: (DrawerID, Int) -> Void
     let onExit: () -> Void
     let onDrop: () -> Void
 
     func dropEntered(info: DropInfo) {
-        onName("enter[\(info.itemProviders(for: [.drawer]).first?.suggestedName ?? "none")]")
-        onDrag(place(under: info.location))
+        drag(info)
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        onDrag(place(under: info.location))
+        drag(info)
         return DropProposal(operation: .move)
     }
 
@@ -43,9 +38,14 @@ private struct DrawerDrop: DropDelegate {
     }
 
     func performDrop(info: DropInfo) -> Bool {
-        onName("perform[\(info.itemProviders(for: [.drawer]).first?.suggestedName ?? "none")]")
         onDrop()
         return true
+    }
+
+    private func drag(_ info: DropInfo) {
+        if let id = info.itemProviders(for: [.drawer]).first?.liftedDrawer {
+            onDrag(id, place(under: info.location))
+        }
     }
 
     private func place(under finger: CGPoint) -> Int {
@@ -79,13 +79,17 @@ extension UTType {
 }
 
 extension NSItemProvider {
-    fileprivate static var liftedDrawer: NSItemProvider {
-        let provider = NSItemProvider()
-        provider.registerDataRepresentation(for: .drawer, visibility: .ownProcess) { load in
+    fileprivate convenience init(lifting id: DrawerID) {
+        self.init()
+        suggestedName = id.rawValue.uuidString
+        registerDataRepresentation(for: .drawer, visibility: .ownProcess) { load in
             load(Data(), nil)
             return nil
         }
-        return provider
+    }
+
+    fileprivate var liftedDrawer: DrawerID? {
+        suggestedName.flatMap(UUID.init(uuidString:)).map(DrawerID.init(rawValue:))
     }
 }
 

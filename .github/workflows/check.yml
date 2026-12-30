@@ -19,7 +19,6 @@ env:
 
 jobs:
   off-simulator:
-    if: false
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -45,10 +44,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1]
+        part: [1, 2]
     env:
       UI_TEST_WORKERS: 1
-      UI_TEST_PART: 1/1
+      UI_TEST_PART: ${{ matrix.part }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v6
       - name: Install xcodegen
@@ -59,7 +58,7 @@ jobs:
           xcodebuild -version
           xcodegen --version
       - name: make ios-test
-        run: make ios-test ONLY=NoteE2ETests/DrawersTests
+        run: make ios-test
       - name: Keep the test results of a run that failed or hung
         if: failure() || cancelled()
         uses: actions/upload-artifact@v6

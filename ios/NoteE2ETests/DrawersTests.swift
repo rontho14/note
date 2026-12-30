@@ -2,8 +2,6 @@ import NoteUI
 import XCTest
 
 nonisolated final class DrawersTests: XCTestCase {
-    @MainActor var report: [String] = []
-
     @MainActor func testDrawersAreAddedAndRenamedInPlaceAndKeptAcrossALaunch() {
         let app = XCUIApplication()
         app.launchWithNoNotes()
@@ -104,37 +102,6 @@ nonisolated final class DrawersTests: XCTestCase {
         XCTAssertEqual(chips.allElementsBoundByIndex.map(\.label), ["Travel", "Work", "Books"])
     }
 
-    @MainActor func testDiagA() { diagnose(hold: 0.4, onto: 2, from: 0) }
-    @MainActor func testDiagB() { diagnose(hold: 0.6, onto: 2, from: 0) }
-    @MainActor func testDiagC() { diagnose(hold: 0.8, onto: 2, from: 0) }
-    @MainActor func testDiagD() { diagnose(hold: 1.0, onto: 2, from: 0) }
-    @MainActor func testDiagE() { diagnose(hold: 0.6, onto: 0, from: 2) }
-    @MainActor private func diagnose(hold: TimeInterval, onto target: Int, from source: Int) {
-        let app = XCUIApplication()
-        app.launchWithNoNotes()
-        showDrawers(app)
-        for name in ["Work", "Travel", "Books"] {
-            app.addDrawerButton.tap()
-            _ = app.drawerNameField.waitToExist(timeout: 5)
-            app.drawerNameField.typeText("\(name)\n")
-            _ = app.drawerNameField.waitToGo(timeout: 5)
-        }
-        let rows = app.drawerRows
-        for round in 1...2 {
-            rows.element(boundBy: source).press(
-                forDuration: hold, thenDragTo: rows.element(boundBy: target), withVelocity: .slow,
-                thenHoldForDuration: 1)
-            Thread.sleep(forTimeInterval: 2)
-            let menu = app.buttons[AccessibilityID.drawersRename].exists
-            print("DIAG hold=\(hold) \(source)->\(target) round=\(round) menu=\(menu)")
-            report.append(
-                "round \(round) menu \(menu) order \(rows.allElementsBoundByIndex.map(\.label)) trace \(app.addDrawerButton.value ?? "-")"
-            )
-            if menu { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap() }
-        }
-        XCTFail("DIAG \(hold) \(source)->\(target): " + report.joined(separator: " | "))
-    }
-
     @MainActor func testALongDrawerOpensInPlaceClosesAndShowsItsLastNote() {
         let app = XCUIApplication()
         app.launchWithNotesSeeded(250)
@@ -182,7 +149,7 @@ extension XCUIApplication {
     }
 
     @MainActor fileprivate func drag(_ row: XCUIElement, onto target: XCUIElement) {
-        row.press(forDuration: 1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 1)
+        row.press(forDuration: 0.6, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 1)
     }
 
     @MainActor fileprivate var deletionSheet: XCUIElement {

@@ -188,36 +188,31 @@ struct DrawersModelTests {
         defer { following.cancel() }
         try await waitUntil { shownNames(in: model) == ["Work", "Travel", "Books"] }
 
-        model.lift(drawers[0].id)
-        #expect(shownNames(in: model) == ["Work", "Travel", "Books"], "a held drawer may only be showing its menu")
-        #expect(!model.isDragged(.drawer(drawers[0].id)))
         for (place, names) in [
             (1, ["Travel", "Work", "Books"]), (9, ["Travel", "Books", "Work"]), (-1, ["Work", "Travel", "Books"]),
         ] {
-            model.dragLifted(to: place)
+            model.drag(drawers[0].id, over: place)
             #expect(shownNames(in: model) == names)
             #expect(model.isDragged(.drawer(drawers[0].id)))
         }
 
-        model.dragLifted(to: 2)
+        model.drag(drawers[0].id, over: 2)
         model.dragOut()
         #expect(shownNames(in: model) == ["Work", "Travel", "Books"])
         #expect(!model.isDragged(.drawer(drawers[0].id)))
-        model.dragLifted(to: 2)
+        model.drag(drawers[0].id, over: 2)
         #expect(shownNames(in: model) == ["Travel", "Books", "Work"], "it can come back")
         #expect(try await storedDrawers() == drawers, "nothing is stored before the drop")
     }
 
-    @Test func holdingADrawerLeavesOpenDrawersOpenAndDraggingItClosesThem() async throws {
+    @Test func draggingADrawerClosesTheOpenOnes() async throws {
         let work = try await addWork()
         model.openOrClose(.unsorted)
         let following = Task { try await model.followOpenDrawers() }
         defer { following.cancel() }
         try await waitUntil { model.contents(of: .unsorted) == .shown([]) }
 
-        model.lift(work.id)
-        #expect(model.contents(of: .unsorted) == .shown([]))
-        model.dragLifted(to: 0)
+        model.drag(work.id, over: 0)
 
         #expect(model.contents(of: .unsorted) == .hidden)
     }
@@ -230,8 +225,7 @@ struct DrawersModelTests {
         defer { following.cancel() }
         try await waitUntil { shownNames(in: model) == ["Work", "Travel", "Books"] }
         await held.hold(.listChanges)
-        model.lift(drawers[2].id)
-        model.dragLifted(to: 0)
+        model.drag(drawers[2].id, over: 0)
 
         let dropping = Task { try await model.drop() }
         await held.waitForAHeldCall()
@@ -268,8 +262,7 @@ struct DrawersModelTests {
         try await waitUntil { shownNames(in: model) == ["Work", "Travel"] }
         try await model.startAdding()
         model.typedName = "Books"
-        model.lift(drawers[0].id)
-        model.dragLifted(to: 2)
+        model.drag(drawers[0].id, over: 2)
         #expect(shownNames(in: model) == ["Travel", "Books", "Work"])
 
         try await model.finishNaming()

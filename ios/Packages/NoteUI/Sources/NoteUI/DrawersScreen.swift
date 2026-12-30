@@ -28,7 +28,7 @@ struct DrawersScreen: View {
                 .padding(.bottom, Layout.listBottom)
                 .frame(minHeight: screenHeight, alignment: .top)
                 .contentShape(Rectangle())
-                .takesDraggedDrawers(onName: { model.note($0) }, onDrag: drag, onExit: model.dragOut) {
+                .takesDraggedDrawers(onDrag: drag, onExit: model.dragOut) {
                     trouble.startTap(.changing) { try await model.drop() }
                 }
             }
@@ -98,6 +98,7 @@ struct DrawersScreen: View {
 
     private func namedRow(_ drawer: DrawerSummary, number: Int, isLast: Bool) -> some View {
         row(.drawer(drawer.id), name: drawer.name, count: drawer.noteCount, place: .numbered(number))
+            .liftsDrawer(drawer)
             .contextMenu {
                 Button("Rename", systemImage: "pencil") {
                     trouble.startTap(.changing) { try await model.startRenaming(drawer) }
@@ -106,7 +107,6 @@ struct DrawersScreen: View {
                 Button("Delete", systemImage: "trash") { asksToDelete = drawer }
                     .accessibilityIdentifier(AccessibilityID.drawersDelete)
             }
-            .liftsDrawer(named: drawer.name, id: drawer.id) { model.lift(drawer.id) }
             .accessibilityActions {
                 if number > 1 {
                     Button("Move up") { move(drawer.id, to: number - 2) }
@@ -118,9 +118,9 @@ struct DrawersScreen: View {
             .accessibilityIdentifier(AccessibilityID.drawersRow(drawer.id))
     }
 
-    private func drag(to place: Int) {
+    private func drag(_ id: DrawerID, over place: Int) {
         focused = nil
-        model.dragLifted(to: place)
+        model.drag(id, over: place)
     }
 
     private func move(_ id: DrawerID, to place: Int) {
@@ -217,7 +217,6 @@ struct DrawersScreen: View {
         .padding(.top, Layout.addTop)
         .padding(.leading, Layout.addLeading)
         .accessibilityLabel("New drawer")
-        .accessibilityValue(model.trace.joined(separator: " "))
         .accessibilityIdentifier(AccessibilityID.drawersAdd)
     }
 
