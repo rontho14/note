@@ -14,6 +14,7 @@ nonisolated final class FooterTests: XCTestCase {
         for icon in [AccessibilityID.footerDrawers, AccessibilityID.footerNotes, AccessibilityID.footerWrite] {
             assertTouchTarget(app.footerIcon(icon))
         }
+        XCTAssertTrue(app.keyboards.firstMatch.waitToGo(timeout: 5))
         attachScreenshot(of: app, named: AccessibilityID.footerNotes)
 
         app.footerIcon(AccessibilityID.footerDrawers).tap()

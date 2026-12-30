@@ -24,6 +24,7 @@ public struct ScreenStrip: View {
     @State private var trouble = StoreTrouble()
     @State private var position: Position? = .write
     @State private var restingPosition: Position = .write
+    @State private var insetWithoutTheKeyboard: CGFloat = 0
 
     public init(storage: any NoteStorage, onKeyboardUp: @escaping () -> Void) {
         let changes = ChangeQueue(storage: storage)
@@ -45,11 +46,11 @@ public struct ScreenStrip: View {
             }
             .scrollTargetLayout()
             .overlay(alignment: .bottomLeading) {
-                Footer(current: $position, onTap: goFromTheFooter)
+                Footer(current: $position, bottomInset: insetWithoutTheKeyboard, onTap: goFromTheFooter)
                     .containerRelativeFrame(.horizontal)
                     .staysInPlace(throughPage: Position.notes.rawValue)
                     .frame(maxHeight: .infinity, alignment: .bottom)
-                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                    .ignoresSafeArea(.container, edges: .bottom)
             }
         }
         .scrollTargetBehavior(
@@ -72,6 +73,11 @@ public struct ScreenStrip: View {
             if content == .blank, restingPosition == .view {
                 move(to: .write)
             }
+        }
+        .background {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { insetWithoutTheKeyboard = $0 }
+                .ignoresSafeArea(.keyboard, edges: .bottom)
         }
         .background(Palette.paper)
         .overlay { saveSheet }

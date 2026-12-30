@@ -4,6 +4,7 @@ struct Footer: View {
     static let height = Layout.top + Layout.icons
 
     @Binding var current: ScreenStrip.Position?
+    let bottomInset: CGFloat
     let onTap: (ScreenStrip.Position) -> Void
 
     var body: some View {
@@ -25,11 +26,11 @@ struct Footer: View {
         }
         .frame(height: Layout.icons)
         .padding(.top, Layout.top)
+        .padding(.bottom, bottomInset)
         .padding(.horizontal, Layout.side)
         .background {
             Palette.paper
                 .overlay(alignment: .top) { Palette.hairline.frame(height: 1) }
-                .ignoresSafeArea(.container, edges: .bottom)
         }
         .animation(.easeOut, value: current)
         .accessibilityElement(children: .contain)
