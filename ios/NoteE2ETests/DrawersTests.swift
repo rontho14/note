@@ -102,6 +102,32 @@ nonisolated final class DrawersTests: XCTestCase {
         XCTAssertEqual(chips.allElementsBoundByIndex.map(\.label), ["Travel", "Work", "Books"])
     }
 
+    @MainActor func testDragOutOfTheOpenMenu() {
+        let app = XCUIApplication()
+        app.launchWithNoNotes()
+        showDrawers(app)
+        for name in ["Work", "Travel", "Books"] {
+            app.addDrawerButton.tap()
+            _ = app.drawerNameField.waitToExist(timeout: 5)
+            app.drawerNameField.typeText("\(name)\n")
+            _ = app.drawerNameField.waitToGo(timeout: 5)
+        }
+        var report: [String] = []
+        for hold in [0.8, 1.0, 1.5] {
+            app.drawerRows.element(boundBy: 0).press(
+                forDuration: hold, thenDragTo: app.drawerRows.element(boundBy: 2), withVelocity: .slow,
+                thenHoldForDuration: 1)
+            Thread.sleep(forTimeInterval: 2)
+            let menu = app.buttons[AccessibilityID.drawersRename].exists
+            report.append("hold \(hold) menu \(menu) order \(app.drawerRows.allElementsBoundByIndex.map(\.label))")
+            if menu {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+                Thread.sleep(forTimeInterval: 1)
+            }
+        }
+        XCTFail("DIAG " + report.joined(separator: " | "))
+    }
+
     @MainActor func testALongDrawerOpensInPlaceClosesAndShowsItsLastNote() {
         let app = XCUIApplication()
         app.launchWithNotesSeeded(250)
