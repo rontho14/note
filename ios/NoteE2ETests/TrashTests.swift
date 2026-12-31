@@ -87,6 +87,46 @@ nonisolated final class TrashTests: XCTestCase {
         XCTAssertEqual(waitForRows(2, in: app).count, 2, "both notes are back in the list")
     }
 
+    @MainActor func testANoteDroppedBesideTheTrashIsDeletedAndOneDroppedElsewhereStays() {
+        let app = XCUIApplication()
+        app.launchWithNotesSeeded(3)
+        showDrawers(app)
+        app.unsortedRow.tap()
+        let labels = waitForNotesInDrawers(3, in: app)
+
+        app.drag(app.notesInOpenDrawers.element(boundBy: 1), onto: app.unsortedRow)
+        XCTAssertEqual(waitForNotesInDrawers(3, in: app), labels, "a drop on a drawer changes nothing")
+        XCTAssertEqual(app.trashButton.value as? String ?? "", "")
+
+        let besideTheTrash = app.trashButton.coordinate(withNormalizedOffset: CGVector(dx: -0.4, dy: 0.5))
+        app.drag(app.notesInOpenDrawers.element(boundBy: 1), to: besideTheTrash)
+        XCTAssertEqual(waitForNotesInDrawers(2, in: app), [labels[0], labels[2]])
+        XCTAssertTrue(waitUntil(timeout: 5) { app.trashButton.value as? String == "1" })
+        XCTAssertEqual(app.unsortedRow.value as? String, "2, open", "the drawer stays open")
+        attachScreenshot(of: app, named: "\(AccessibilityID.drawersTrash).dragged")
+
+        app.trashButton.tap()
+        restoreFirstRowAndCloseTheSheet(app)
+        XCTAssertEqual(waitForNotesInDrawers(3, in: app), labels, "the note is back in its place")
+    }
+
+    @MainActor func testANoteDraggedWhileADrawerIsNamedEndsTheNamingAndCanBeDroppedOnTheTrash() {
+        let app = XCUIApplication()
+        app.launchWithNotesSeeded(2)
+        showDrawers(app)
+        app.unsortedRow.tap()
+        let labels = waitForNotesInDrawers(2, in: app)
+        let trash = app.trashButton.frame
+        let spot = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: trash.midX, dy: trash.midY))
+        app.buttons[AccessibilityID.drawersAdd].tap()
+        XCTAssertTrue(app.trashButton.waitToGo(timeout: 5), "the trash waits until the drawer is named")
+
+        app.drag(app.notesInOpenDrawers.firstMatch, to: spot)
+
+        XCTAssertEqual(waitForNotesInDrawers(1, in: app), [labels[1]])
+        XCTAssertTrue(waitUntil(timeout: 5) { app.trashButton.exists && app.trashButton.value as? String == "1" })
+    }
+
     @MainActor func testANotePastItsThirtyDaysIsGoneOnceTheAppComesBack() {
         let app = XCUIApplication()
         app.launchWithTrashSeeded("saved:31")
@@ -97,5 +137,13 @@ nonisolated final class TrashTests: XCTestCase {
         showDrawers(app)
 
         XCTAssertEqual(app.trashButton.value as? String ?? "", "")
+    }
+
+    @MainActor private func waitForNotesInDrawers(
+        _ count: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) -> [String] {
+        waitFor(app.notesInOpenDrawers, "\(count) notes in the open drawer", file: file, line: line) {
+            $0.count == count
+        }
     }
 }

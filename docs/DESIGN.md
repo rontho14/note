@@ -192,7 +192,7 @@ Tapping it opens a sheet headed `Trash`, with `kept for 30 days` on the right. E
 
 Restoring a note shows a small dark bubble just above the trash button, pointing down at it, naming the drawer the note went back to: `Back in Travel`, `Back in Unsorted`, or `Back as a draft` for a draft, which has no drawer. The bubble sits under the sheet, so it comes once the sheet goes down, for `DrawersModel.restoredDuration`.
 
-A note can be dragged onto the button to delete it. As the note approaches, the button grows to 72 points, fills with the accent and opens its lid.
+A note in an open drawer can be dragged onto the button to delete it. Holding the note and moving the finger drags it as a card in the surface color, 44 points tall, that holds its title or preview. As the finger comes within 36 points of the button, the button grows to 72 points around its own center, fills with the accent and opens its lid, and its count goes. Letting go then deletes the note. Letting go anywhere else changes nothing. The drawers stay open. A drag that starts while a drawer is being named stores the name first, so the button is there to drop on. VoiceOver deletes from the note's menu instead of the drag.
 
 ### Save sheet
 

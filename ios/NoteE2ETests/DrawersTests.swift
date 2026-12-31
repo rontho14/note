@@ -148,10 +148,6 @@ extension XCUIApplication {
         textFields[AccessibilityID.drawersName]
     }
 
-    @MainActor fileprivate func drag(_ row: XCUIElement, onto target: XCUIElement) {
-        row.press(forDuration: 0.6, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 1)
-    }
-
     @MainActor fileprivate var deletionSheet: XCUIElement {
         descendants(matching: .any)[AccessibilityID.deletion]
     }

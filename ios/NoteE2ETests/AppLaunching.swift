@@ -93,6 +93,15 @@ extension XCUIApplication {
             .press(forDuration: 0, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.3)))
     }
 
+    @MainActor func drag(_ row: XCUIElement, onto target: XCUIElement) {
+        drag(row, to: target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+    }
+
+    @MainActor func drag(_ row: XCUIElement, to spot: XCUICoordinate) {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.6, thenDragTo: spot, withVelocity: .slow, thenHoldForDuration: 1)
+    }
+
     @MainActor var undoButton: XCUIElement {
         buttons[AccessibilityID.notesUndo]
     }
