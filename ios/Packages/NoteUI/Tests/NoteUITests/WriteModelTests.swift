@@ -292,6 +292,54 @@ struct WriteModelTests {
         #expect(try await storage.note(id: draft.id)?.saveState == .saved(at: .minutes(11)))
     }
 
+    @Test func aNoteStartedInADrawerIsFiledThereAndTheSaveSheetStartsOnIt() async throws {
+        let work = try await addDrawer("Work")
+        await model.fileNextNote(in: work)
+
+        type("Plan")
+        await model.storeText(now: .minutes(10))
+        let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
+        #expect(try await storage.drawer(of: draft.id) == work)
+
+        try await model.askToSave(now: .minutes(11))
+        #expect(model.saveSheet == .shown(SaveSheetFields(title: "", drawer: work)))
+    }
+
+    @Test func erasingANoteStartedInADrawerAndTypingAgainStaysInTheDrawer() async throws {
+        let work = try await addDrawer("Work")
+        await model.fileNextNote(in: work)
+        type("Pln")
+        await model.storeText(now: .minutes(10))
+        type("")
+        await model.storeText(now: .minutes(11))
+
+        type("Plan")
+        await model.storeText(now: .minutes(12))
+
+        let draft = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
+        #expect(try await storage.drawer(of: draft.id) == work)
+    }
+
+    @Test func aNoteStartedInADrawerIsForgottenOnceWriteIsLeftOrTheAppIsAwayTooLong() async throws {
+        let work = try await addDrawer("Work")
+        await model.fileNextNote(in: work)
+        _ = await model.leave(now: .minutes(10))
+        type("after leaving")
+        await model.storeText(now: .minutes(11))
+        let first = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
+        #expect(try await storage.drawer(of: first.id) == .unsorted)
+
+        type("")
+        await model.storeText(now: .minutes(12))
+        await model.fileNextNote(in: work)
+        await model.storeOnLeavingTheApp(now: .minutes(12))
+        await model.returnToForeground(now: .minutes(60))
+        type("after a long time away")
+        await model.storeText(now: .minutes(61))
+        let second = try #require(try await storage.mostRecentUnsavedNote(modifiedAfter: .minutes(0)))
+        #expect(try await storage.drawer(of: second.id) == .unsorted)
+    }
+
     @Test func dismissingTheSheetLeavesTheNoteADraftOnWrite() async throws {
         type("kept")
         try await model.askToSave(now: .minutes(10))
@@ -586,6 +634,12 @@ struct WriteModelTests {
         try await model.loadRecentUnsavedNote(now: .minutes(10))
 
         #expect(model.text == "typed since")
+    }
+
+    private func addDrawer(_ name: String) async throws -> NoteDrawer {
+        let id = DrawerID(rawValue: UUID())
+        try await storage.nameDrawer(id: id, name: name)
+        return .drawer(id)
     }
 
     private func unsorted(_ title: String) -> SaveSheetFields {

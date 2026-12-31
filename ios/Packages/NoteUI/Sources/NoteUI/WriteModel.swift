@@ -40,6 +40,7 @@ final class WriteModel {
         }
     }
     private var sheet = SaveSheetState.hidden
+    private var drawerForANewNote = NoteDrawer.unsorted
     private let changes: ChangeQueue
 
     init(changes: ChangeQueue) {
@@ -53,6 +54,10 @@ final class WriteModel {
                 return self.content == .blank ? recent : nil
             },
             caretAt: \.cursorIndex, saying: { _ in }, orNone: ())
+    }
+
+    func fileNextNote(in drawer: NoteDrawer) async {
+        await changes.run { _ in self.drawerForANewNote = drawer }
     }
 
     func storeWhenDue() async {
@@ -96,8 +101,7 @@ final class WriteModel {
             if case .failing = self.storing {
                 await self.writeText(now: now, to: storage)
             }
-            guard self.nothingWaitsToBeStored, self.sheet == .hidden, case .stored = self.stored,
-                case .leftAt(let left) = self.away,
+            guard self.nothingWaitsToBeStored, self.sheet == .hidden, case .leftAt(let left) = self.away,
                 !Reopening.keeps(leftAt: left, now: now)
             else {
                 return
@@ -193,6 +197,7 @@ final class WriteModel {
 
     private func show(_ note: Note, caretAt caret: String.Index) {
         stored = .stored(note, opened: note)
+        drawerForANewNote = .unsorted
         text = note.text
         autosave.startedStoring()
         selection = TextSelection(insertionPoint: caret)
@@ -200,6 +205,7 @@ final class WriteModel {
 
     private func showBlank() {
         stored = .notYet
+        drawerForANewNote = .unsorted
         text = ""
         autosave.startedStoring()
         selection = nil
@@ -235,6 +241,9 @@ final class WriteModel {
         switch change {
         case .nothing:
             return
+        case .start(let note):
+            try await storage.save(note, in: drawerForANewNote)
+            stored = stored.storing(note)
         case .store(let note):
             try await storage.save(note)
             stored = stored.storing(note)

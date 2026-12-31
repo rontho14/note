@@ -146,7 +146,7 @@ After a save the list shows the saved note tinted with the accent at 7% for `Not
 
 Holding a note lifts its row as a card and shows a menu with Rename, Move to drawer and Delete, each with its icon. The menu is the system's context menu, so it draws in the system's type and lift, the one surface that does; Delete is not drawn in red. Move to drawer opens a sheet headed `Move to`, as tall as its list. It lists `Unsorted` and then the drawers with their numerals, in rows 48 points tall with a hairline under each and a checkmark on the current one. Tapping a row moves the note and closes the sheet; the note keeps its place in the list. Rename opens a sheet with the title field and a Save button above the keyboard, laid out as the save sheet without its delete. The field holds the note's title, with the caret at its end. Save or Return stores the title as typed, and a title of only whitespace removes it. A tap on the dimmed list or a drag down dismisses the sheet with nothing stored.
 
-Deleting a note shows a dark pill above the footer, 52 points tall and fully rounded, saying `In the trash` with an underlined `Undo`. Until the footer exists it sits 16 points above the bottom of the screen. It stays for `NotesModel.undoDuration`, and for as long as VoiceOver reads it, which announces it as it appears. Leaving the notes screen takes it away, and the note stays in the trash.
+Deleting a note shows a dark pill, 52 points tall and fully rounded, saying `In the trash` with an underlined `Undo`. It sits 16 points above the footer. It stays for `NotesModel.undoDuration`, and for as long as VoiceOver reads it, which announces it as it appears. Leaving the notes screen takes it away, and the note stays in the trash.
 
 ### Search
 
@@ -186,7 +186,7 @@ On first launch the list holds only `Unsorted`.
 
 ### Trash
 
-The trash is a round button, 52 points across, at the bottom right of the drawers screen. It sits 20 points from the edge and 16 above the footer, or above the bottom of the screen until the footer exists. It has the surface color, a hairline border, an icon in the second color and a small count. An empty trash shows no count.
+The trash is a round button, 52 points across, at the bottom right of the drawers screen. It sits 20 points from the edge and 16 above the footer. It has the surface color, a hairline border, an icon in the second color and a small count. An empty trash shows no count.
 
 Tapping it opens a sheet headed `Trash`, with `kept for 30 days` on the right. Each row has the title or preview, the drawer label, the days it has left and the word `Restore` in italic `accentText`, the most recently trashed note first. Days left round up and stay between `1 day` and `30 days`, which `TrashExpiry` owns; a note leaves the sheet the moment its 30 days are up. An empty trash shows `Nothing in the trash.` in italic.
 
@@ -206,7 +206,11 @@ The sheet slides up over the dimmed note. From the top it has the title field, t
 
 ### Footer
 
-The footer shows on settings, drawers and notes. It has the paper color and a hairline on top, with 8 points of padding above the icons and 14 at the sides. The four icons are settings, drawers, notes and write, in that order, each 48 points tall. Inactive icons use the second color. The active one is 1.7 times as wide, fully rounded and filled with the accent.
+The footer shows on settings, drawers and notes. It has the paper color and a hairline on top, with 8 points of padding above the icons and 14 at the sides. The four icons are settings, drawers, notes and write, in that order, each 48 points tall. Inactive icons use the second color. The active one is 1.7 times as wide, fully rounded and filled with the accent. The icons sit 6 points apart.
+
+The footer stays in place while the screens move between settings and notes, and the accent slides to the next icon once a swipe is halfway. Toward write it leaves with the notes screen. The keyboard covers it. Lists scroll under it and stop above it.
+
+The settings icon joins the footer together with the settings screen, which isn't built yet, so for now the footer has the other three.
 
 ### Settings
 

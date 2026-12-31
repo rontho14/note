@@ -16,9 +16,17 @@ final class DrawersModel {
         case .over(let id, let place), .storing(let id, let place): named.map { $0.moving(id, to: place) }
         }
     }
-    private(set) var notesToRead: [NoteDrawer: Int] = [:]
+    var notesToRead: [NoteDrawer: Int] {
+        Dictionary(uniqueKeysWithValues: tappedOpen.map { ($0.drawer, $0.notesToRead) })
+    }
     var openDrawers: Set<NoteDrawer> {
         Set(newestNotes.keys).intersection(notesToRead.keys)
+    }
+    var drawerForANewNote: NoteDrawer {
+        guard case .read(let list) = stored else {
+            return .unsorted
+        }
+        return tappedOpen.last { list.holds($0.drawer) }?.drawer ?? .unsorted
     }
     var restoredBubble: Showing<NoteSummary.Kind> {
         bubble.showing
@@ -26,6 +34,7 @@ final class DrawersModel {
 
     private let changes: ChangeQueue
     private var stored = StoreRead<DrawerList>.reading
+    private var tappedOpen: [TappedOpen] = []
     private var newestNotes: [NoteDrawer: [NoteSummary]] = [:]
     private var trashWithExpired = StoreRead<[TrashedNoteSummary]>.reading
     private let bubble = FadingValue<NoteSummary.Kind>(lasting: DrawersModel.restoredDuration)
@@ -58,7 +67,11 @@ final class DrawersModel {
     }
 
     func openOrClose(_ drawer: NoteDrawer) {
-        notesToRead[drawer] = notesToRead.keys.contains(drawer) ? nil : Self.firstNotesRead
+        if let open = tappedOpen.firstIndex(where: { $0.drawer == drawer }) {
+            tappedOpen.remove(at: open)
+        } else {
+            tappedOpen.append(TappedOpen(drawer: drawer, notesToRead: Self.firstNotesRead))
+        }
     }
 
     func contents(of drawer: NoteDrawer) -> DrawerContents {
@@ -76,10 +89,12 @@ final class DrawersModel {
     }
 
     func readFurtherIfNeeded(in drawer: NoteDrawer, shownTo index: Int) {
-        guard let limit = notesToRead[drawer], newestNotes[drawer]?.count == limit, index >= limit / 2 else {
+        guard let open = tappedOpen.firstIndex(where: { $0.drawer == drawer }),
+            case let limit = tappedOpen[open].notesToRead, newestNotes[drawer]?.count == limit, index >= limit / 2
+        else {
             return
         }
-        notesToRead[drawer] = limit * 2
+        tappedOpen[open].notesToRead = limit * 2
     }
 
     func moveToTrash(_ id: NoteID, now: Date) async throws {
@@ -91,7 +106,7 @@ final class DrawersModel {
     }
 
     func drag(_ id: DrawerID, over place: Int) {
-        notesToRead = [:]
+        tappedOpen = []
         drag = .over(id, place: place)
     }
 
@@ -220,6 +235,11 @@ enum DrawerContents: Equatable {
 enum DrawerNamed: Equatable {
     case nothing
     case drawer(DrawerID)
+}
+
+private struct TappedOpen {
+    let drawer: NoteDrawer
+    var notesToRead: Int
 }
 
 private enum RestoredWhileTheSheetIsUp {

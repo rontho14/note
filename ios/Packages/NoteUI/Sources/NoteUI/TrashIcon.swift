@@ -2,16 +2,14 @@ import SwiftUI
 
 nonisolated struct TrashIcon: Shape {
     func path(in rect: CGRect) -> Path {
-        let unit = min(rect.width, rect.height) / 24
-        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            CGPoint(x: rect.minX + x * unit, y: rect.minY + y * unit)
-        }
         var path = Path()
-        path.addLines([point(4, 7), point(20, 7)])
-        path.addLines([point(9.5, 7), point(9.5, 4.5), point(14.5, 4.5), point(14.5, 7)])
-        path.addLines([point(6, 7), point(7, 20), point(17, 20), point(18, 7)])
-        path.addLines([point(10.5, 10.5), point(10.5, 16.5)])
-        path.addLines([point(13.5, 10.5), point(13.5, 16.5)])
-        return path
+        path.addLines([CGPoint(x: 4, y: 7), CGPoint(x: 20, y: 7)])
+        path.addLines([
+            CGPoint(x: 9.5, y: 7), CGPoint(x: 9.5, y: 4.5), CGPoint(x: 14.5, y: 4.5), CGPoint(x: 14.5, y: 7),
+        ])
+        path.addLines([CGPoint(x: 6, y: 7), CGPoint(x: 7, y: 20), CGPoint(x: 17, y: 20), CGPoint(x: 18, y: 7)])
+        path.addLines([CGPoint(x: 10.5, y: 10.5), CGPoint(x: 10.5, y: 16.5)])
+        path.addLines([CGPoint(x: 13.5, y: 10.5), CGPoint(x: 13.5, y: 16.5)])
+        return path.scaledFromTheIconGrid(to: rect)
     }
 }

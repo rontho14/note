@@ -217,6 +217,29 @@ struct DrawersModelTests {
         #expect(model.contents(of: .unsorted) == .hidden)
     }
 
+    @Test func aNewNoteGoesInTheDrawerOpenedLastThatIsStillOpenAndStillThere() async throws {
+        let following = Task { try await model.followDrawers() }
+        defer { following.cancel() }
+        let drawers = try await addDrawers(["Work", "Travel"])
+        let work = NoteDrawer.drawer(drawers[0].id)
+        let travel = NoteDrawer.drawer(drawers[1].id)
+        try await waitUntil { shownNames(in: model) == ["Work", "Travel"] }
+        #expect(model.drawerForANewNote == .unsorted)
+
+        model.openOrClose(travel)
+        model.openOrClose(work)
+        #expect(model.drawerForANewNote == work)
+        model.openOrClose(.unsorted)
+        #expect(model.drawerForANewNote == .unsorted)
+
+        model.openOrClose(.unsorted)
+        try await model.delete(drawers[0].id)
+        try await waitUntil { shownNames(in: model) == ["Travel"] }
+        #expect(model.drawerForANewNote == travel)
+        model.openOrClose(travel)
+        #expect(model.drawerForANewNote == .unsorted)
+    }
+
     @Test func aDroppedDrawerStaysInItsNewPlaceWhileItIsStoredAndAfter() async throws {
         let held = HeldStorage(storage)
         let model = DrawersModel(changes: ChangeQueue(storage: held))
