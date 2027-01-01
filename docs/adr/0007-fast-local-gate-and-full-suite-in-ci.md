@@ -31,7 +31,7 @@ An outside review on 2026-12-14 found the app's own tests sound and the checks a
 
 ## Decision
 
-- `make check` is the local gate and the definition of done: lint, the `scripts/check-*.sh` checks, the package tests on the Mac, and `NoteUITests` on one simulator. A change to a screen also runs the UI test suites that cover it, with `make ios-test ONLY=<Suite>`.
+- `make check` is the local gate and the definition of done: lint, the `scripts/check-*.sh` checks, the package tests on the Mac, and `NoteUITests` on one simulator. A change to a screen also runs the UI test suites that cover it, with `make ios-test ONLY=NoteE2ETests/<Suite>`.
 - `make check-full` adds `scripts/test-checks.sh`, the scans and every UI test. `.github/workflows/check.yml` runs the same targets on every push to `main` and on pull requests, on GitHub's `xcode-27` runner with the Xcode the Mac uses. The repository is public, so the runner is free.
 - CI splits `make check-full` into jobs that run at once: `make check-off-simulator`, and `make ios-test` in parts, each on its own runner with the workflow's own `UI_TEST_WORKERS`. More simulators than that starve a hosted runner, and UI tests then fail on waits that a passing app meets. `UI_TEST_PART` picks a job's part, and `scripts/run-ui-tests.sh` deals the suites out, so a new suite needs no change to the workflow. More jobs would be slower, because GitHub often has few `xcode-27` runners free and cancels a job that waits too long for one.
 - The UI test run builds everything before it boots a simulator, because a simulator's first boot takes most of the machine for minutes.
