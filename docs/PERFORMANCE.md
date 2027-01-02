@@ -64,7 +64,7 @@ Speed:
 - **A keystroke hands view the whole note.** Until the page is built, view draws the text plain, and it does that beside the write screen while the person types. For a long note that may be the most expensive thing on the main thread.
 - **A keystroke scans the note on the main thread.** SwiftUI compares the old text with the new one to restart autosave, and each autosave compares the text again and counts to the caret.
 - **Deleting a drawer reindexes its notes.** The search index's update trigger from `v4` runs on any change to a note, so moving a note to the trash, to another drawer or out of a deleted one indexes its whole text again. On a Linux server on 2026-12-25, deleting a drawer of 5,000 notes took 0.7 s, and 0.05 s with a trigger that runs only when the title or text changes. Other changes wait in the queue behind it.
-- **Search reads every match, not only the ones it shows.** `SearchResults.readLimit` cuts the list after SQLite has sorted all the matches with their full text. Finding the ids first and then reading the text of those would fix it.
+- **Search looks at every match, not only the ones it shows.** SQLite sorts the dates and ids of all the matches, then reads the text of the newest `SearchResults.readLimit`.
 - **Correcting a typo walks the whole word list.** The store asks only for words of a close length, but SQLite looks at every word to find them.
 - **Every screen loads at launch.** The full list, the trash, the drawers with their counts, and the purge all start with the app. The purge shares a queue with the note the keyboard waits for.
 - **Opening a saved note waits for its page.** The app builds the whole formatted page before it moves to view, where principle 4 would show plain text first.

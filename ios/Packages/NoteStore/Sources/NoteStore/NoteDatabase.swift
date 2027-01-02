@@ -21,7 +21,7 @@ public enum NoteDatabase {
     }
 
     public static func openOnDisk(at url: URL) throws(NoteStorageError) -> SQLiteNoteStorage {
-        try openOnDisk(migrator: migrator) { try DatabasePool(path: url.path, configuration: erasingWhatIsDeleted) }
+        try openOnDisk(migrator: migrator) { try DatabasePool(path: url.path, configuration: leavingNoCopies) }
     }
 
     public static func filesHoldingNotes(at url: URL) -> [URL] {
@@ -30,9 +30,12 @@ public enum NoteDatabase {
             .filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
-    private static var erasingWhatIsDeleted: Configuration {
+    static var leavingNoCopies: Configuration {
         var configuration = Configuration()
-        configuration.prepareDatabase { try $0.execute(sql: "PRAGMA secure_delete = ON") }
+        configuration.prepareDatabase { db in
+            try db.execute(sql: "PRAGMA secure_delete = ON")
+            try db.execute(sql: "PRAGMA temp_store = MEMORY")
+        }
         return configuration
     }
 

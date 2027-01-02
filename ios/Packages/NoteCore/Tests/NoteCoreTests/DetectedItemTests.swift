@@ -36,6 +36,24 @@ struct DetectedItemTests {
         #expect(DetectedItem.items(in: text).map { String(text[$0.range]) }.first?.contains(where: \.isNumber) == true)
     }
 
+    @Test(arguments: [
+        "sms:+351213427788", "facetime://+351213427788", "shortcuts://run-shortcut?name=Send",
+        "x-apple.systempreferences:root", "file:///etc/hosts", "ftp://example.com/a",
+    ])
+    func anAddressThatWouldOpenAnotherAppIsNotALink(address: String) {
+        let schemes = DetectedItem.items(in: "see \(address) now").compactMap(\.url.scheme)
+
+        #expect(Set(schemes).isSubset(of: ["http", "https", "mailto", "tel"]))
+    }
+
+    @Test(arguments: [
+        ("HTTPS://Example.com/Page", "https"), ("http://example.com", "http"), ("example.com", "http"),
+        ("ana@example.com", "mailto"), ("tel:+351213427788", "tel"),
+    ])
+    func aWebMailOrPhoneAddressIsALink(address: String, scheme: String) {
+        #expect(DetectedItem.items(in: "see \(address) now").map { $0.url.scheme?.lowercased() } == [scheme])
+    }
+
     @Test func anAddressOverTwoLinesIsOneItem() {
         let text = "Office:\n1 Infinite Loop\nCupertino, CA 95014"
 

@@ -17,7 +17,7 @@ public struct DetectedItem: Sendable, Equatable {
     private static func url(for result: NSTextCheckingResult, at range: Range<String.Index>, in text: String) -> URL? {
         switch result.resultType {
         case .link:
-            return result.url
+            return result.url.flatMap { opensAPageMailOrCall($0) ? $0 : nil }
         case .phoneNumber:
             return result.phoneNumber.flatMap { URL(string: "tel:" + $0.filter { $0.isNumber || $0 == "+" }) }
         case .address:
@@ -31,6 +31,13 @@ public struct DetectedItem: Sendable, Equatable {
             return result.date.flatMap { URL(string: "calshow:\(Int($0.timeIntervalSinceReferenceDate))") }
         default:
             return nil
+        }
+    }
+
+    private static func opensAPageMailOrCall(_ url: URL) -> Bool {
+        switch url.scheme?.lowercased() {
+        case "http", "https", "mailto", "tel": true
+        default: false
         }
     }
 
