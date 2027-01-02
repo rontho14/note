@@ -2,12 +2,17 @@ import NoteCore
 import SwiftUI
 
 struct DrawersScreen: View {
+    private nonisolated static let space = "drawers screen"
+
     @Bindable var model: DrawersModel
     let notes: NotesModel
     let place: StripPlace
     let onOpen: (NoteID) -> Void
     @State private var isShowingTrash = false
     @State private var screenHeight: CGFloat = 0
+    @State private var listTop: CGFloat = 0
+    @State private var trashPlace = TrashPlace.notShown
+    @State private var trashLid = TrashLid.closed
     @State private var asksToDelete: DrawerSummary?
     @FocusState private var focused: DrawerID?
     @Environment(StoreTrouble.self) private var trouble
@@ -28,8 +33,10 @@ struct DrawersScreen: View {
                 .padding(.bottom, Layout.listBottom)
                 .frame(minHeight: screenHeight, alignment: .top)
                 .contentShape(Rectangle())
-                .takesDraggedDrawers(onDrag: drag, onExit: model.dragOut) {
-                    trouble.startTap(.changing) { try await model.drop() }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .named(Self.space)).minY
+                } action: {
+                    listTop = $0
                 }
             }
             .scrollDismissesKeyboard(.immediately)
@@ -41,6 +48,8 @@ struct DrawersScreen: View {
                 trash
             }
         }
+        .coordinateSpace(.named(Self.space))
+        .takesWhatIsLifted(onDrag: drag, onExit: dragOut, onDrop: drop)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.drawers)
         .task { await trouble.runUpkeep(.drawers) { try await model.followDrawers() } }
@@ -52,7 +61,7 @@ struct DrawersScreen: View {
             switch phase {
             case .active: trouble.startUpkeep(.purge) { try await model.purgeExpired(now: .now) }
             case .background:
-                model.dragOut()
+                dragOut()
                 trouble.startTap(.changing) { try await model.finishNaming() }
             default: break
             }
@@ -118,9 +127,33 @@ struct DrawersScreen: View {
             .accessibilityIdentifier(AccessibilityID.drawersRow(drawer.id))
     }
 
-    private func drag(_ id: DrawerID, over place: Int) {
+    private func drag(_ lifted: Lifted, to finger: CGPoint) -> DropOperation {
         focused = nil
-        model.drag(id, over: place)
+        switch lifted {
+        case .drawer(let id):
+            let row = Int((finger.y - listTop - ListLayout.contentTop) / DrawerRowHeight.onTheScreen.points)
+            model.drag(id, over: row - Layout.rowsBeforeTheFirstDrawer)
+            return .move
+        case .note:
+            let isNearTheTrash = trashPlace.isNear(finger)
+            trashLid = isNearTheTrash ? .open : .closed
+            return isNearTheTrash ? .move : .cancel
+        }
+    }
+
+    private func dragOut() {
+        model.dragOut()
+        trashLid = .closed
+    }
+
+    private func drop(_ lifted: Lifted) {
+        trashLid = .closed
+        trouble.startTap(.changing) {
+            switch lifted {
+            case .drawer: try await model.drop()
+            case .note(let id): try await model.moveToTrash(id, now: .now)
+            }
+        }
     }
 
     private func move(_ id: DrawerID, to place: Int) {
@@ -179,6 +212,7 @@ struct DrawersScreen: View {
             DrawerNoteRow(note: summary, now: now)
         }
         .buttonStyle(.plain)
+        .liftsNote(summary)
         .noteMenu(for: summary.id, notes: notes) {
             try await model.moveToTrash(summary.id, now: .now)
         }
@@ -231,7 +265,13 @@ struct DrawersScreen: View {
             }
             TimelineView(.everyMinuteFromNow) { context in
                 if case .read(let trash) = model.trash(listedAt: context.date) {
-                    TrashButton(count: trash.count) { isShowingTrash = true }
+                    TrashButton(count: trash.count, lid: trashLid) { isShowingTrash = true }
+                        .onGeometryChange(for: CGRect.self) {
+                            $0.frame(in: .named(Self.space))
+                        } action: {
+                            trashPlace = .shown($0)
+                        }
+                        .onDisappear { trashPlace = .notShown }
                 }
             }
             .fixedSize()
@@ -251,6 +291,7 @@ extension View {
 }
 
 private enum Layout {
+    static let rowsBeforeTheFirstDrawer = 1
     static let nameTracking: CGFloat = -0.28
     static let countGap: CGFloat = 12
     static let addTop: CGFloat = 10

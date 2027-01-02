@@ -54,6 +54,9 @@ targets:
           - UTTypeIdentifier: com.rontho14.note.drawer
             UTTypeDescription: Drawer
             UTTypeConformsTo: [public.data]
+          - UTTypeIdentifier: com.rontho14.note.note
+            UTTypeDescription: Note
+            UTTypeConformsTo: [public.data]
         UILaunchScreen:
           UIColorName: LaunchBackground
     settings:
