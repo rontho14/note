@@ -64,7 +64,7 @@ A flick from right to left on the write screen shows the note formatted.
 - Tapping a drawer opens it in place. Its notes drop down under its name, newest first, and tapping it again closes it. An open drawer shows every note it holds, drafts too, so any note can be found through its drawer. Several drawers can be open at once.
 - The user sets the order of the drawers. Holding a drawer lifts it, and dragging moves it and closes any open drawer. `Unsorted` always comes first.
 - Filing is done by hand, in the save modal or later. A draft can be moved to a drawer too: it still reads as a draft in the list, and the save modal starts on that drawer. A note started with the footer's write icon on the drawers screen is filed in the open drawer. With several open, the one opened last counts. With none open the note goes to `Unsorted`, as it does from every other screen.
-- Holding a note, in the notes list or in a drawer, opens a dropdown with delete, move to drawer and rename. Moving the finger while holding turns the hold into a drag. Rows have no swipe actions, so nothing collides with swiping between screens.
+- Holding a note, in the notes list or in a drawer, opens a dropdown with delete, move to drawer and rename. In a drawer, moving the finger while holding turns the hold into a drag. Rows have no swipe actions, so nothing collides with swiping between screens.
 - Deleting a note from the list offers Undo for a few seconds.
 - The trash is a button at the bottom right of the drawers screen. Tapping it opens a sheet that lists the deleted notes, each with the days it has left and a restore button. Dragging a note onto the button deletes it. A restored note goes back to its old drawer, or to `Unsorted` if that drawer was deleted.
 

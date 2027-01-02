@@ -45,3 +45,4 @@
 - 2026-12-29: Updated [0005](0005-app-structure-and-enforced-boundaries.md). A saved note erased on write goes to the trash as it was when it was opened, not with its last letter.
 - 2026-12-30: Updated [0005](0005-app-structure-and-enforced-boundaries.md). One footer stays in place over drawers and notes, and a note started from the drawers screen is stored in the drawer opened last.
 - 2027-01-01: Updated [0007](0007-fast-local-gate-and-full-suite-in-ci.md). The command for one UI test suite names its target, because a bare suite name runs nothing. No decision changed.
+- 2027-01-01: Updated [0005](0005-app-structure-and-enforced-boundaries.md). Four statements had gone stale: one call as the only write of text, the trash followed beside one count, the trash's expiry as still to come, and `-seed-trash` as the only seeded state. No decision changed.
