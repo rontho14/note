@@ -48,9 +48,9 @@ struct DetectedItemTests {
 
     @Test(arguments: [
         ("HTTPS://Example.com/Page", "https"), ("http://example.com", "http"), ("example.com", "http"),
-        ("ana@example.com", "mailto"),
+        ("ana@example.com", "mailto"), ("tel:+351213427788", "tel"),
     ])
-    func aWebOrMailAddressIsALink(address: String, scheme: String) {
+    func aWebMailOrPhoneAddressIsALink(address: String, scheme: String) {
         #expect(DetectedItem.items(in: "see \(address) now").map { $0.url.scheme?.lowercased() } == [scheme])
     }
 
