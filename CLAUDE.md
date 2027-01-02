@@ -21,7 +21,7 @@ The documents in `docs/` are the source of truth.
 
 ## Rules
 
-Done means `make check` passes, plus `make ios-test ONLY=<Suite>` for the UI test suites a change to a screen touches. CI runs `make check-full` on every push to `main`, as [ADR 0007](docs/adr/0007-fast-local-gate-and-full-suite-in-ci.md) says. Run `make setup` once to install the pre-commit hook.
+Done means `make check` passes, plus `make ios-test ONLY=NoteE2ETests/<Suite>` for the UI test suites a change to a screen touches. CI runs `make check-full` on every push to `main`, as [ADR 0007](docs/adr/0007-fast-local-gate-and-full-suite-in-ci.md) says. Run `make setup` once to install the pre-commit hook.
 
 A rule that gets broken twice gets a check. When a correction repeats a rule below that only review enforces, add the check in the same change and move the rule's row to it. A check that hasn't caught anything in two months, or that costs more than it catches, is deleted.
 
