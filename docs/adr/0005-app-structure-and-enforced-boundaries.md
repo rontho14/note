@@ -117,11 +117,13 @@ swift-format's lint runs in `make check` too. On top of its default rules it ban
 
 `make check-fast` runs every `scripts/check-*.sh`, so a new check needs no wiring.
 
+`scripts/check-network.sh` fails when app or package code imports a module or names a type that reaches the network, or reads a file with `contentsOf:`, which takes a web address too. `FileHandle(forReadingFrom:)` and `FileManager` take only files.
+
 `scripts/check-owners.sh` keeps one owner for facts that were once kept in two places: only the Makefile runs xcodegen (scripts call `make ios-project`), and Info.plist keys live only in each target's XcodeGen `info:` properties, never in `INFOPLIST_KEY_*` or `GENERATE_INFOPLIST_FILE` settings. The paper color lives in `Palette.paper` and again in the asset catalog's `LaunchBackground`, because the launch screen can't run code, so the check fails when the two differ.
 
 `scripts/check-migrations.sh` keeps a shipped migration as it shipped. For each `registerMigration` in `Migrations.swift`, it finds the first commit on `main` that registers that name and fails, naming the migration, when the block differs from that commit's. A migration `main` doesn't have yet may still change. `MigrationTests` covers the other half: it leaves a database at an earlier version, opens it with the current migrator and reads the note back byte for byte. That test runs today's code for the old migration, so it can't notice the old migration being edited, which is why the check exists.
 
-Candidates for later, each added when its code appears: no `Date()` in `NoteCore`, no networking code, an allowlist of dependencies, no values pasted into SQL text, and a strict import build of `NoteCore` and `NoteStore` with `swift build`.
+Candidates for later, each added when its code appears: no `Date()` in `NoteCore`, an allowlist of dependencies, no values pasted into SQL text, and a strict import build of `NoteCore` and `NoteStore` with `swift build`.
 
 ### Settled details
 

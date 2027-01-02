@@ -34,8 +34,16 @@ struct NoteRecord: Decodable, FetchableRecord, TableRecord {
 
     private static let searchWords = Table("noteSearchWords")
 
-    static func outsideTheTrash(matching terms: [SearchTerm]) -> QueryInterfaceRequest<FiledNoteRecord> {
+    static func outsideTheTrash(matching terms: [SearchTerm]) -> QueryInterfaceRequest<NoteRecord> {
         filter(matchesSearch(terms) && isOutsideTheTrash)
+    }
+
+    static func newestOutsideTheTrash(
+        matching terms: [SearchTerm], limit: Int
+    ) -> QueryInterfaceRequest<FiledNoteRecord> {
+        let newest = outsideTheTrash(matching: terms).order(literal: newestFirstOrder).limit(limit)
+        return filter(newest.select(Column.rowID).contains(Column.rowID))
+            .order(literal: newestFirstOrder)
             .annotated(with: drawerName.sqlExpression.forKey("drawerName"))
             .asRequest(of: FiledNoteRecord.self)
     }

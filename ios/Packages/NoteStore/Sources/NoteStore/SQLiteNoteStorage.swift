@@ -113,9 +113,7 @@ public struct SQLiteNoteStorage: NoteStorage {
     private static func outcome(of terms: [SearchTerm], in db: Database) throws -> SearchOutcome {
         let read =
             try NoteRecord
-            .outsideTheTrash(matching: terms)
-            .order(literal: NoteRecord.newestFirstOrder)
-            .limit(SearchResults.readLimit)
+            .newestOutsideTheTrash(matching: terms, limit: SearchResults.readLimit)
             .fetchAll(db)
             .map(\.filed)
         return SearchOutcome(read: read, terms: terms)

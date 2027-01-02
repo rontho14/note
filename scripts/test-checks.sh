@@ -271,6 +271,24 @@ done
 expect_pass "a commented-out print" run_check check-logging.sh "$(planted "$app" '// print("planted")')"
 expect_pass "a call to printer(" run_check check-logging.sh "$(planted "$app" 'printer("planted")')"
 
+no_network="no code that can make a network request"
+
+for code in \
+    "import Network" \
+    "@preconcurrency import WebKit" \
+    "import class MapKit.MKMapView" \
+    "let session = URLSession.shared" \
+    "let image = AsyncImage(url: nil)" \
+    "let page = try String(contentsOf: url, encoding: .utf8)"; do
+    expect_fail "$no_network" "'$code' in $ui" run_check check-network.sh "$(planted "$ui" "$code")"
+done
+expect_fail "$no_network" "a network call in the app target" \
+    run_check check-network.sh "$(planted "$app" "let task = URLSession.shared.dataTask(with: url)")"
+expect_pass "a module whose name starts with Network" \
+    run_check check-network.sh "$(planted "$ui" "import NetworkNames")"
+expect_pass "a batch save named contentsOf" \
+    run_check check-network.sh "$(planted "$ui" "try await storage.save(contentsOf: notes)")"
+
 no_comments="code has no comments"
 summary=ios/Packages/NoteCore/Sources/NoteCore/NoteSummary.swift
 

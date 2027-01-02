@@ -29,6 +29,7 @@ A rule that gets broken twice gets a check. When a correction repeats a rule bel
 |---|---|
 | Only `NoteStore` imports GRDB. `NoteUI` never imports `NoteStore`. `NoteCore` imports only Foundation. Only `NoteTelemetry` imports `os` or `OSLog`. | `scripts/check-imports.sh` |
 | No `print`, `debugPrint`, `dump` or `NSLog`. | `scripts/check-logging.sh` |
+| No code that can make a network request. | `scripts/check-network.sh` |
 | Code has no comments. Say it with a name, a type or a test. The only comments kept are ones a tool reads: `swift-tools-version`, a check's `allowed until` exception and `periphery:ignore`. | `scripts/check-comments.sh` |
 | The strict compiler settings stay on in every `Package.swift` and the app target. | `scripts/check-settings.sh` |
 | Code is formatted. No force unwraps, `try!` or implicitly unwrapped optionals outside tests. | swift-format lint, configured in `.swift-format` |
